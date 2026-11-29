@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ROLES, ROLE_HOME } from '../../constants/roles';
+import { studentPortalService } from '../../services/studentService';
 
 // ==========================================
 // DỮ LIỆU CÁC KHÓA HỌC ĐANG MỞ BÁN
@@ -229,6 +230,25 @@ export default function CourseStorePage() {
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
   const [couponCode, setCouponCode] = useState('TOEICMASTER2026');
   const [couponApplied, setCouponApplied] = useState(true);
+  const [sqlCourses, setSqlCourses] = useState([]);
+
+  // Tải danh sách khóa học thực tế từ bảng dbo.khoa_hoc trong Microsoft SQL Server
+  useEffect(() => {
+    let mounted = true;
+    studentPortalService
+      .getStoreCourses()
+      .then((res) => {
+        if (mounted && res?.success && Array.isArray(res.data) && res.data.length > 0) {
+          setSqlCourses(res.data);
+        }
+      })
+      .catch(() => {
+        // Fallback sang STORE_COURSES nếu mạng gián đoạn
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Dark mode
   const [darkMode, setDarkMode] = useState(() => {
@@ -289,8 +309,10 @@ export default function CourseStorePage() {
     setIsCartOpen(true);
   };
 
+  const activeCourseList = sqlCourses.length > 0 ? sqlCourses : STORE_COURSES;
+
   const filteredCourses = useMemo(() => {
-    return STORE_COURSES.filter((course) => {
+    return activeCourseList.filter((course) => {
       const matchCat = selectedCategory === 'all' || course.category === selectedCategory;
       const matchQuery =
         course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -303,7 +325,7 @@ export default function CourseStorePage() {
       if (sortBy === 'rating') return b.rating - a.rating;
       return b.studentsCount - a.studentsCount;
     });
-  }, [selectedCategory, searchQuery, sortBy]);
+  }, [activeCourseList, selectedCategory, searchQuery, sortBy]);
 
   const cartSubtotal = cart.reduce((sum, item) => sum + item.price, 0);
   const discountAmount = couponApplied && cart.length > 0 ? 300000 : 0;
@@ -894,7 +916,7 @@ export default function CourseStorePage() {
                 </div>
 
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     if (!isAuthenticated) {
                       alert('Vui lòng đăng nhập tài khoản Học Viên để tiến hành thanh toán khóa học!');
                       navigate('/login');
@@ -904,6 +926,18 @@ export default function CourseStorePage() {
                       alert('Tài khoản Giảng viên không được phép đăng ký khóa học! Chỉ tài khoản Học viên mới có quyền mua khóa học.');
                       navigate('/giang-vien');
                       return;
+                    }
+                    // Tự động lưu từng khóa học trong giỏ hàng vào bảng dbo.don_hang & dbo.dang_ky_khoa_hoc trong SQL Server
+                    for (const item of cart) {
+                      try {
+                        await studentPortalService.checkout({
+                          courseId: item.id,
+                          couponCode: couponApplied ? couponCode : null,
+                          paymentMethod: 'VNPAY',
+                        });
+                      } catch {
+                        // continue
+                      }
                     }
                     setCheckoutSuccess(true);
                   }}

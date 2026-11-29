@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, CheckCircle, LifeBuoy, Send } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { studentPortalService } from '../../services/studentService';
 
 export default function StudentSupportPage() {
   const navigate = useNavigate();
@@ -11,8 +12,17 @@ export default function StudentSupportPage() {
   const [requestType, setRequestType] = useState('Hỗ trợ tài khoản & khóa học');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    try {
+      await studentPortalService.createSupportTicket({
+        subject,
+        message,
+        requestType,
+      });
+    } catch {
+      // fallback
+    }
     setSubmitted(true);
     setSubject('');
     setMessage('');

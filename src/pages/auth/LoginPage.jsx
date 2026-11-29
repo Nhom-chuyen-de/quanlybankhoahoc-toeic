@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogIn, UserPlus, Sun, Moon } from 'lucide-react';
+import { LogIn, UserPlus, Sun, Moon, ShieldCheck } from 'lucide-react';
 import AuthBrandPanel from './components/AuthBrandPanel';
 import LoginForm from './components/LoginForm';
 import RegisterForm from './components/RegisterForm';
@@ -33,18 +33,24 @@ function LoginPageContent() {
       {/* CỘT TRÁI (Khối giới thiệu thương hiệu) */}
       <AuthBrandPanel />
 
-      {/* CỘT PHẢI (Form xác thực) */}
-      <div className="w-full lg:w-7/12 xl:w-1/2 flex items-center justify-center p-4 sm:p-8 lg:p-12 relative">
-        <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-10 relative transition-all">
-          
+      {/* CỘT PHẢI (Form xác thực với hiệu ứng nền Aurora tinh tế) */}
+      <div className="w-full lg:w-7/12 xl:w-1/2 flex items-center justify-center p-4 sm:p-8 lg:p-12 relative overflow-hidden">
+        {/* Quầng sáng trang trí nền cột phải */}
+        <div className="absolute -top-24 -right-24 w-80 h-80 bg-indigo-500/10 dark:bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-blue-500/10 dark:bg-purple-500/15 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="w-full max-w-lg bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-[0_20px_60px_-15px_rgba(15,23,42,0.1)] dark:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6)] border border-slate-200/80 dark:border-slate-800 p-6 sm:p-10 relative transition-all overflow-hidden">
+          {/* Thanh điểm nhấn gradient trên đỉnh card */}
+          <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-indigo-600 via-blue-500 to-purple-600" />
+
           {/* Nút bật/tắt Dark Mode góc trên phải card */}
           <button
             type="button"
             onClick={toggleDarkMode}
             aria-label={darkMode ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-            className="absolute top-5 right-5 sm:top-7 sm:right-7 p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-600/30"
+            className="absolute top-5 right-5 sm:top-7 sm:right-7 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-all focus:outline-none focus:ring-2 focus:ring-indigo-600/30"
           >
-            {darkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-slate-500" />}
+            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
           </button>
 
           {/* Màn hình Quên Mật Khẩu */}
@@ -53,8 +59,12 @@ function LoginPageContent() {
           ) : (
             <>
               {/* Tiêu đề & Phụ đề đổi theo Tab */}
-              <div className="pr-10 mb-6">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              <div className="pr-12 mb-6">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Cổng xác thực tài khoản</span>
+                </span>
+                <h2 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900 dark:text-white">
                   {tab === 'login' ? 'Chào mừng bạn trở lại!' : 'Đăng ký tài khoản học viên'}
                 </h2>
                 <p className="mt-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -64,11 +74,11 @@ function LoginPageContent() {
                 </p>
               </div>
 
-              {/* Thanh chuyển tab dạng segmented */}
+              {/* Thanh chuyển tab dạng segmented hiện đại */}
               <div
                 role="tablist"
                 aria-label="Tùy chọn xác thực"
-                className="grid grid-cols-2 p-1.5 mb-6 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 text-xs sm:text-sm font-medium"
+                className="grid grid-cols-2 p-1.5 mb-6 rounded-2xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/60 dark:border-slate-700/60 text-xs sm:text-sm font-medium"
               >
                 <button
                   type="button"
@@ -77,9 +87,9 @@ function LoginPageContent() {
                   aria-selected={tab === 'login'}
                   aria-controls="panel-login"
                   onClick={() => setTab('login')}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg transition-all ${
+                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl transition-all duration-200 ${
                     tab === 'login'
-                      ? 'bg-indigo-600 text-white shadow-sm font-semibold'
+                      ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -94,9 +104,9 @@ function LoginPageContent() {
                   aria-selected={tab === 'register'}
                   aria-controls="panel-register"
                   onClick={() => setTab('register')}
-                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg transition-all ${
+                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl transition-all duration-200 ${
                     tab === 'register'
-                      ? 'bg-indigo-600 text-white shadow-sm font-semibold'
+                      ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md shadow-indigo-600/25 font-semibold'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
@@ -121,10 +131,10 @@ function LoginPageContent() {
           )}
 
           {/* Chân card */}
-          <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 text-center">
+          <div className="mt-8 pt-5 border-t border-slate-100 dark:border-slate-800/80 text-center">
             <p className="text-[11px] text-slate-400 dark:text-slate-500">
-              Hotline: <span className="font-medium text-slate-600 dark:text-slate-400">1900 6868</span> •{' '}
-              <a href="mailto:cskh@toeicmaster.vn" className="hover:text-indigo-500 transition-colors">
+              Hotline hỗ trợ 24/7: <span className="font-semibold text-slate-600 dark:text-slate-300">1900 6868</span> •{' '}
+              <a href="mailto:cskh@toeicmaster.vn" className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium transition-colors">
                 cskh@toeicmaster.vn
               </a>
             </p>

@@ -1,5 +1,6 @@
 // backend/src/config/prisma.js
 import { PrismaClient } from '@prisma/client';
+import { connectSqlServer, isSqlServerReady } from './sqlServer.js';
 
 const globalForPrisma = globalThis;
 
@@ -23,10 +24,19 @@ export function isPrismaReady() {
   return Boolean(prismaConnected && prismaInstance);
 }
 
+export function isDatabaseConnected() {
+  return isSqlServerReady() || isPrismaReady();
+}
+
 export async function connectPrisma() {
+  // Ưu tiên kết nối trực tiếp tới Microsoft SQL Server (localhost\SQLEXPRESS - QuanLyDaoTao_HopNhat)
+  const sqlOk = await connectSqlServer();
+  if (sqlOk) {
+    return true;
+  }
+
   if (!prismaInstance) {
     prismaConnected = false;
-    console.warn('[Database] Chạy ở chế độ In-Memory Store (chưa khởi tạo Prisma Client).');
     return false;
   }
   try {
@@ -36,7 +46,7 @@ export async function connectPrisma() {
     return true;
   } catch {
     prismaConnected = false;
-    console.warn('[Database] SQL Server tại localhost:1433 chưa bật — sử dụng In-Memory Store phản hồi tức thì.');
+    console.warn('[Database] Chưa kết nối được SQL Server — sử dụng In-Memory Store.');
     return false;
   }
 }

@@ -2,6 +2,15 @@ import { learningService } from './learning.service.js';
 import { apiSuccess, apiError } from '../../utils/response.js';
 
 export const learningController = {
+  async getPortalOverview(req, res) {
+    try {
+      const overview = await learningService.getPortalOverview(req.user.id);
+      return apiSuccess(res, overview, 'Dữ liệu Cổng Học Tập từ Microsoft SQL Server');
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
   async getMyCourses(req, res) {
     try {
       const courses = await learningService.getMyCourses(req.user.id);

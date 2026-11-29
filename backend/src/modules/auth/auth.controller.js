@@ -30,6 +30,46 @@ export const authController = {
     }
   },
 
+  async confirmReset(req, res) {
+    try {
+      const { email, token } = req.query;
+      const result = await authService.confirmReset({ email, token });
+      return apiSuccess(res, result, 'Đã xác nhận yêu cầu đổi mật khẩu từ email', 200);
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
+  async getResetStatus(req, res) {
+    try {
+      const { email } = req.query;
+      const result = await authService.getResetStatus(email);
+      return apiSuccess(res, result, 'Trạng thái xác nhận email', 200);
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
+  async verifyResetOtp(req, res) {
+    try {
+      const { email, otp } = req.body;
+      const result = await authService.verifyResetOtp({ email, otp });
+      return apiSuccess(res, result, 'Xác thực mã OTP thành công', 200);
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
+  async resetPassword(req, res) {
+    try {
+      const { email, token, otp, newPassword } = req.body;
+      const result = await authService.resetPassword({ email, token, otp, newPassword });
+      return apiSuccess(res, result, 'Đặt lại mật khẩu mới thành công', 200);
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
   async googleLogin(req, res) {
     try {
       const result = await authService.googleLogin(req.body);

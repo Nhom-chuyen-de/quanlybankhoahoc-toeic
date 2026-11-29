@@ -6,6 +6,9 @@ const router = Router();
 
 router.use(authMiddleware);
 
+// Tổng quan dữ liệu thật từ SQL Server cho Cổng Học Viên & Giảng Viên
+router.get('/portal-overview', learningController.getPortalOverview);
+
 // Khóa học & bài giảng
 router.get('/my-courses', learningController.getMyCourses);
 router.get('/courses/:courseId/curriculum', learningController.getCourseLessons);
