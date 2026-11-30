@@ -10,6 +10,7 @@ import {
   PhoneCall, Mail, Sun, Moon, CreditCard, ChevronDown, Flame
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useToastContext } from '../../contexts/ToastContext';
 import { ROLES, ROLE_HOME } from '../../constants/roles';
 import { studentPortalService } from '../../services/studentService';
 
@@ -196,6 +197,7 @@ const STORE_COURSES = [
 export default function CourseStorePage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const toast = useToastContext();
   const [teacherWarningModal, setTeacherWarningModal] = useState(false);
 
   // Yêu cầu 4: Không cho Giảng viên vào trang bán khóa học & mua khóa học
@@ -228,8 +230,11 @@ export default function CourseStorePage() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [selectedCourseDetail, setSelectedCourseDetail] = useState(null);
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
+  const [checkoutOrderCount, setCheckoutOrderCount] = useState(0);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [couponCode, setCouponCode] = useState('TOEICMASTER2026');
-  const [couponApplied, setCouponApplied] = useState(true);
+  const [couponApplied, setCouponApplied] = useState(false);
+  const [couponDiscountValue, setCouponDiscountValue] = useState(0);
   const [sqlCourses, setSqlCourses] = useState([]);
 
   // Tải danh sách khóa học thực tế từ bảng dbo.khoa_hoc trong Microsoft SQL Server
@@ -281,12 +286,13 @@ export default function CourseStorePage() {
     if (e) e.stopPropagation();
     // Yêu cầu 4: Chỉ học viên mới được quyền mua khóa học
     if (isAuthenticated && user?.vaiTro === ROLES.TEACHER) {
-      alert('Tài khoản Giảng viên không được phép mua khóa học. Vui lòng đăng nhập tài khoản Học viên!');
+      toast.warning('Tài khoản Giảng viên không được phép mua khóa học. Vui lòng đăng nhập tài khoản Học viên!');
       navigate('/giang-vien');
       return;
     }
     if (!cart.some((item) => item.id === course.id)) {
       setCart([...cart, course]);
+      toast.success(`Đã thêm "${course.title}" vào giỏ hàng`);
     }
     setIsCartOpen(true);
   };
@@ -299,7 +305,7 @@ export default function CourseStorePage() {
     if (e) e.stopPropagation();
     // Yêu cầu 4: Chỉ học viên mới được quyền mua khóa học
     if (isAuthenticated && user?.vaiTro === ROLES.TEACHER) {
-      alert('Tài khoản Giảng viên không được phép mua khóa học. Vui lòng đăng nhập tài khoản Học viên!');
+      toast.warning('Tài khoản Giảng viên không được phép mua khóa học. Vui lòng đăng nhập tài khoản Học viên!');
       navigate('/giang-vien');
       return;
     }
@@ -328,7 +334,7 @@ export default function CourseStorePage() {
   }, [activeCourseList, selectedCategory, searchQuery, sortBy]);
 
   const cartSubtotal = cart.reduce((sum, item) => sum + item.price, 0);
-  const discountAmount = couponApplied && cart.length > 0 ? 300000 : 0;
+  const discountAmount = couponApplied && cart.length > 0 ? couponDiscountValue : 0;
   const cartTotal = Math.max(0, cartSubtotal - discountAmount);
 
   return (
@@ -831,23 +837,22 @@ export default function CourseStorePage() {
 
               {checkoutSuccess ? (
                 <div className="py-8 text-center space-y-3">
-                  <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                    <CheckCircle className="w-7 h-7" />
+                  <div className="w-14 h-14 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+                    <Clock className="w-7 h-7" />
                   </div>
-                  <h4 className="text-lg font-black text-slate-900 dark:text-white">Đăng Ký Thành Công!</h4>
+                  <h4 className="text-lg font-black text-slate-900 dark:text-white">Đơn Hàng Đang Chờ Thanh Toán</h4>
                   <p className="text-xs text-slate-500 leading-relaxed px-2">
-                    Khóa học đã được kích hoạt trực tiếp vào Không Gian Học Tập của bạn.
+                    Đã tạo {checkoutOrderCount} đơn hàng. Khóa học chỉ được mở sau khi hệ thống xác minh nhận được thanh toán.
                   </p>
                   <button
                     onClick={() => {
                       setCart([]);
                       setIsCartOpen(false);
                       setCheckoutSuccess(false);
-                      handleGoToLearning();
                     }}
                     className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-xs"
                   >
-                    Vào Không Gian Học Tập →
+                    Đóng
                   </button>
                 </div>
               ) : (
@@ -884,13 +889,35 @@ export default function CourseStorePage() {
                   <input
                     type="text"
                     value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value)}
+                    onChange={(e) => {
+                      setCouponCode(e.target.value);
+                      setCouponApplied(false);
+                      setCouponDiscountValue(0);
+                    }}
                     className="flex-1 px-3 py-1 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono font-bold uppercase"
                   />
                   <button
-                    onClick={() => {
-                      setCouponApplied(true);
-                      alert('Đã áp dụng mã TOEICMASTER2026 (-300.000đ)');
+                    onClick={async () => {
+                      if (!couponCode.trim()) {
+                        toast.warning('Vui lòng nhập mã giảm giá');
+                        return;
+                      }
+                      try {
+                        const res = await studentPortalService.validateCoupon({
+                          code: couponCode.trim(),
+                          amount: cartSubtotal,
+                        });
+                        if (res?.success && res?.data) {
+                          const disc = Number(res.data.discountAmount ?? 0);
+                          setCouponDiscountValue(disc);
+                          setCouponApplied(true);
+                          toast.success(`Đã áp dụng mã ${res.data.code} (-${disc.toLocaleString('vi-VN')}đ)`);
+                          return;
+                        }
+                      } catch (err) {
+                        setCouponApplied(false);
+                        toast.error(err.message || 'Mã giảm giá không hợp lệ hoặc đã hết hạn');
+                      }
                     }}
                     className="px-3 py-1 bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold rounded-xl"
                   >
@@ -915,36 +942,57 @@ export default function CourseStorePage() {
                   </div>
                 </div>
 
+                <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                  Đơn sẽ chờ xác minh thanh toán. Hệ thống chưa kết nối cổng thanh toán tự động nên chưa mở khóa học.
+                </p>
                 <button
                   onClick={async () => {
                     if (!isAuthenticated) {
-                      alert('Vui lòng đăng nhập tài khoản Học Viên để tiến hành thanh toán khóa học!');
+                      toast.warning('Vui lòng đăng nhập tài khoản Học Viên để tiến hành thanh toán khóa học!');
                       navigate('/login');
                       return;
                     }
                     if (user?.vaiTro === ROLES.TEACHER) {
-                      alert('Tài khoản Giảng viên không được phép đăng ký khóa học! Chỉ tài khoản Học viên mới có quyền mua khóa học.');
+                      toast.error('Tài khoản Giảng viên không được phép đăng ký khóa học! Chỉ tài khoản Học viên mới có quyền mua khóa học.');
                       navigate('/giang-vien');
                       return;
                     }
-                    // Tự động lưu từng khóa học trong giỏ hàng vào bảng dbo.don_hang & dbo.dang_ky_khoa_hoc trong SQL Server
-                    for (const item of cart) {
-                      try {
-                        await studentPortalService.checkout({
+                    if (isCheckingOut) return;
+                    setIsCheckingOut(true);
+                    let createdCount = 0;
+                    try {
+                      for (const item of cart) {
+                        const res = await studentPortalService.checkout({
                           courseId: item.id,
                           couponCode: couponApplied ? couponCode : null,
                           paymentMethod: 'VNPAY',
                         });
-                      } catch {
-                        // continue
+                        if (!res?.success || !res?.data || res.data.status !== 'pending') {
+                          throw new Error('Máy chủ chưa xác nhận trạng thái đơn hàng.');
+                        }
+                        createdCount += 1;
                       }
+                    } catch (err) {
+                      if (createdCount === 0) {
+                        toast.error(err.message || 'Không thể tạo đơn hàng. Vui lòng thử lại.');
+                        setIsCheckingOut(false);
+                        return;
+                      }
+                      setCart((current) => current.slice(createdCount));
+                      toast.warning(`Đã tạo ${createdCount} đơn chờ thanh toán; các đơn còn lại chưa được tạo.`);
                     }
-                    setCheckoutSuccess(true);
+                    setCheckoutOrderCount(createdCount);
+                    setCheckoutSuccess(createdCount > 0);
+                    setIsCheckingOut(false);
+                    if (createdCount > 0) {
+                      toast.info('Đơn hàng đang chờ xác minh thanh toán. Khóa học chưa được kích hoạt.');
+                    }
                   }}
-                  className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2"
+                  disabled={isCheckingOut}
+                  className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2"
                 >
                   <CreditCard className="w-4 h-4" />
-                  <span>Xác Nhận & Mua Ngay</span>
+                  <span>{isCheckingOut ? 'Đang tạo đơn hàng…' : 'Tạo Đơn & Chờ Thanh Toán'}</span>
                 </button>
               </div>
             )}

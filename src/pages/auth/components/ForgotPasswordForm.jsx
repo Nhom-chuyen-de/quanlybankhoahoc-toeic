@@ -8,6 +8,7 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSent, setIsSent] = useState(false);
+  const [pollToken, setPollToken] = useState('');
 
   // Khi người dùng xác nhận trong email, tự động chuyển sang form đổi mật khẩu mới trên web
   const [confirmedToken, setConfirmedToken] = useState('');
@@ -26,9 +27,10 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
       bc.onmessage = (event) => {
         if (
           event.data?.type === 'RESET_EMAIL_CONFIRMED' &&
-          event.data?.email?.toLowerCase() === email.trim().toLowerCase()
+          event.data?.email?.toLowerCase() === email.trim().toLowerCase() &&
+          event.data?.token
         ) {
-          setConfirmedToken(event.data.token || 'confirmed');
+          setConfirmedToken(event.data.token);
         }
       };
     } catch {
@@ -36,10 +38,11 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
     }
 
     const interval = setInterval(async () => {
+      if (!pollToken) return;
       try {
-        const res = await studentAuthService.getResetStatus(email.trim());
-        if (res?.success && res?.data?.confirmed) {
-          setConfirmedToken(res.data.token || 'confirmed');
+        const res = await studentAuthService.getResetStatus(email.trim(), pollToken);
+        if (res?.success && res?.data?.confirmed && res?.data?.token) {
+          setConfirmedToken(res.data.token);
         }
       } catch {
         // silent
@@ -50,7 +53,7 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
       if (bc) bc.close();
       clearInterval(interval);
     };
-  }, [isSent, confirmedToken, email]);
+  }, [isSent, confirmedToken, email, pollToken]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -67,9 +70,12 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
     setIsLoading(true);
 
     try {
-      await studentAuthService.forgotPassword(email.trim());
+      const res = await studentAuthService.forgotPassword(email.trim());
+      if (res?.data?.pollToken) {
+        setPollToken(res.data.pollToken);
+      }
     } catch {
-      // Thực hiện ngầm, không hiển thị lỗi hệ thống ra giao diện
+      // Thực hiện ngầm, không tiết lộ sự tồn tại của email
     }
 
     setIsLoading(false);

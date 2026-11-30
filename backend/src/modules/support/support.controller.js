@@ -7,7 +7,7 @@ export const supportController = {
       const data = await supportService.getNotifications(req.user.id);
       return apiSuccess(res, data, 'Danh sách thông báo');
     } catch (error) {
-      return apiError(res, error.message, 400);
+      return apiError(res, error.message, error.status || 400);
     }
   },
 
@@ -16,7 +16,7 @@ export const supportController = {
       const result = await supportService.markNotificationRead(req.user.id, req.params.id);
       return apiSuccess(res, result, 'Đã cập nhật trạng thái đã đọc');
     } catch (error) {
-      return apiError(res, error.message, 400);
+      return apiError(res, error.message, error.status || 400);
     }
   },
 

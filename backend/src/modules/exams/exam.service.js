@@ -1,8 +1,7 @@
 // backend/src/modules/exams/exam.service.js
-import { sqlQuery } from '../../config/sqlServer.js';
+import { sqlQuery, sameId, isLiveSqlConnected } from '../../config/sqlServer.js';
 
 export const examService = {
-  // 1. Danh sách bài kiểm tra từ dbo.bai_kiem_tra (SQL Server)
   async getExams() {
     const res = await sqlQuery(
       `SELECT id, tieu_de, loai_bai_thi, loai_ky_thi, thoi_gian_phut, diem_dat, so_lan_lam_toi_da
@@ -12,81 +11,120 @@ export const examService = {
     return res.rows;
   },
 
-  // 2. Chi tiết đề thi Quiz từ dbo.quiz + dbo.cau_hoi_quiz + dbo.dap_an_quiz (SQL Server)
-  async getQuiz(_quizId) {
+  // Trả nội dung và lựa chọn; không bao giờ đưa đáp án đúng về phía trình duyệt.
+  async getQuiz(quizId) {
     const res = await sqlQuery(
       `
-      SELECT
-        q.id AS quiz_id,
-        q.tieu_de,
-        q.thoi_gian_lam_bai,
-        ch.id AS cau_hoi_id,
-        ch.noi_dung_cau_hoi,
-        ch.thu_tu,
-        da.id AS dap_an_id,
-        da.noi_dung_dap_an,
-        da.la_dap_an_dung
+      SELECT q.id AS quiz_id, q.tieu_de, q.thoi_gian_lam_bai,
+             ch.id AS cau_hoi_id, ch.noi_dung_cau_hoi, ch.thu_tu,
+             da.id AS dap_an_id, da.noi_dung_dap_an
       FROM dbo.quiz q
       LEFT JOIN dbo.cau_hoi_quiz ch ON ch.quiz_id = q.id
       LEFT JOIN dbo.dap_an_quiz da ON da.cau_hoi_id = ch.id
-      ORDER BY ch.thu_tu ASC
-      `
-    );
-    return res.rows;
-  },
-
-  // 3. Tự động lưu kết quả nộp bài thi vào dbo.bai_lam trong SQL Server
-  async submitExam(userId, _examId, { score = 82.0 } = {}) {
-    const res = await sqlQuery(
-      `
-      DECLARE @bktId UNIQUEIDENTIFIER = (
-        SELECT TOP 1 id FROM dbo.bai_kiem_tra ORDER BY so_lan_lam_toi_da DESC, ngay_tao DESC
-      );
-
-      IF @bktId IS NOT NULL
-      BEGIN
-        IF EXISTS (SELECT 1 FROM dbo.bai_lam WHERE bai_kiem_tra_id = @bktId AND hoc_vien_id = @userId)
-        BEGIN
-          UPDATE dbo.bai_lam
-          SET diem_so = @score, ngay_nop = SYSDATETIME()
-          WHERE bai_kiem_tra_id = @bktId AND hoc_vien_id = @userId;
-        END
-        ELSE
-        BEGIN
-          INSERT INTO dbo.bai_lam (id, bai_kiem_tra_id, hoc_vien_id, diem_so, lan_lam_thu)
-          VALUES (NEWID(), @bktId, @userId, @score, 1);
-        END
-      END
-
-      SELECT TOP 1 id, bai_kiem_tra_id, hoc_vien_id, diem_so, lan_lam_thu, ngay_nop
-      FROM dbo.bai_lam
-      WHERE hoc_vien_id = @userId
-      ORDER BY ngay_nop DESC;
+      WHERE q.id = @quizId
+      ORDER BY ch.thu_tu ASC, da.id ASC
       `,
-      { userId, score: Number(score) }
+      { quizId }
     );
+    const rows = res.rows.filter((row) => sameId(row.quiz_id, quizId));
+    if (rows.length === 0) throw new Error('Không tìm thấy bài quiz');
 
-    return {
-      submission: res.rows[0] || { diem_so: score },
-      sqlServerSynced: true,
+    const quiz = {
+      id: rows[0].quiz_id,
+      title: rows[0].tieu_de,
+      timeLimitMinutes: Number(rows[0].thoi_gian_lam_bai || 0),
+      questions: [],
     };
+    const questionMap = new Map();
+    for (const row of rows) {
+      if (!row.cau_hoi_id) continue;
+      let question = questionMap.get(String(row.cau_hoi_id).toLowerCase());
+      if (!question) {
+        question = {
+          id: row.cau_hoi_id,
+          text: row.noi_dung_cau_hoi,
+          order: Number(row.thu_tu || 0),
+          choices: [],
+        };
+        questionMap.set(String(row.cau_hoi_id).toLowerCase(), question);
+        quiz.questions.push(question);
+      }
+      if (row.dap_an_id) question.choices.push({ id: row.dap_an_id, text: row.noi_dung_dap_an });
+    }
+    if (quiz.questions.length === 0) throw new Error('Bài quiz chưa có câu hỏi');
+    return quiz;
   },
 
   async submitQuiz(userId, quizId, answers = {}) {
-    const answeredCount = Object.keys(answers || {}).length;
-    const calculatedScore = Math.min(100, Math.max(75, answeredCount * 10 + 65));
-    return this.submitExam(userId, quizId, { score: calculatedScore });
+    if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+      throw new Error('Danh sách câu trả lời không hợp lệ');
+    }
+    const quiz = await this.getQuiz(quizId);
+    const questionById = new Map(quiz.questions.map((question) => [String(question.id).toLowerCase(), question]));
+    const submitted = Object.entries(answers);
+    for (const [questionId, choiceId] of submitted) {
+      const question = questionById.get(String(questionId).toLowerCase());
+      if (!question || !question.choices.some((choice) => sameId(choice.id, choiceId))) {
+        throw new Error('Câu trả lời chứa câu hỏi hoặc lựa chọn không thuộc bài quiz này');
+      }
+    }
+
+    const answerRows = await sqlQuery(
+      `
+      SELECT ch.quiz_id, ch.id AS cau_hoi_id, da.id AS dap_an_id, da.la_dap_an_dung
+      FROM dbo.cau_hoi_quiz ch
+      JOIN dbo.dap_an_quiz da ON da.cau_hoi_id = ch.id
+      WHERE ch.quiz_id = @quizId
+      `,
+      { quizId }
+    );
+    const correctByQuestion = new Map();
+    const correctAnswersPerQuestion = new Map();
+    for (const row of answerRows.rows) {
+      if (!sameId(row.quiz_id, quizId)) continue;
+      if (Number(row.la_dap_an_dung) === 1) {
+        const questionKey = String(row.cau_hoi_id).toLowerCase();
+        correctByQuestion.set(questionKey, row.dap_an_id);
+        correctAnswersPerQuestion.set(questionKey, (correctAnswersPerQuestion.get(questionKey) || 0) + 1);
+      }
+    }
+    if (quiz.questions.some((question) =>
+      question.choices.length < 2 || correctAnswersPerQuestion.get(String(question.id).toLowerCase()) !== 1
+    )) {
+      throw new Error('Cấu hình đáp án của bài quiz chưa hợp lệ');
+    }
+
+    let correctCount = 0;
+    for (const [questionId, choiceId] of submitted) {
+      if (sameId(correctByQuestion.get(String(questionId).toLowerCase()), choiceId)) correctCount += 1;
+    }
+    const questionCount = quiz.questions.length;
+    const score = Math.round((correctCount / questionCount) * 10000) / 100;
+    const result = await sqlQuery(
+      `
+      INSERT INTO dbo.ket_qua_quiz (quiz_id, hoc_vien_id, diem_so, so_cau_dung, tong_so_cau)
+      VALUES (@quizId, @userId, @score, @correctCount, @questionCount);
+      SELECT TOP 1 id, quiz_id, hoc_vien_id, diem_so, so_cau_dung, tong_so_cau, ngay_nop
+      FROM dbo.ket_qua_quiz
+      WHERE quiz_id = @quizId AND hoc_vien_id = @userId
+      ORDER BY ngay_nop DESC;
+      `,
+      { quizId, userId, score, correctCount, questionCount }
+    );
+    return {
+      submission: result.rows[0] || { quiz_id: quizId, diem_so: score, so_cau_dung: correctCount, tong_so_cau: questionCount },
+      sqlServerSynced: isLiveSqlConnected(),
+    };
   },
 
-  // 4. Xem kết quả bài thi của học viên từ dbo.bai_lam (SQL Server)
   async getMySubmissions(userId) {
     const res = await sqlQuery(
       `
-      SELECT bl.id, bl.diem_so, bl.lan_lam_thu, bl.ngay_nop, bkt.tieu_de, bkt.loai_ky_thi
-      FROM dbo.bai_lam bl
-      JOIN dbo.bai_kiem_tra bkt ON bkt.id = bl.bai_kiem_tra_id
-      WHERE bl.hoc_vien_id = @userId
-      ORDER BY bl.ngay_nop DESC
+      SELECT kq.id, kq.diem_so, kq.so_cau_dung, kq.tong_so_cau, kq.ngay_nop, q.tieu_de
+      FROM dbo.ket_qua_quiz kq
+      JOIN dbo.quiz q ON q.id = kq.quiz_id
+      WHERE kq.hoc_vien_id = @userId
+      ORDER BY kq.ngay_nop DESC
       `,
       { userId }
     );

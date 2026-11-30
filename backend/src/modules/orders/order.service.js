@@ -1,128 +1,163 @@
 // backend/src/modules/orders/order.service.js
-import { sqlQuery } from '../../config/sqlServer.js';
+import { sqlQuery, withTransaction, isLiveSqlConnected } from '../../config/sqlServer.js';
 
 export const orderService = {
   // 1. Kiểm tra mã giảm giá trực tiếp trong bảng dbo.ma_giam_gia (SQL Server)
   async validateCoupon(code, amount) {
     if (!code) throw new Error('Vui lòng nhập mã giảm giá');
     const cleanCode = String(code).trim().toUpperCase();
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      throw new Error('Giá trị đơn hàng không hợp lệ');
+    }
 
     const res = await sqlQuery(
-      `SELECT TOP 1 * FROM dbo.ma_giam_gia WHERE ma_code = @code AND kich_hoat = 1`,
+      `SELECT TOP 1 * FROM dbo.ma_giam_gia
+       WHERE UPPER(ma_code) = @code AND kich_hoat = 1
+         AND (so_luong_toi_da IS NULL OR ISNULL(so_luot_da_dung, 0) < so_luong_toi_da)`,
       { code: cleanCode }
     );
 
     const coupon = res.rows[0];
     if (!coupon) {
-      // Cho phép mã mặc định TOEICMASTER2026 nếu chưa có trong bảng
-      if (cleanCode === 'TOEICMASTER2026') {
-        return {
-          couponId: null,
-          code: 'TOEICMASTER2026',
-          discountAmount: 300000,
-          finalAmount: Math.max(0, Number(amount) - 300000),
-        };
-      }
-      throw new Error('Mã giảm giá không tồn tại hoặc đã hết hạn trong SQL Server');
+      throw new Error('Mã giảm giá không tồn tại hoặc đã hết hạn');
     }
 
     let discountAmount = 0;
     if (coupon.loai_giam === 'phan tram') {
-      discountAmount = Math.round((Number(amount) * Number(coupon.gia_tri_giam)) / 100);
-    } else {
+      const percent = Number(coupon.gia_tri_giam);
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+        throw new Error('Cấu hình mã giảm giá không hợp lệ');
+      }
+      discountAmount = Math.round((numericAmount * percent) / 100);
+    } else if (coupon.loai_giam === 'tien mat') {
       discountAmount = Number(coupon.gia_tri_giam);
+    } else {
+      throw new Error('Loại mã giảm giá chưa được hỗ trợ');
     }
+    if (!Number.isFinite(discountAmount) || discountAmount < 0) {
+      throw new Error('Cấu hình mã giảm giá không hợp lệ');
+    }
+    discountAmount = Math.min(numericAmount, discountAmount);
 
     return {
       couponId: coupon.ma_giam_gia,
       code: coupon.ma_code,
       discountAmount,
-      finalAmount: Math.max(0, Number(amount) - discountAmount),
+      finalAmount: Math.max(0, numericAmount - discountAmount),
     };
   },
 
-  // 2. Tạo đơn hàng thanh toán trực tiếp vào dbo.don_hang, dbo.chi_tiet_don_hang, dbo.hoa_don & dbo.dang_ky_khoa_hoc
+  // 2. Tạo đơn hàng thanh toán trong Transaction chuẩn (dbo.don_hang, dbo.chi_tiet_don_hang, dbo.hoa_don & dbo.dang_ky_khoa_hoc)
   async checkout(userId, { courseId, couponCode, paymentMethod = 'VNPAY' }) {
+    const normalizedPaymentMethod = String(paymentMethod || '').trim().toUpperCase();
+    if (!['VNPAY', 'BANK'].includes(normalizedPaymentMethod)) {
+      throw new Error('Phương thức thanh toán không được hỗ trợ');
+    }
     let targetCourseId = courseId;
     let courseRes = null;
 
-    if (targetCourseId) {
-      courseRes = await sqlQuery(
-        `SELECT TOP 1 * FROM dbo.khoa_hoc WHERE id = @courseId`,
-        { courseId: targetCourseId }
-      );
-    }
-
-    if (!courseRes || courseRes.rows.length === 0) {
-      courseRes = await sqlQuery(
-        `SELECT TOP 1 * FROM dbo.khoa_hoc WHERE trang_thai = N'da xuat ban' ORDER BY ngay_tao DESC`
-      );
-    }
+    if (!targetCourseId) throw new Error('Vui lòng chọn khóa học cần mua');
+    courseRes = await sqlQuery(
+      `SELECT TOP 1 * FROM dbo.khoa_hoc WHERE id = @courseId AND trang_thai = N'da xuat ban'`,
+      { courseId: targetCourseId }
+    );
 
     const course = courseRes.rows[0];
-    if (!course) throw new Error('Không tìm thấy khóa học trong SQL Server');
+    if (!course) throw new Error('Không tìm thấy khóa học đã xuất bản');
     targetCourseId = course.id;
 
-    const price = Number(course.gia || 2490000);
+    const existingEnrollment = await sqlQuery(
+      `SELECT TOP 1 ma_dang_ky FROM dbo.dang_ky_khoa_hoc
+       WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId AND trang_thai IN (N'dang hoc', N'hoan thanh')`,
+      { userId, courseId: targetCourseId }
+    );
+    if (existingEnrollment.rows.length > 0) throw new Error('Bạn đã đăng ký khóa học này');
+
+    const price = Number(course.gia);
+    if (!Number.isFinite(price) || price <= 0) throw new Error('Giá khóa học không hợp lệ');
     let discountAmount = 0;
     let maGiamGiaId = null;
 
     if (couponCode) {
-      try {
-        const couponCheck = await this.validateCoupon(couponCode, price);
-        discountAmount = Math.min(price, couponCheck.discountAmount);
-        maGiamGiaId = couponCheck.couponId;
-      } catch {
-        discountAmount = 0;
-      }
+      const couponCheck = await this.validateCoupon(couponCode, price);
+      discountAmount = couponCheck.discountAmount;
+      maGiamGiaId = couponCheck.couponId;
     }
 
     const finalAmount = Math.max(0, price - discountAmount);
-    const invoiceCode = 'INV-SQL-' + Date.now().toString().slice(-6);
+    const insertRes = await withTransaction(async (txQuery) => {
+      return txQuery(
+        `
+        IF EXISTS (
+          SELECT 1 FROM dbo.dang_ky_khoa_hoc WITH (UPDLOCK, HOLDLOCK)
+          WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId
+            AND trang_thai IN (N'dang hoc', N'hoan thanh')
+        )
+        BEGIN
+          ;THROW 50003, 'Bạn đã đăng ký khóa học này', 1;
+        END;
 
-    const insertRes = await sqlQuery(
-      `
-      DECLARE @orderId UNIQUEIDENTIFIER = NEWID();
-      INSERT INTO dbo.don_hang (ma_don_hang, ma_hoc_vien, ma_giam_gia, tong_tien, so_tien_giam, so_tien_phai_tra, trang_thai)
-      VALUES (@orderId, @userId, @maGiamGiaId, @tongTien, @soTienGiam, @soTienPhaiTra, N'da thanh toan');
+        IF EXISTS (
+          SELECT 1
+          FROM dbo.don_hang dh WITH (UPDLOCK, HOLDLOCK)
+          JOIN dbo.chi_tiet_don_hang ctdh WITH (UPDLOCK, HOLDLOCK)
+            ON ctdh.ma_don_hang = dh.ma_don_hang
+          WHERE dh.ma_hoc_vien = @userId AND ctdh.ma_khoa_hoc = @courseId
+            AND dh.trang_thai = N'pending'
+        )
+        BEGIN
+          ;THROW 50004, 'Bạn đang có đơn chờ thanh toán cho khóa học này', 1;
+        END;
 
-      INSERT INTO dbo.chi_tiet_don_hang (ma_chi_tiet, ma_don_hang, ma_khoa_hoc, don_gia)
-      VALUES (NEWID(), @orderId, @courseId, @tongTien);
+        IF @maGiamGiaId IS NOT NULL
+        BEGIN
+          UPDATE dbo.ma_giam_gia WITH (UPDLOCK, HOLDLOCK)
+          SET so_luot_da_dung = ISNULL(so_luot_da_dung, 0) + 1
+          WHERE ma_giam_gia = @maGiamGiaId
+            AND kich_hoat = 1
+            AND (so_luong_toi_da IS NULL OR ISNULL(so_luot_da_dung, 0) < so_luong_toi_da);
 
-      INSERT INTO dbo.hoa_don (ma_hoa_don, so_hoa_don, ma_don_hang)
-      VALUES (NEWID(), @invoiceCode, @orderId);
+          IF @@ROWCOUNT <> 1
+          BEGIN
+            ;THROW 50005, 'Mã giảm giá đã hết lượt sử dụng hoặc không còn hiệu lực', 1;
+          END;
+        END;
 
-      IF NOT EXISTS (SELECT 1 FROM dbo.dang_ky_khoa_hoc WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId AND trang_thai = N'dang hoc')
-      BEGIN
-        INSERT INTO dbo.dang_ky_khoa_hoc (ma_dang_ky, ma_hoc_vien, ma_khoa_hoc, ma_don_hang, trang_thai)
-        VALUES (NEWID(), @userId, @courseId, @orderId, N'dang hoc');
-      END
+        DECLARE @orderId UNIQUEIDENTIFIER = NEWID();
+        INSERT INTO dbo.don_hang (ma_don_hang, ma_hoc_vien, ma_giam_gia, tong_tien, so_tien_giam, so_tien_phai_tra, trang_thai)
+        VALUES (@orderId, @userId, @maGiamGiaId, @tongTien, @soTienGiam, @soTienPhaiTra, N'pending');
 
-      SELECT @orderId AS orderId;
-      `,
-      {
-        userId,
-        maGiamGiaId,
-        tongTien: price,
-        soTienGiam: discountAmount,
-        soTienPhaiTra: finalAmount,
-        courseId: targetCourseId,
-        invoiceCode,
-      }
-    );
+        INSERT INTO dbo.chi_tiet_don_hang (ma_chi_tiet, ma_don_hang, ma_khoa_hoc, don_gia)
+        VALUES (NEWID(), @orderId, @courseId, @tongTien);
+
+        SELECT @orderId AS orderId;
+        `,
+        {
+          userId,
+          maGiamGiaId,
+          tongTien: price,
+          soTienGiam: discountAmount,
+          soTienPhaiTra: finalAmount,
+          courseId: targetCourseId,
+        }
+      );
+    });
 
     const orderId = insertRes.rows[0]?.orderId;
+    if (!orderId) throw new Error('Không thể tạo đơn hàng');
 
     return {
       orderId,
-      orderCode: invoiceCode,
+      orderCode: orderId,
       courseTitle: course.ten_khoa_hoc,
       amount: price,
       discountAmount,
       finalAmount,
-      status: 'da thanh toan',
-      paymentMethod,
-      sqlServerSynced: true,
+      status: 'pending',
+      paymentMethod: normalizedPaymentMethod,
+      paymentVerified: false,
+      sqlServerSynced: isLiveSqlConnected(),
     };
   },
 
@@ -131,8 +166,10 @@ export const orderService = {
     return { order };
   },
 
-  async confirmQRPayment(_userId, orderId) {
-    return { orderId, status: 'da thanh toan' };
+  async confirmQRPayment(_userId, _orderId) {
+    const error = new Error('Chưa có tích hợp xác minh giao dịch từ cổng thanh toán; đơn hàng vẫn đang chờ thanh toán.');
+    error.status = 503;
+    throw error;
   },
 
   // 5. Lịch sử đơn hàng của học viên từ dbo.don_hang (SQL Server)
@@ -149,39 +186,67 @@ export const orderService = {
         kh.id AS ma_khoa_hoc,
         kh.ten_khoa_hoc,
         kh.anh_dai_dien,
-        hd.so_hoa_don
+        hd.so_hoa_don,
+        ctt.ten_cong
       FROM dbo.don_hang dh
       LEFT JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_don_hang = dh.ma_don_hang
       LEFT JOIN dbo.khoa_hoc kh ON kh.id = ctdh.ma_khoa_hoc
       LEFT JOIN dbo.hoa_don hd ON hd.ma_don_hang = dh.ma_don_hang
+      LEFT JOIN dbo.thanh_toan tt ON tt.ma_don_hang = dh.ma_don_hang
+      LEFT JOIN dbo.cong_thanh_toan ctt ON ctt.ma_cong = tt.ma_cong
       WHERE dh.ma_hoc_vien = @userId
       ORDER BY dh.ngay_tao DESC
       `,
       { userId }
     );
 
-    return res.rows.map((o, idx) => ({
+    return res.rows.map((o) => ({
       id: o.ma_don_hang,
-      maDonHang: o.so_hoa_don || `INV-SQL-${idx + 1}`,
+      maDonHang: o.so_hoa_don || o.ma_don_hang,
       khoaHoc: {
         id: o.ma_khoa_hoc,
-        tieuDe: o.ten_khoa_hoc || 'Khóa học TOEIC Master',
+        tieuDe: o.ten_khoa_hoc || null,
         hinhAnh: o.anh_dai_dien,
       },
       tongTien: Number(o.tong_tien),
       giamGia: Number(o.so_tien_giam),
       thanhTien: Number(o.so_tien_phai_tra),
-      phuongThucThanhToan: 'VNPAY QR',
+      phuongThucThanhToan: o.ten_cong || null,
       trangThai: o.trang_thai,
       ngayTao: o.ngay_tao,
     }));
   },
 
-  async requestRefund(_userId, orderId, { reason, lyDo }) {
-    return {
-      orderId,
-      reason: reason || lyDo,
-      status: 'cho xu ly',
-    };
+  async requestRefund(userId, orderId, { reason, lyDo } = {}) {
+    const rawReason = reason ?? lyDo;
+    if (typeof rawReason !== 'string') throw new Error('Vui lòng nhập lý do hoàn tiền');
+    const finalReason = rawReason.trim();
+    if (finalReason.length < 5 || finalReason.length > 2000) {
+      throw new Error('Lý do hoàn tiền phải từ 5 đến 2.000 ký tự');
+    }
+
+    const request = await withTransaction((txQuery) => txQuery(
+      `
+      IF NOT EXISTS (
+        SELECT 1 FROM dbo.don_hang WITH (UPDLOCK, HOLDLOCK)
+        WHERE ma_don_hang = @orderId AND ma_hoc_vien = @userId
+          AND trang_thai IN (N'paid', N'da thanh toan')
+      )
+        THROW 50001, 'Chỉ đơn đã thanh toán của bạn mới đủ điều kiện yêu cầu hoàn tiền', 1;
+
+      IF EXISTS (SELECT 1 FROM dbo.yeu_cau_hoan_tien WITH (UPDLOCK, HOLDLOCK) WHERE ma_don_hang = @orderId)
+        THROW 50002, 'Đơn hàng này đã có yêu cầu hoàn tiền', 1;
+
+      INSERT INTO dbo.yeu_cau_hoan_tien (ma_yeu_cau, ma_don_hang, nguoi_dung_id, ly_do, trang_thai)
+      VALUES (NEWID(), @orderId, @userId, @reason, N'pending');
+
+      SELECT TOP 1 ma_yeu_cau, ma_don_hang, ly_do, trang_thai, ngay_tao
+      FROM dbo.yeu_cau_hoan_tien
+      WHERE ma_don_hang = @orderId AND nguoi_dung_id = @userId;
+      `,
+      { orderId, userId, reason: finalReason }
+    ));
+    if (!request.rows[0]) throw new Error('Không thể lưu yêu cầu hoàn tiền');
+    return { ...request.rows[0], sqlServerSynced: isLiveSqlConnected() };
   },
 };

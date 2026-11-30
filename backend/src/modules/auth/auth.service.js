@@ -10,17 +10,23 @@ import { sendPasswordResetEmail } from '../../utils/mailer.js';
 // Lưu trữ mã OTP và Token khôi phục mật khẩu (hiệu lực 15 phút)
 const passwordResetStore = new Map();
 
-function normalizeRole(dbRole, email = '') {
+function safeCompare(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+// Chuẩn hóa vai trò CHỈ dựa trên giá trị vai_tro trong CSDL (tuyệt đối không suy diễn từ email)
+export function normalizeRole(dbRole) {
   if (dbRole) {
     const r = String(dbRole).toLowerCase().trim();
-    if (r === 'quan tri vien' || r === 'admin') return ROLES.ADMIN;
-    if (r === 'giang vien' || r === 'teacher') return ROLES.TEACHER;
-    if (r === 'hoc vien' || r === 'student') return ROLES.STUDENT;
+    if (r === 'quan tri vien' || r === 'admin' || r === 'quan_tri_vien') return ROLES.ADMIN;
+    if (r === 'giang vien' || r === 'teacher' || r === 'giang_vien') return ROLES.TEACHER;
+    if (r === 'hoc vien' || r === 'student' || r === 'hoc_vien') return ROLES.STUDENT;
   }
-  const lowerEmail = String(email).toLowerCase();
-  if (lowerEmail.includes('admin')) return ROLES.ADMIN;
-  if (lowerEmail.includes('teacher') || lowerEmail.includes('giangvien')) return ROLES.TEACHER;
-  return ROLES.STUDENT;
+  return null;
 }
 
 function sanitizePhoneForSql(phone) {
@@ -29,42 +35,8 @@ function sanitizePhoneForSql(phone) {
   return cleaned.length > 0 ? cleaned : null;
 }
 
-// Tự động khởi tạo ghi danh khóa học & lớp học mẫu trong SQL Server cho học viên mới để có dữ liệu học tập thật
-async function ensureStudentDefaultEnrollments(studentId) {
-  try {
-    await sqlQuery(
-      `
-      -- 1. Ghi danh khóa học mẫu nếu học viên chưa có khóa học nào trong dbo.dang_ky_khoa_hoc
-      IF NOT EXISTS (SELECT 1 FROM dbo.dang_ky_khoa_hoc WHERE ma_hoc_vien = @studentId)
-      BEGIN
-        INSERT INTO dbo.dang_ky_khoa_hoc (ma_dang_ky, ma_hoc_vien, ma_khoa_hoc, trang_thai)
-        SELECT NEWID(), @studentId, id, N'dang hoc'
-        FROM dbo.khoa_hoc
-        WHERE trang_thai = N'da xuat ban';
-      END
-
-      -- 2. Ghi danh lớp học đang diễn ra nếu học viên chưa có lớp trong dbo.ghi_danh
-      IF NOT EXISTS (SELECT 1 FROM dbo.ghi_danh WHERE hoc_vien_id = @studentId)
-      BEGIN
-        DECLARE @firstClassId UNIQUEIDENTIFIER = (
-          SELECT TOP 1 id FROM dbo.lop_hoc WHERE trang_thai IN (N'dang dien ra', N'sap dien ra') ORDER BY ngay_bat_dau ASC
-        );
-        IF @firstClassId IS NOT NULL
-        BEGIN
-          INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai, diem_muc_tieu)
-          VALUES (@firstClassId, @studentId, N'dang hoc', 850.00);
-        END
-      END
-      `,
-      { studentId }
-    );
-  } catch (err) {
-    console.warn('[SQL Server] Không thể tự động ghi danh mẫu:', err.message);
-  }
-}
-
 export const authService = {
-  // 1. Đăng ký tài khoản học viên trực tiếp vào bảng dbo.nguoi_dung (SQL Server)
+  // 1. Đăng ký tài khoản học viên trực tiếp vào bảng dbo.nguoi_dung
   async register({ hoTen, email, soDienThoai, matKhau, dongYDieuKhoan }) {
     if (!hoTen || !email || !matKhau) {
       throw new Error('Vui lòng điền đầy đủ họ tên, email và mật khẩu');
@@ -75,6 +47,15 @@ export const authService = {
     }
 
     const normalizedEmail = String(email).toLowerCase().trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(normalizedEmail)) {
+      throw new Error('Địa chỉ email không đúng định dạng');
+    }
+
+    if (String(matKhau).length < 6) {
+      throw new Error('Mật khẩu phải có tối thiểu 6 ký tự');
+    }
+
     const passwordHash = await hashPassword(matKhau);
     const cleanPhone = sanitizePhoneForSql(soDienThoai);
 
@@ -97,7 +78,7 @@ export const authService = {
       WHERE id = @newId;
       `,
       {
-        hoTen: hoTen.trim(),
+        hoTen: String(hoTen).trim(),
         email: normalizedEmail,
         passwordHash,
         soDienThoai: cleanPhone,
@@ -105,9 +86,7 @@ export const authService = {
     );
 
     const dbUser = insertRes.rows[0];
-    await ensureStudentDefaultEnrollments(dbUser.id);
-
-    const vaiTro = normalizeRole(dbUser.vai_tro, dbUser.email);
+    const vaiTro = ROLES.STUDENT;
     const token = signToken({
       id: dbUser.id,
       email: dbUser.email,
@@ -128,7 +107,7 @@ export const authService = {
     };
   },
 
-  // 2. Đăng nhập trực tiếp từ bảng dbo.nguoi_dung (SQL Server)
+  // 2. Đăng nhập trực tiếp từ bảng dbo.nguoi_dung
   async login({ email, password }) {
     if (!email || !password) {
       throw new Error('Vui lòng nhập đầy đủ email và mật khẩu');
@@ -146,7 +125,8 @@ export const authService = {
       throw new Error('Email hoặc mật khẩu không chính xác');
     }
 
-    if (user.trang_thai === 'bi khoa' || user.trang_thai === 'ngung hoat dong') {
+    const status = String(user.trang_thai || '').toLowerCase().trim();
+    if (status === 'bi khoa' || status === 'ngung hoat dong' || status === 'da xoa') {
       throw new Error('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ ban quản trị để được hỗ trợ.');
     }
 
@@ -155,16 +135,16 @@ export const authService = {
       throw new Error('Email hoặc mật khẩu không chính xác');
     }
 
+    const vaiTro = normalizeRole(user.vai_tro);
+    if (!vaiTro) throw new Error('Vai trò tài khoản không hợp lệ. Vui lòng liên hệ quản trị viên.');
+    if (vaiTro === ROLES.STUDENT && status !== 'dang hoat dong') {
+      throw new Error('Tài khoản học viên chưa được kích hoạt. Vui lòng liên hệ ban quản trị để được hỗ trợ.');
+    }
+
     await sqlQuery(
       `UPDATE dbo.nguoi_dung SET lan_dang_nhap_cuoi = SYSDATETIME() WHERE id = @id`,
       { id: user.id }
     );
-
-    const vaiTro = normalizeRole(user.vai_tro, user.email);
-    if (vaiTro === ROLES.STUDENT) {
-      await ensureStudentDefaultEnrollments(user.id);
-    }
-
     const token = signToken({
       id: user.id,
       email: user.email,
@@ -185,36 +165,34 @@ export const authService = {
     };
   },
 
-  // 3. Đăng nhập bằng tài khoản Google -> Lưu / Đồng bộ trực tiếp vào dbo.nguoi_dung (SQL Server)
-  async googleLogin({ email, name, picture, googleId, accessToken }) {
-    let verifiedEmail = email;
-    let verifiedName = name;
-    let verifiedPicture = picture;
-
-    if (accessToken) {
-      try {
-        const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-        if (googleRes.ok) {
-          const googleProfile = await googleRes.json();
-          verifiedEmail = googleProfile.email || verifiedEmail;
-          verifiedName = googleProfile.name || verifiedName;
-          verifiedPicture = googleProfile.picture || verifiedPicture;
-        }
-      } catch {
-        // Sử dụng thông tin từ client nếu mạng bị giới hạn
-      }
+  // 3. Đăng nhập bằng tài khoản Google -> Bắt buộc xác thực accessToken trực tiếp với Google OAuth2 API
+  async googleLogin({ accessToken }) {
+    if (!accessToken || typeof accessToken !== 'string' || !accessToken.trim()) {
+      throw new Error('Thiếu mã xác thực Google OAuth (accessToken)');
     }
 
-    if (!verifiedEmail) throw new Error('Không nhận diện được địa chỉ email Google');
+    let googleProfile = null;
+    try {
+      const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken.trim()}` },
+      });
+      if (!googleRes.ok) {
+        throw new Error('Token xác thực Google không hợp lệ hoặc đã hết hạn');
+      }
+      googleProfile = await googleRes.json();
+    } catch (error) {
+      throw new Error(error.message || 'Không thể xác thực tài khoản với máy chủ Google OAuth');
+    }
 
-    const normalizedEmail = String(verifiedEmail).toLowerCase().trim();
-    const displayName = verifiedName || normalizedEmail.split('@')[0];
+    if (!googleProfile?.email || googleProfile.email_verified === false) {
+      throw new Error('Tài khoản Google chưa xác thực địa chỉ email hợp lệ');
+    }
+
+    const normalizedEmail = String(googleProfile.email).toLowerCase().trim();
+    const displayName = String(googleProfile.name || normalizedEmail.split('@')[0]).trim();
     const avatarUrl =
-      verifiedPicture ||
+      googleProfile.picture ||
       `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}`;
-    const targetRole = normalizeRole(null, normalizedEmail);
 
     const existingRes = await sqlQuery(
       `SELECT TOP 1 * FROM dbo.nguoi_dung WHERE email = @email AND trang_thai <> N'da xoa'`,
@@ -224,9 +202,14 @@ export const authService = {
     let dbUser = existingRes.rows[0];
 
     if (dbUser) {
-      if (dbUser.trang_thai === 'bi khoa') {
+      const status = String(dbUser.trang_thai || '').toLowerCase().trim();
+      if (status === 'bi khoa' || status === 'ngung hoat dong' || status === 'da xoa') {
         throw new Error('Tài khoản của bạn đã bị khóa.');
       }
+      if (normalizeRole(dbUser.vai_tro) === ROLES.STUDENT && status !== 'dang hoat dong') {
+        throw new Error('Tài khoản học viên chưa được kích hoạt.');
+      }
+      if (!normalizeRole(dbUser.vai_tro)) throw new Error('Vai trò tài khoản không hợp lệ. Vui lòng liên hệ quản trị viên.');
       await sqlQuery(
         `
         UPDATE dbo.nguoi_dung
@@ -238,7 +221,9 @@ export const authService = {
       );
       dbUser.anh_dai_dien = avatarUrl || dbUser.anh_dai_dien;
     } else {
-      const defaultHash = await hashPassword('GoogleAuth@' + (googleId || Date.now()));
+      // Tài khoản mới đăng nhập qua Google luôn mặc định là học viên (ROLES.STUDENT)
+      const randomSecret = crypto.randomBytes(32).toString('hex');
+      const defaultHash = await hashPassword(randomSecret);
       const insertRes = await sqlQuery(
         `
         DECLARE @newId UNIQUEIDENTIFIER = NEWID();
@@ -251,17 +236,13 @@ export const authService = {
           email: normalizedEmail,
           passwordHash: defaultHash,
           avatarUrl,
-          vaiTro: targetRole,
+          vaiTro: ROLES.STUDENT,
         }
       );
       dbUser = insertRes.rows[0];
     }
 
-    const vaiTro = normalizeRole(dbUser.vai_tro, dbUser.email);
-    if (vaiTro === ROLES.STUDENT) {
-      await ensureStudentDefaultEnrollments(dbUser.id);
-    }
-
+    const vaiTro = normalizeRole(dbUser.vai_tro);
     const token = signToken({
       id: dbUser.id,
       email: dbUser.email,
@@ -291,20 +272,22 @@ export const authService = {
     );
     const user = res.rows[0];
     if (!user) throw new Error('Không tìm thấy thông tin tài khoản');
+    const vaiTro = normalizeRole(user.vai_tro);
+    if (!vaiTro) throw new Error('Vai trò tài khoản không hợp lệ. Vui lòng liên hệ quản trị viên.');
 
     return {
       id: user.id,
       hoTen: user.ho_ten,
       email: user.email,
       soDienThoai: user.so_dien_thoai,
-      vaiTro: normalizeRole(user.vai_tro, user.email),
+      vaiTro,
       anhDaiDien: user.anh_dai_dien,
       trangThai: user.trang_thai,
       ngayTao: user.ngay_tao,
     };
   },
 
-  // 5. Quên mật khẩu - Gửi email xác nhận yêu cầu đổi mật khẩu (chưa đổi mật khẩu cho tới khi user xác nhận và nhập mật khẩu mới trên web)
+  // 5. Quên mật khẩu - Gửi email xác nhận yêu cầu đổi mật khẩu
   async forgotPassword(email) {
     if (!email || !String(email).trim()) {
       throw new Error('Vui lòng nhập địa chỉ email');
@@ -318,6 +301,7 @@ export const authService = {
 
     const otpCode = String(crypto.randomInt(100000, 999999));
     const resetToken = crypto.randomBytes(32).toString('hex');
+    const pollToken = crypto.randomBytes(32).toString('hex');
     const expiresInMinutes = 15;
     const expiresAt = Date.now() + expiresInMinutes * 60 * 1000;
 
@@ -327,16 +311,26 @@ export const authService = {
     );
 
     const dbUser = existingRes.rows[0];
-    if (dbUser && dbUser.trang_thai === 'bi khoa') {
+    if (!dbUser) {
+      // Không tiết lộ email có tồn tại hay không ra ngoài
+      return {
+        sentTo: normalizedEmail,
+        pollToken,
+      };
+    }
+
+    const accountStatus = String(dbUser.trang_thai || '').toLowerCase().trim();
+    if (accountStatus === 'bi khoa' || accountStatus === 'ngung hoat dong' || accountStatus === 'da xoa') {
       throw new Error('Tài khoản của bạn đã bị khóa, không thể khôi phục mật khẩu.');
     }
 
-    const fullName = dbUser?.ho_ten || normalizedEmail.split('@')[0];
+    const fullName = dbUser.ho_ten || normalizedEmail.split('@')[0];
 
     passwordResetStore.set(normalizedEmail, {
       email: normalizedEmail,
       otpCode,
       resetToken,
+      pollToken,
       confirmedInEmail: false,
       expiresAt,
       verified: false,
@@ -354,6 +348,7 @@ export const authService = {
 
     return {
       sentTo: normalizedEmail,
+      pollToken,
     };
   },
 
@@ -364,7 +359,7 @@ export const authService = {
     }
     const normalizedEmail = String(email).toLowerCase().trim();
     const record = passwordResetStore.get(normalizedEmail);
-    if (!record || record.resetToken !== String(token).trim()) {
+    if (!record || !safeCompare(record.resetToken, String(token).trim())) {
       throw new Error('Liên kết xác nhận không hợp lệ hoặc đã hết hạn');
     }
     if (Date.now() > record.expiresAt) {
@@ -377,16 +372,18 @@ export const authService = {
     return {
       confirmed: true,
       email: normalizedEmail,
-      token: record.resetToken,
     };
   },
 
-  // Kiểm tra ngầm xem người dùng đã bấm xác nhận trong Email chưa
-  async getResetStatus(email) {
-    if (!email) return { confirmed: false };
+  // Kiểm tra trạng thái xác nhận email (yêu cầu pollToken khớp với phiên trình duyệt đã khởi tạo yêu cầu)
+  async getResetStatus(email, pollToken = '') {
+    if (!email || !pollToken) return { confirmed: false };
     const normalizedEmail = String(email).toLowerCase().trim();
     const record = passwordResetStore.get(normalizedEmail);
     if (!record || Date.now() > record.expiresAt) {
+      return { confirmed: false };
+    }
+    if (!safeCompare(record.pollToken, String(pollToken).trim())) {
       return { confirmed: false };
     }
     return {
@@ -414,7 +411,7 @@ export const authService = {
       throw new Error('Mã OTP đã hết hạn (quá 15 phút). Vui lòng yêu cầu gửi lại mã mới.');
     }
 
-    if (record.otpCode !== cleanOtp) {
+    if (!safeCompare(record.otpCode, cleanOtp)) {
       record.attempts += 1;
       if (record.attempts >= 5) {
         passwordResetStore.delete(normalizedEmail);
@@ -433,7 +430,7 @@ export const authService = {
     };
   },
 
-  // 7. Đặt lại mật khẩu mới trên trang web và lưu ngầm vào bảng dbo.nguoi_dung trong SQL Server
+  // 7. Đặt lại mật khẩu mới (bắt buộc phải có record khôi phục hợp lệ và tài khoản tồn tại)
   async resetPassword({ email, token, otp, newPassword }) {
     if (!email || !newPassword) {
       throw new Error('Vui lòng cung cấp email và mật khẩu mới');
@@ -446,51 +443,49 @@ export const authService = {
     const normalizedEmail = String(email).toLowerCase().trim();
     const record = passwordResetStore.get(normalizedEmail);
 
-    if (record) {
-      if (Date.now() > record.expiresAt) {
+    if (!record) {
+      throw new Error('Yêu cầu đặt lại mật khẩu không tồn tại hoặc đã hết hạn. Vui lòng gửi lại yêu cầu mới.');
+    }
+
+    if (Date.now() > record.expiresAt) {
+      passwordResetStore.delete(normalizedEmail);
+      throw new Error('Liên kết hoặc mã khôi phục đã hết hạn (quá 15 phút). Vui lòng gửi lại yêu cầu.');
+    }
+
+    const isTokenValid = Boolean(token && safeCompare(record.resetToken, String(token).trim()));
+    const isOtpValid = Boolean(otp && safeCompare(record.otpCode, String(otp).trim()));
+
+    if (!isTokenValid && !isOtpValid) {
+      record.attempts += 1;
+      if (record.attempts >= 5) {
         passwordResetStore.delete(normalizedEmail);
-        throw new Error('Liên kết hoặc mã khôi phục đã hết hạn (quá 15 phút). Vui lòng gửi lại yêu cầu.');
       }
-      const isTokenValid = token && record.resetToken === String(token).trim();
-      const isOtpValid = otp && record.otpCode === String(otp).trim();
-      if (!isTokenValid && !isOtpValid) {
-        throw new Error('Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.');
-      }
+      throw new Error('Liên kết hoặc mã xác thực đặt lại mật khẩu không hợp lệ.');
+    }
+
+    const existingRes = await sqlQuery(
+      `SELECT TOP 1 id, trang_thai FROM dbo.nguoi_dung WHERE email = @email AND trang_thai <> N'da xoa'`,
+      { email: normalizedEmail }
+    );
+
+    const existingUser = existingRes.rows[0];
+    if (!existingUser) {
+      passwordResetStore.delete(normalizedEmail);
+      throw new Error('Không tìm thấy tài khoản hợp lệ để đặt lại mật khẩu.');
+    }
+
+    const accountStatus = String(existingUser.trang_thai || '').toLowerCase().trim();
+    if (accountStatus === 'bi khoa' || accountStatus === 'ngung hoat dong' || accountStatus === 'da xoa') {
+      passwordResetStore.delete(normalizedEmail);
+      throw new Error('Tài khoản đang bị khóa, không thể đặt lại mật khẩu.');
     }
 
     const passwordHash = await hashPassword(newPassword);
 
-    const existingRes = await sqlQuery(
-      `SELECT TOP 1 id FROM dbo.nguoi_dung WHERE email = @email AND trang_thai <> N'da xoa'`,
-      { email: normalizedEmail }
+    await sqlQuery(
+      `UPDATE dbo.nguoi_dung SET mat_khau_hash = @passwordHash WHERE id = @id`,
+      { id: existingUser.id, passwordHash }
     );
-
-    if (existingRes.rows.length > 0) {
-      await sqlQuery(
-        `UPDATE dbo.nguoi_dung SET mat_khau_hash = @passwordHash WHERE id = @id`,
-        { id: existingRes.rows[0].id, passwordHash }
-      );
-    } else {
-      const targetRole = normalizeRole(null, normalizedEmail);
-      const fullName = normalizedEmail.split('@')[0];
-      const insertRes = await sqlQuery(
-        `
-        DECLARE @newId UNIQUEIDENTIFIER = NEWID();
-        INSERT INTO dbo.nguoi_dung (id, ho_ten, email, mat_khau_hash, vai_tro, trang_thai)
-        VALUES (@newId, @hoTen, @email, @passwordHash, @vaiTro, N'dang hoat dong');
-        SELECT id FROM dbo.nguoi_dung WHERE id = @newId;
-        `,
-        {
-          hoTen: fullName,
-          email: normalizedEmail,
-          passwordHash,
-          vaiTro: targetRole,
-        }
-      );
-      if (targetRole === ROLES.STUDENT && insertRes.rows[0]?.id) {
-        await ensureStudentDefaultEnrollments(insertRes.rows[0].id);
-      }
-    }
 
     passwordResetStore.delete(normalizedEmail);
 

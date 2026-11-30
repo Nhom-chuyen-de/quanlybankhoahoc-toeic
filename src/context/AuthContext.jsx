@@ -4,16 +4,14 @@ import { ROLES } from '../constants/roles';
 
 const AuthContext = createContext(null);
 
-export function normalizeRole(rawRole, email = '') {
+// Chuẩn hóa vai trò CHỈ dựa trên giá trị vaiTro từ Backend/Database (tuyệt đối không suy diễn từ email)
+export function normalizeRole(rawRole) {
   if (rawRole) {
     const r = String(rawRole).toLowerCase().trim();
     if (r === ROLES.ADMIN || r === 'admin' || r === 'quan_tri_vien') return ROLES.ADMIN;
     if (r === ROLES.TEACHER || r === 'teacher' || r === 'giang_vien') return ROLES.TEACHER;
     if (r === ROLES.STUDENT || r === 'student' || r === 'hoc_vien') return ROLES.STUDENT;
   }
-  const lowerEmail = String(email || '').toLowerCase();
-  if (lowerEmail.includes('admin')) return ROLES.ADMIN;
-  if (lowerEmail.includes('teacher') || lowerEmail.includes('giangvien')) return ROLES.TEACHER;
   return ROLES.STUDENT;
 }
 
@@ -25,7 +23,7 @@ export function getSavedUserFromStorage() {
     if (!parsed) return null;
     return {
       ...parsed,
-      vaiTro: normalizeRole(parsed.vaiTro, parsed.email),
+      vaiTro: normalizeRole(parsed.vaiTro || parsed.role),
     };
   } catch {
     return null;
@@ -37,7 +35,7 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('auth_token') || null);
 
   const login = useCallback((userData, authToken = null) => {
-    const normalizedVaiTro = normalizeRole(userData?.vaiTro || userData?.role, userData?.email);
+    const normalizedVaiTro = normalizeRole(userData?.vaiTro || userData?.role);
     const fullUser = {
       id: userData?.id || 'USR-001',
       hoTen: userData?.hoTen || userData?.fullName || 'Học viên',
@@ -71,7 +69,7 @@ export function AuthProvider({ children }) {
       const nextUser = {
         ...base,
         ...updates,
-        vaiTro: normalizeRole(updates?.vaiTro || base?.vaiTro, updates?.email || base?.email),
+        vaiTro: normalizeRole(updates?.vaiTro || base?.vaiTro),
       };
       localStorage.setItem('auth_user', JSON.stringify(nextUser));
       return nextUser;

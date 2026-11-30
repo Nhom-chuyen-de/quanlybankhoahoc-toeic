@@ -13,7 +13,6 @@ export default function GoogleCallbackPage() {
   const hasProcessedRef = useRef(false);
 
   useEffect(() => {
-    // Chặn tuyệt đối việc useEffect chạy lần 2 trong React StrictMode hoặc khi state AuthContext cập nhật
     if (hasProcessedRef.current) return;
     hasProcessedRef.current = true;
 
@@ -31,7 +30,6 @@ export default function GoogleCallbackPage() {
 
         const accessToken = hashParams.get('access_token');
         if (!accessToken) {
-          // Nếu đã đăng nhập thành công từ lần chạy trước thì vào thẳng trang chủ của vai trò đó
           const existingUser = getSavedUserFromStorage();
           if (existingUser) {
             navigate(ROLE_HOME[existingUser.vaiTro] || '/hoc-vien', { replace: true });
@@ -43,77 +41,33 @@ export default function GoogleCallbackPage() {
           return;
         }
 
-        // Lấy thông tin tài khoản thực từ Google UserInfo API
-        const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
+        // Gửi accessToken về Backend để xác thực trực tiếp với Google OAuth2 API và nhận JWT
+        const res = await studentAuthService.googleLogin({ accessToken });
 
-        if (!googleRes.ok) {
-          throw new Error('Không thể lấy thông tin tài khoản từ Google API');
+        if (!res?.success || !res?.data?.token || !res?.data?.user) {
+          throw new Error('Không thể xác thực tài khoản Google với máy chủ.');
         }
 
-        const profile = await googleRes.json();
-
-        // Gửi thông tin & accessToken về Backend để xác thực, lưu DB và nhận JWT
-        let authedUser = null;
-        let jwtToken = null;
+        const jwtToken = res.data.token;
+        const authedUser = login(
+          {
+            ...res.data.user,
+            vaiTro: res.data.user.vaiTro || ROLES.STUDENT,
+            authProvider: 'Google',
+          },
+          jwtToken
+        );
 
         try {
-          const res = await studentAuthService.googleLogin({
-            email: profile.email,
-            name: profile.name,
-            picture: profile.picture,
-            googleId: profile.sub,
-            accessToken,
-          });
-
-          if (res.success && res.data) {
-            jwtToken = res.data.token;
-            authedUser = login(
-              {
-                ...res.data.user,
-                vaiTro: res.data.user.vaiTro || ROLES.STUDENT,
-                anhDaiDien: res.data.user.anhDaiDien || profile.picture,
-                authProvider: 'Google',
-              },
-              jwtToken
-            );
-          }
-        } catch (apiErr) {
-          if (!apiErr.isNetworkError) throw apiErr;
-
-          const lowerEmail = (profile.email || '').toLowerCase();
-          let determinedRole = ROLES.STUDENT;
-          if (lowerEmail.includes('admin')) determinedRole = ROLES.ADMIN;
-          else if (lowerEmail.includes('teacher') || lowerEmail.includes('giangvien'))
-            determinedRole = ROLES.TEACHER;
-
-          jwtToken = accessToken;
-          authedUser = login(
-            {
-              id: 'usr_google_' + (profile.sub || Date.now()),
-              hoTen: profile.name || profile.email,
-              email: profile.email,
-              vaiTro: determinedRole,
-              anhDaiDien: profile.picture,
-              authProvider: 'Google',
-            },
-            jwtToken
-          );
+          const bc = new BroadcastChannel('toeic_google_oauth');
+          bc.postMessage({ type: 'GOOGLE_AUTH_SUCCESS', user: authedUser, token: jwtToken });
+          bc.close();
+        } catch {
+          // ignore
         }
 
-        if (authedUser) {
-          try {
-            const bc = new BroadcastChannel('toeic_google_oauth');
-            bc.postMessage({ type: 'GOOGLE_AUTH_SUCCESS', user: authedUser, token: jwtToken });
-            bc.close();
-          } catch {
-            // ignore
-          }
-
-          const targetPath = ROLE_HOME[authedUser.vaiTro] || '/hoc-vien';
-          navigate(targetPath, { replace: true });
-        }
+        const targetPath = ROLE_HOME[authedUser.vaiTro] || '/hoc-vien';
+        navigate(targetPath, { replace: true });
       } catch (err) {
         setError(err.message || 'Đăng nhập Google thất bại');
         redirectTimer = setTimeout(() => navigate('/login', { replace: true }), 2500);

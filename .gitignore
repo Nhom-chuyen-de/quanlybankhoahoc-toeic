@@ -26,6 +26,8 @@ backend/.env.*
 backend/db/
 backend/prisma/
 *.sql
+!backend/migrations/
+!backend/migrations/*.sql
 *.sqlite
 *.sqlite3
 *.db

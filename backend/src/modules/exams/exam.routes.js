@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { examController } from './exam.controller.js';
 import { authMiddleware } from '../../middlewares/authMiddleware.js';
+import { activeStudentMiddleware } from '../../middlewares/activeStudentMiddleware.js';
 
 const router = Router();
 
-router.use(authMiddleware);
+router.use(authMiddleware, activeStudentMiddleware);
 
 router.get('/quizzes/:id', examController.getQuiz);
 router.post('/quizzes/:id/submit', examController.submitQuiz);

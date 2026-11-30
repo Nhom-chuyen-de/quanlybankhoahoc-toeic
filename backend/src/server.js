@@ -1,12 +1,12 @@
 // backend/src/server.js
 import app from './app.js';
 import { ENV } from './config/env.js';
-import { connectPrisma } from './config/prisma.js';
+import { connectSqlServer } from './config/sqlServer.js';
 
 async function bootstrap() {
   try {
-    // 1. Kết nối Prisma ORM trực tiếp tới Microsoft SQL Server
-    await connectPrisma();
+    // 1. Kết nối tới Microsoft SQL Server (driver mssql chuẩn)
+    await connectSqlServer();
 
     // 2. Khởi chạy Express Server
     const PORT = ENV.PORT;
@@ -22,7 +22,7 @@ async function bootstrap() {
       console.log(`💬 Support API:  http://localhost:${PORT}/api/v1/support`);
       console.log(`🛡️ Admin API:    http://localhost:${PORT}/api/v1/admin`);
       console.log(`👨‍🏫 Teacher API:  http://localhost:${PORT}/api/v1/teacher`);
-      console.log(`💾 CSDL:         Microsoft SQL Server (Prisma ORM)`);
+      console.log(`💾 CSDL:         Microsoft SQL Server (mssql pool)`);
       console.log(`=======================================================`);
     });
 

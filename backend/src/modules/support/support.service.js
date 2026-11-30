@@ -1,5 +1,5 @@
 // backend/src/modules/support/support.service.js
-import { sqlQuery } from '../../config/sqlServer.js';
+import { sqlQuery, withTransaction, isLiveSqlConnected } from '../../config/sqlServer.js';
 
 function mapRequestTypeToCategory(requestType = '') {
   const lower = String(requestType).toLowerCase();
@@ -30,25 +30,38 @@ export const supportService = {
 
   // 2. Đánh dấu thông báo đã đọc trong dbo.thong_bao (SQL Server)
   async markNotificationRead(userId, notifId) {
-    await sqlQuery(
+    const result = await sqlQuery(
       `UPDATE dbo.thong_bao SET da_doc = 1 WHERE id = @notifId AND nguoi_dung_id = @userId`,
       { notifId, userId }
     );
-    return { updated: true, sqlServerSynced: true };
+    if (!result.rowsAffected) {
+      const error = new Error('Không tìm thấy thông báo của học viên');
+      error.status = 404;
+      throw error;
+    }
+    return { updated: true, sqlServerSynced: isLiveSqlConnected() };
   },
 
   // 3. Tự động lưu yêu cầu hỗ trợ vào dbo.yeu_cau_ho_tro & dbo.phan_hoi_ho_tro trong SQL Server
-  async createTicket(userId, { subject, message, tieuDe, noiDung, requestType = 'Hỗ trợ tài khoản & khóa học' }) {
-    const finalSubject = (subject || tieuDe || '').trim();
-    const finalMessage = (message || noiDung || '').trim();
+  async createTicket(userId, { subject, message, tieuDe, noiDung, requestType = 'Hỗ trợ tài khoản & khóa học' } = {}) {
+    const rawSubject = subject ?? tieuDe;
+    const rawMessage = message ?? noiDung;
+    if (typeof rawSubject !== 'string' || typeof rawMessage !== 'string') {
+      throw new Error('Tiêu đề và nội dung yêu cầu phải là văn bản');
+    }
+    const finalSubject = rawSubject.trim();
+    const finalMessage = rawMessage.trim();
 
     if (!finalSubject || !finalMessage) {
       throw new Error('Vui lòng nhập đầy đủ tiêu đề và nội dung cần hỗ trợ');
     }
+    if (finalSubject.length > 200 || finalMessage.length > 5000) {
+      throw new Error('Tiêu đề tối đa 200 ký tự và nội dung tối đa 5.000 ký tự');
+    }
 
     const danhMuc = mapRequestTypeToCategory(requestType);
 
-    const res = await sqlQuery(
+    const res = await withTransaction((txQuery) => txQuery(
       `
       DECLARE @ticketId UNIQUEIDENTIFIER = NEWID();
       INSERT INTO dbo.yeu_cau_ho_tro (id, nguoi_dung_id, tieu_de, danh_muc, trang_thai, do_uu_tien)
@@ -67,11 +80,12 @@ export const supportService = {
         danhMuc,
         noiDung: finalMessage,
       }
-    );
+    ));
 
+    if (!res.rows[0]) throw new Error('Không thể lưu yêu cầu hỗ trợ');
     return {
       ...res.rows[0],
-      sqlServerSynced: true,
+      sqlServerSynced: isLiveSqlConnected(),
     };
   },
 
@@ -104,59 +118,52 @@ export const supportService = {
   },
 
   // 6. Tự động lưu đánh giá sao khóa học vào dbo.danh_gia_khoa_hoc trong SQL Server
-  async reviewCourse(userId, courseId, { rating, comment, diemSo, binhLuan }) {
-    const score = Math.min(5, Math.max(1, Number(rating || diemSo || 5)));
-    const text = (comment || binhLuan || 'Khóa học rất chi tiết và dễ hiểu!').trim();
+  async reviewCourse(userId, courseId, { rating, comment, diemSo, binhLuan } = {}) {
+    if (!courseId) throw new Error('Thiếu mã khóa học cần đánh giá');
+    const rawScore = rating ?? diemSo;
+    const score = Number(rawScore);
+    if (!Number.isInteger(score) || score < 1 || score > 5) {
+      throw new Error('Số sao phải là số nguyên từ 1 đến 5');
+    }
+    const rawText = comment ?? binhLuan ?? '';
+    if (typeof rawText !== 'string') throw new Error('Nhận xét phải là văn bản');
+    const text = rawText.trim();
+    if (text.length > 2000) throw new Error('Nhận xét tối đa 2.000 ký tự');
 
-    // Tìm bản ghi dang_ky_khoa_hoc của học viên, và chuyển trạng thái sang 'hoan thanh' để thỏa trigger trg_danh_gia_kiem_tra
-    const dkRes = await sqlQuery(
-      `
-      DECLARE @targetDkId UNIQUEIDENTIFIER = (
-        SELECT TOP 1 ma_dang_ky
-        FROM dbo.dang_ky_khoa_hoc
-        WHERE ma_hoc_vien = @userId
-        ORDER BY ngay_bat_dau DESC
+    const review = await withTransaction(async (txQuery) => {
+      const enrollmentRes = await txQuery(
+        `SELECT TOP 1 ma_dang_ky FROM dbo.dang_ky_khoa_hoc WITH (UPDLOCK, HOLDLOCK)
+         WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId AND trang_thai = N'hoan thanh'
+         ORDER BY ngay_bat_dau DESC`,
+        { userId, courseId }
       );
+      const enrollmentId = enrollmentRes.rows[0]?.ma_dang_ky;
+      if (!enrollmentId) throw new Error('Chỉ có thể đánh giá khóa học đã hoàn thành');
 
-      IF @targetDkId IS NOT NULL
-      BEGIN
-        DECLARE @targetCourseId UNIQUEIDENTIFIER = (
-          SELECT ma_khoa_hoc FROM dbo.dang_ky_khoa_hoc WHERE ma_dang_ky = @targetDkId
-        );
-
-        UPDATE dbo.dang_ky_khoa_hoc
-        SET trang_thai = N'hoan thanh'
-        WHERE ma_dang_ky = @targetDkId;
-
-        IF EXISTS (SELECT 1 FROM dbo.danh_gia_khoa_hoc WHERE ma_dang_ky = @targetDkId)
+      const result = await txQuery(
+        `
+        IF EXISTS (SELECT 1 FROM dbo.danh_gia_khoa_hoc WHERE ma_dang_ky = @enrollmentId)
         BEGIN
           UPDATE dbo.danh_gia_khoa_hoc
-          SET so_sao = @score, nhan_xet = @text
-          WHERE ma_dang_ky = @targetDkId;
+          SET so_sao = @score, nhan_xet = @text, ngay_cap_nhat = SYSDATETIME()
+          WHERE ma_dang_ky = @enrollmentId;
         END
         ELSE
         BEGIN
           INSERT INTO dbo.danh_gia_khoa_hoc (id, ma_dang_ky, ma_khoa_hoc, ma_hoc_vien, so_sao, nhan_xet)
-          VALUES (NEWID(), @targetDkId, @targetCourseId, @userId, @score, @text);
+          VALUES (NEWID(), @enrollmentId, @courseId, @userId, @score, @text);
         END
-      END
 
-      SELECT TOP 1 id, so_sao, nhan_xet, ngay_danh_gia
-      FROM dbo.danh_gia_khoa_hoc
-      WHERE ma_hoc_vien = @userId
-      ORDER BY ngay_cap_nhat DESC;
-      `,
-      {
-        userId,
-        courseId: courseId || null,
-        score,
-        text,
-      }
-    );
+        SELECT TOP 1 id, so_sao, nhan_xet, ngay_danh_gia, ngay_cap_nhat
+        FROM dbo.danh_gia_khoa_hoc
+        WHERE ma_dang_ky = @enrollmentId;
+        `,
+        { userId, courseId, enrollmentId, score, text }
+      );
+      if (!result.rows[0]) throw new Error('Không thể lưu đánh giá khóa học');
+      return result.rows[0];
+    });
 
-    return {
-      review: dkRes.rows[0] || { so_sao: score, nhan_xet: text },
-      sqlServerSynced: true,
-    };
+    return { review, sqlServerSynced: isLiveSqlConnected() };
   },
 };

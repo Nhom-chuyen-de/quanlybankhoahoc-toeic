@@ -3,14 +3,14 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, AlertCircle, Ban } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
-import { ROLES, ROLE_HOME } from '../../../constants/roles';
-import { useToast } from '../../../hooks/useToast';
+import { ROLE_HOME } from '../../../constants/roles';
+import { useToastContext } from '../../../contexts/ToastContext';
 import { studentAuthService } from '../../../services/studentService';
 
 export default function LoginForm({ onForgotPassword }) {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const { toast } = useToast();
+  const toast = useToastContext();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,8 +21,8 @@ export default function LoginForm({ onForgotPassword }) {
   // Lỗi form validation
   const [errors, setErrors] = useState({});
 
-  // Banner lỗi mẫu để nối API
-  const [mockErrorBanner, setMockErrorBanner] = useState(null); // 'wrong_credentials' | 'account_locked' | null
+  // Banner lỗi xác thực từ API
+  const [mockErrorBanner, setMockErrorBanner] = useState(null); // 'wrong_credentials' | 'account_locked' | 'network_error' | null
 
   // Lắng nghe sự kiện đăng nhập Google thành công từ Tab mới (/auth/google)
   useEffect(() => {
@@ -30,9 +30,9 @@ export default function LoginForm({ onForgotPassword }) {
     try {
       bc = new BroadcastChannel('toeic_google_oauth');
       bc.onmessage = (event) => {
-          if (event.data?.type === 'GOOGLE_AUTH_SUCCESS' && event.data?.user) {
+        if (event.data?.type === 'GOOGLE_AUTH_SUCCESS' && event.data?.user) {
           login(event.data.user, event.data.token);
-          toast.success(`Đăng nhập thành công!`);
+          toast.success('Đăng nhập Google thành công!');
           navigate(ROLE_HOME[event.data.user.vaiTro] || '/hoc-vien', { replace: true });
         }
       };
@@ -120,46 +120,20 @@ export default function LoginForm({ onForgotPassword }) {
         return;
       }
     } catch (apiErr) {
-      if (!apiErr.isNetworkError) {
-        setIsLoading(false);
-        if (apiErr.message?.includes('khóa')) {
-          setMockErrorBanner('account_locked');
-        } else {
-          setMockErrorBanner('wrong_credentials');
-        }
+      setIsLoading(false);
+      if (apiErr.isNetworkError) {
+        setMockErrorBanner('network_error');
+        toast.error('Không thể kết nối đến máy chủ Backend. Vui lòng kiểm tra dịch vụ.');
         return;
       }
-    }
-
-    // FALLBACK GIẢ LẬP ĐĂNG NHẬP (khi backend chưa chạy):
-    setTimeout(() => {
-      setIsLoading(false);
-
-      const normalizedEmail = email.toLowerCase().trim();
-      let determinedRole = ROLES.ADMIN;
-      let displayName = 'Quản Trị Viên';
-
-      if (normalizedEmail.includes('giangvien') || normalizedEmail.includes('teacher')) {
-        determinedRole = ROLES.TEACHER;
-        displayName = 'Giảng Viên Minh Quân';
-      } else if (normalizedEmail.includes('hocvien') || normalizedEmail.includes('student')) {
-        determinedRole = ROLES.STUDENT;
-        displayName = 'Học Viên Hoàng Nam';
+      if (apiErr.message?.includes('khóa')) {
+        setMockErrorBanner('account_locked');
+        toast.warning('Tài khoản đã bị khóa.');
+      } else {
+        setMockErrorBanner('wrong_credentials');
+        toast.error(apiErr.message || 'Email hoặc mật khẩu không chính xác.');
       }
-
-      const fakeUser = {
-        id: 'usr_' + Date.now().toString(36),
-        hoTen: displayName,
-        email: email,
-        vaiTro: determinedRole,
-      };
-
-      login(fakeUser);
-      toast.success(`Đăng nhập thành công!`);
-
-      const targetPath = ROLE_HOME[fakeUser.vaiTro] || '/admin';
-      navigate(targetPath);
-    }, 800);
+    }
   };
 
   return (
@@ -201,7 +175,7 @@ export default function LoginForm({ onForgotPassword }) {
         </span>
       </div>
 
-      {/* Banner lỗi mẫu */}
+      {/* Banner lỗi xác thực */}
       {mockErrorBanner === 'wrong_credentials' && (
         <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
@@ -213,6 +187,13 @@ export default function LoginForm({ onForgotPassword }) {
         <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-700 dark:text-amber-400 text-xs flex items-center gap-2">
           <Ban className="w-4 h-4 shrink-0" />
           <span>Tài khoản đã bị khóa. Vui lòng liên hệ ban quản trị để được hỗ trợ.</span>
+        </div>
+      )}
+
+      {mockErrorBanner === 'network_error' && (
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>Không thể kết nối đến máy chủ Backend. Vui lòng khởi động dịch vụ Backend.</span>
         </div>
       )}
 

@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { learningController } from './learning.controller.js';
 import { authMiddleware } from '../../middlewares/authMiddleware.js';
+import { activeStudentMiddleware } from '../../middlewares/activeStudentMiddleware.js';
 
 const router = Router();
 
-router.use(authMiddleware);
+router.use(authMiddleware, activeStudentMiddleware);
 
 // Tổng quan dữ liệu thật từ SQL Server cho Cổng Học Viên & Giảng Viên
 router.get('/portal-overview', learningController.getPortalOverview);

@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { supportController } from './support.controller.js';
 import { authMiddleware } from '../../middlewares/authMiddleware.js';
+import { activeStudentMiddleware } from '../../middlewares/activeStudentMiddleware.js';
 
 const router = Router();
 
-router.use(authMiddleware);
+router.use(authMiddleware, activeStudentMiddleware);
 
 // Notifications
 router.get('/notifications', supportController.getNotifications);

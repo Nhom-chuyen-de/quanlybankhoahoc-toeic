@@ -1,5 +1,5 @@
 // backend/src/modules/user/user.service.js
-import { sqlQuery } from '../../config/sqlServer.js';
+import { sqlQuery, isLiveSqlConnected } from '../../config/sqlServer.js';
 import { hashPassword, comparePassword } from '../../utils/password.js';
 
 function sanitizePhoneForSql(phone) {
@@ -37,12 +37,26 @@ export const userService = {
   },
 
   async updateProfile(userId, updateData) {
-    const hoTen = (updateData.hoTen || updateData.fullName || updateData.name || '').trim();
-    const email = (updateData.email || '').toLowerCase().trim();
+    const hoTen = String(updateData.hoTen || updateData.fullName || updateData.name || '').trim();
+    const email = String(updateData.email || '').toLowerCase().trim();
     const soDienThoai = sanitizePhoneForSql(
       updateData.soDienThoai || updateData.phoneNumber || updateData.phone
     );
     const anhDaiDien = updateData.anhDaiDien || updateData.avatar || null;
+
+    if (email) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        throw new Error('Địa chỉ email không đúng định dạng');
+      }
+      const dupRes = await sqlQuery(
+        `SELECT TOP 1 id FROM dbo.nguoi_dung WHERE email = @email AND id <> @userId AND trang_thai <> N'da xoa'`,
+        { email, userId }
+      );
+      if (dupRes.rows.length > 0) {
+        throw new Error('Email này đã được sử dụng bởi một tài khoản khác');
+      }
+    }
 
     await sqlQuery(
       `
@@ -92,6 +106,6 @@ export const userService = {
       { userId, passwordHash }
     );
 
-    return { updated: true, sqlServerSynced: true };
+    return { updated: true, sqlServerSynced: isLiveSqlConnected() };
   },
 };

@@ -14,6 +14,14 @@ npm run dev
 
 Truy cập: **http://localhost:5173/**
 
+## Backend và database
+
+Trước khi chạy backend, tạo `backend/.env` từ `backend/.env.example` và đặt `JWT_SECRET` thành giá trị bí mật ngẫu nhiên riêng, tối thiểu 32 ký tự. Chạy backend bằng `cd backend && npm install && npm run dev`.
+
+Trước khi dùng quiz hoặc yêu cầu hoàn tiền với SQL Server, chạy một lần các migration trong `backend/migrations/` trên database `QuanLyDaoTao_HopNhat` theo thứ tự tên. Các migration tạo bảng lưu kết quả quiz và yêu cầu hoàn tiền.
+
+Đơn mua khóa học hiện được tạo ở trạng thái **chờ thanh toán**. Ứng dụng chỉ mở khóa sau khi có xác nhận thanh toán đáng tin cậy; backend hiện chưa tích hợp webhook của nhà cung cấp thanh toán nên không xác nhận giao dịch qua nút gọi từ trình duyệt.
+
 Đăng nhập tại `/admin/login` → tự động vào `/admin` (Dashboard).
 
 ---

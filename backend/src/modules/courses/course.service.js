@@ -1,5 +1,5 @@
 // backend/src/modules/courses/course.service.js
-import { sqlQuery } from '../../config/sqlServer.js';
+import { sqlQuery, sameId } from '../../config/sqlServer.js';
 
 const DEFAULT_THUMBNAILS = [
   'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=600&auto=format&fit=crop&q=80',
@@ -62,7 +62,7 @@ export const courseService = {
       const price = Number(c.gia || 2490000);
       const originalPrice = Math.round(price * 1.45);
       const courseChapters = chaptersRes.rows
-        .filter((ch) => ch.ma_khoa_hoc === c.id)
+        .filter((ch) => sameId(ch.ma_khoa_hoc, c.id))
         .map((ch, cIdx) => ({
           id: ch.ma_chuong,
           chapter: `Chương ${ch.thu_tu || cIdx + 1}`,
@@ -126,7 +126,7 @@ export const courseService = {
 
   async getCourseById(courseId) {
     const all = await this.getAllCourses();
-    const found = all.find((c) => c.id === courseId || c.maKhoaHoc === courseId);
+    const found = all.find((c) => sameId(c.id, courseId) || sameId(c.maKhoaHoc, courseId));
     if (!found) throw new Error('Không tìm thấy khóa học trong SQL Server');
     return found;
   },

@@ -12,6 +12,7 @@ import {
   Send, Layers, Eye, Edit3, Pencil, Plus, Check, ExternalLink, Menu, X, ArrowLeft
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useToastContext } from '../../contexts/ToastContext';
 import { ROLES } from '../../constants/roles';
 import { studentPortalService } from '../../services/studentService';
 
@@ -346,6 +347,10 @@ export default function UserPortalPage({ defaultRole = 'teacher' }) {
   const [sqlOverview, setSqlOverview] = useState(null);
 
   const refreshSqlOverview = useCallback(async () => {
+    if (user?.vaiTro !== ROLES.STUDENT) {
+      setSqlOverview(null);
+      return;
+    }
     try {
       const res = await studentPortalService.getPortalOverview();
       if (res?.success && res?.data) {
@@ -354,7 +359,7 @@ export default function UserPortalPage({ defaultRole = 'teacher' }) {
     } catch {
       // Giữ dữ liệu mặc định nếu chưa đăng nhập token hợp lệ
     }
-  }, []);
+  }, [user?.vaiTro]);
 
   useEffect(() => {
     refreshSqlOverview();
@@ -824,6 +829,7 @@ function TeacherDashboardView({ setTab }) {
 
 // --- 2. Quản lý Khóa học & Điểm danh Buổi học (Gộp Chung Theo Yêu Cầu) ---
 function TeacherCoursesView() {
+  const toast = useToastContext();
   const [courses, setCourses] = useState(MOCK_DATA.teacher.courses);
   const [selectedCourse, setSelectedCourse] = useState(courses[0]);
   const [activeSubTab, setActiveSubTab] = useState('curriculum'); // 'curriculum' | 'attendance'
@@ -1075,7 +1081,7 @@ function TeacherCoursesView() {
             setExpandedChapters((current) => ({ ...current, [chapterId]: true }));
             setUploadProgress(null);
             setIsUploadMediaModalOpen(false);
-            alert(`Đã tải lên và thêm [${lesson.title}] vào đề cương thành công!`);
+            toast.success(`Đã tải lên và thêm [${lesson.title}] vào đề cương thành công!`);
           }, 800);
           return 100;
         }
@@ -2558,6 +2564,7 @@ function TeacherGradingView() {
 
 // --- 5. Lịch giảng dạy & Điểm danh ---
 function TeacherScheduleView() {
+  const toast = useToastContext();
   const [selectedDay, setSelectedDay] = useState('Thứ 4');
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [attendanceList, setAttendanceList] = useState([
@@ -2706,7 +2713,7 @@ function TeacherScheduleView() {
               </button>
               <button
                 onClick={() => {
-                  alert('Đã lưu dữ liệu chuyên cần vào hệ thống!');
+                  toast.success('Đã lưu dữ liệu chuyên cần vào hệ thống!');
                   setIsAttendanceModalOpen(false);
                 }}
                 className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
@@ -2723,6 +2730,7 @@ function TeacherScheduleView() {
 
 // --- 6. Báo cáo & Thống kê ---
 function TeacherReportsView() {
+  const toast = useToastContext();
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2731,7 +2739,7 @@ function TeacherReportsView() {
           <p className="text-xs text-slate-400 mt-0.5">Trích xuất tình hình chuyên cần và kết quả học tập</p>
         </div>
         <button
-          onClick={() => alert('Đang xuất báo cáo dạng file Excel (.xlsx)...')}
+          onClick={() => toast.info('Đang xuất báo cáo dạng file Excel (.xlsx)...')}
           className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
         >
           <Download className="w-4 h-4" />
@@ -2765,6 +2773,7 @@ function TeacherReportsView() {
 // --- 7. Trang Chỉnh Sửa Hồ Sơ Tài Khoản Toàn Diện (Dùng Chung Cho Cả Giảng Viên & Học Viên) ---
 function UserProfileEditView({ role = 'teacher' }) {
   const { user, updateUser } = useAuth();
+  const toast = useToastContext();
   const isTeacher = role === 'teacher';
   const defaultData = isTeacher ? MOCK_DATA.teacher : MOCK_DATA.student;
 
@@ -2921,7 +2930,7 @@ function UserProfileEditView({ role = 'teacher' }) {
               />
               <button
                 type="button"
-                onClick={() => alert('Chức năng tải ảnh đại diện mới')}
+                onClick={() => toast.info('Chức năng tải ảnh đại diện mới')}
                 className="absolute -bottom-1 -right-1 p-1.5 rounded-lg bg-indigo-600 text-white shadow-md hover:bg-indigo-700 transition-colors"
                 title="Đổi ảnh đại diện"
               >
@@ -3572,17 +3581,34 @@ function StudentMyLearningView({ setTab }) {
 }
 
 // --- 3. Giỏ hàng & Thanh toán (Kết nối trực tiếp dbo.don_hang & dbo.ma_giam_gia trong SQL Server) ---
-function StudentCheckoutView({ setTab }) {
+function StudentCheckoutView() {
   const portalSql = usePortalSql();
+  const toast = useToastContext();
+  const [storeCourses, setStoreCourses] = useState([]);
   const [couponCode, setCouponCode] = useState('GIAM300K');
-  const [discountAmount, setDiscountAmount] = useState(300000);
+  const [discountAmount, setDiscountAmount] = useState(0);
+  const [couponApplied, setCouponApplied] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('vnpay');
   const [isSuccess, setIsSuccess] = useState(false);
   const [createdInvoiceCode, setCreatedInvoiceCode] = useState('#INV-2026-9921');
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
 
-  const firstCourse = portalSql?.sqlOverview?.enrolledCourses?.[0];
-  const originalTotal = 2890000;
+  const enrolledCourses = portalSql?.sqlOverview?.enrolledCourses || [];
+  const purchasableCourse = storeCourses.find(
+    (course) => !enrolledCourses.some((enrolled) => String(enrolled.id).toLowerCase() === String(course.id).toLowerCase())
+  );
+  const originalTotal = Number(purchasableCourse?.price || 0);
   const finalTotal = Math.max(0, originalTotal - discountAmount);
+
+  useEffect(() => {
+    let isActive = true;
+    studentPortalService.getStoreCourses()
+      .then((res) => {
+        if (isActive && res?.success && Array.isArray(res.data)) setStoreCourses(res.data);
+      })
+      .catch(() => {});
+    return () => { isActive = false; };
+  }, []);
 
   const handleApplyCoupon = async () => {
     try {
@@ -3591,33 +3617,40 @@ function StudentCheckoutView({ setTab }) {
         amount: originalTotal,
       });
       if (res?.success && res?.data) {
-        setDiscountAmount(Number(res.data.discountAmount || 300000));
-        alert('Đã áp dụng mã giảm giá 300.000đ!');
+        const disc = Number(res.data.discountAmount ?? 0);
+        setDiscountAmount(disc);
+        setCouponApplied(true);
+        toast.success(`Đã áp dụng mã giảm giá ${disc.toLocaleString('vi-VN')}đ!`);
         return;
       }
+      throw new Error('Mã giảm giá không hợp lệ hoặc đã hết hạn');
     } catch (err) {
-      alert(err.message || 'Mã giảm giá không hợp lệ');
-      return;
+      setDiscountAmount(0);
+      setCouponApplied(false);
+      toast.error(err.message || 'Mã giảm giá không hợp lệ');
     }
-    setDiscountAmount(300000);
-    alert('Đã áp dụng mã giảm giá 300.000đ!');
   };
 
   const handleCheckoutNow = async () => {
+    if (isSubmittingOrder) return;
+    setIsSubmittingOrder(true);
     try {
       const res = await studentPortalService.checkout({
-        courseId: firstCourse?.id,
-        couponCode,
+        courseId: purchasableCourse?.id,
+        couponCode: couponApplied ? couponCode : null,
         paymentMethod,
       });
-      if (res?.success && res?.data) {
-        setCreatedInvoiceCode(`#${res.data.orderCode}`);
-        await portalSql?.refreshSqlOverview?.();
+      if (!res?.success || !res?.data || res.data.status !== 'pending') {
+        throw new Error('Máy chủ chưa xác nhận trạng thái đơn hàng.');
       }
-    } catch {
-      // fallback
+      setCreatedInvoiceCode(res.data.orderCode || String(res.data.orderId));
+      toast.info('Đơn hàng đang chờ xác minh thanh toán. Khóa học chưa được kích hoạt.');
+      setIsSuccess(true);
+    } catch (err) {
+      toast.error(err.message || 'Không thể tạo đơn hàng. Vui lòng thử lại.');
+    } finally {
+      setIsSubmittingOrder(false);
     }
-    setIsSuccess(true);
   };
 
   return (
@@ -3635,24 +3668,19 @@ function StudentCheckoutView({ setTab }) {
       </div>
 
       {isSuccess ? (
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-emerald-500/40 p-8 sm:p-10 text-center space-y-4 shadow-2xl shadow-emerald-500/10 animate-in zoom-in-95">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/30">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-amber-500/40 p-8 sm:p-10 text-center space-y-4 shadow-2xl shadow-amber-500/10 animate-in zoom-in-95">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-amber-500/30">
             <CheckCircle className="w-8 h-8" />
           </div>
-          <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">Thanh Toán Thành Công!</h3>
+          <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">Đơn Hàng Đang Chờ Thanh Toán</h3>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-            Hóa đơn <strong className="text-slate-800 dark:text-slate-200">{createdInvoiceCode}</strong> đã được gửi tới email của bạn. Khóa học đã sẵn sàng trong góc học tập.
+            Mã đơn <strong className="text-slate-800 dark:text-slate-200">{createdInvoiceCode}</strong> đã được tạo. Khóa học chỉ được mở sau khi hệ thống xác minh thanh toán.
           </p>
           <button
-            onClick={() => {
-              setIsSuccess(false);
-              setTab('player');
-            }}
+            onClick={() => setIsSuccess(false)}
             className="px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-indigo-600/25 transition-all inline-flex items-center gap-2"
           >
-            <Play className="w-4 h-4 fill-white" />
-            <span>Vào học bài ngay</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Đóng</span>
           </button>
         </div>
       ) : (
@@ -3661,9 +3689,9 @@ function StudentCheckoutView({ setTab }) {
             {/* Thẻ khóa học đăng ký */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
-                <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Khóa học đăng ký</h4>
+                <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Khóa học mới</h4>
                 <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
-                  1 khóa học
+                  {purchasableCourse ? '1 khóa học' : 'Đã đăng ký hết'}
                 </span>
               </div>
 
@@ -3674,10 +3702,10 @@ function StudentCheckoutView({ setTab }) {
                   </div>
                   <div className="min-w-0">
                     <h5 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
-                      TOEIC Chuyên Sâu Mục Tiêu 750+ / 850+
+                      {purchasableCourse?.title || 'Không có khóa học mới để đăng ký'}
                     </h5>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      GV: ThS. Nguyễn Minh Quân • Trọn bộ 48 bài giảng
+                      {purchasableCourse?.teacher || 'Chọn khóa học chưa đăng ký'}
                     </p>
                   </div>
                 </div>
@@ -3694,7 +3722,11 @@ function StudentCheckoutView({ setTab }) {
                   <input
                     type="text"
                     value={couponCode}
-                    onChange={(e) => setCouponCode(e.target.value)}
+                    onChange={(e) => {
+                      setCouponCode(e.target.value);
+                      setCouponApplied(false);
+                      setDiscountAmount(0);
+                    }}
                     className="flex-1 px-3.5 py-2.5 text-xs rounded-xl border border-dashed border-indigo-300 dark:border-indigo-700 bg-indigo-50/40 dark:bg-indigo-950/30 font-mono font-extrabold uppercase text-indigo-700 dark:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                   <button
@@ -3709,11 +3741,11 @@ function StudentCheckoutView({ setTab }) {
 
             {/* Cổng thanh toán */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-3.5">
-              <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Chọn cổng thanh toán</h4>
+              <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Chọn phương thức thanh toán</h4>
+              <p className="text-[11px] text-amber-700 dark:text-amber-400">Đơn sẽ ở trạng thái chờ xác minh; hệ thống chưa tích hợp xác nhận tự động từ ngân hàng/cổng thanh toán.</p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
                   { id: 'vnpay', name: 'VNPAY QR', desc: 'Quét mã tự động', accent: 'text-blue-600' },
-                  { id: 'momo', name: 'Ví MoMo', desc: 'Siêu ứng dụng ví', accent: 'text-pink-600' },
                   { id: 'bank', name: 'Ngân Hàng', desc: 'VietQR 24/7', accent: 'text-emerald-600' },
                 ].map((item) => {
                   const selected = paymentMethod === item.id;
@@ -3771,10 +3803,11 @@ function StudentCheckoutView({ setTab }) {
 
             <button
               onClick={handleCheckoutNow}
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-indigo-600/25 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+              disabled={isSubmittingOrder || !purchasableCourse}
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 disabled:opacity-60 disabled:cursor-wait text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-indigo-600/25 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
             >
               <CreditCard className="w-4 h-4" />
-              <span>Thanh Toán Ngay</span>
+              <span>{isSubmittingOrder ? 'Đang tạo đơn…' : 'Tạo Đơn & Chờ Thanh Toán'}</span>
             </button>
           </div>
         </div>
@@ -4257,6 +4290,7 @@ function StudentScheduleView() {
 // --- 7. Chứng chỉ & Đánh giá (Tự động lưu đánh giá sao vào dbo.danh_gia_khoa_hoc trong SQL Server) ---
 function StudentCertificatesView() {
   const portalSql = usePortalSql();
+  const toast = useToastContext();
   const cert = MOCK_DATA.student.certificates[0];
   const [ratingStars, setRatingStars] = useState(5);
   const [reviewComment, setReviewComment] = useState(
@@ -4312,7 +4346,7 @@ function StudentCertificatesView() {
           </div>
 
           <button
-            onClick={() => alert('Đang tải file PDF Chứng chỉ TOEIC Master...')}
+            onClick={() => toast.info('Đang tải file PDF Chứng chỉ TOEIC Master...')}
             className="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2"
           >
             <Download className="w-4 h-4" />
@@ -4357,10 +4391,10 @@ function StudentCertificatesView() {
                   rating: ratingStars,
                   comment: reviewComment,
                 });
-                alert('Đã gửi đánh giá thành công!');
+                toast.success('Đã gửi đánh giá thành công!');
                 return;
               } catch {
-                alert('Đã gửi đánh giá thành công!');
+                toast.success('Đã gửi đánh giá thành công!');
               }
             }}
             className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-emerald-600/20 transition-all"

@@ -2,6 +2,7 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './contexts/ToastContext';
 import { ROLES, ROLE_HOME } from './constants/roles';
 import ProtectedRoute from './routes/ProtectedRoute';
 
@@ -27,7 +28,7 @@ const StudentSupportPage = lazy(() => import('./pages/student/StudentSupportPage
 const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
 const CourseStorePage = lazy(() => import('./pages/store/CourseStorePage'));
 
-// Admin Pages (Tải động khi người dùng điều hướng, không làm phình bundle ban đầu)
+// Admin Pages
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
 const UsersPage = lazy(() => import('./pages/admin/UsersPage'));
 const TeachersPage = lazy(() => import('./pages/admin/TeachersPage'));
@@ -59,108 +60,110 @@ function PortalRedirect() {
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            {/* Trang xác thực dùng chung tại /login (NGOÀI mọi layout) */}
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <ToastProvider>
+        <BrowserRouter>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              {/* Trang xác thực dùng chung tại /login (NGOÀI mọi layout) */}
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-            {/* Route nhận OAuth 2.0 Callback thực tế từ https://accounts.google.com */}
-            <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
+              {/* Route nhận OAuth 2.0 Callback thực tế từ https://accounts.google.com */}
+              <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
 
-            {/* Chuyển hướng route /admin/login cũ sang /login */}
-            <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+              {/* Chuyển hướng route /admin/login cũ sang /login */}
+              <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
-            {/* Mặc định khi truy cập localhost trỏ về trang đăng nhập */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
+              {/* Mặc định khi truy cập localhost trỏ về trang đăng nhập */}
+              <Route path="/" element={<Navigate to="/login" replace />} />
 
-            {/* Cổng học viên: Bắt buộc đăng nhập & Chỉ dành cho Học Viên */}
-            <Route element={<ProtectedRoute allowedRoles={[ROLES.STUDENT]} />}>
-              <Route path="/hoc-vien" element={<StudentHomePage />} />
-              <Route path="/ho-tro" element={<StudentSupportPage />} />
-            </Route>
-
-            {/* Cổng giảng viên: Bắt buộc đăng nhập & Chỉ dành cho Giảng Viên */}
-            <Route element={<ProtectedRoute allowedRoles={[ROLES.TEACHER]} />}>
-              <Route path="/giang-vien" element={<TeacherDashboardPage />} />
-            </Route>
-
-            {/* Route điều hướng thông minh theo vai trò */}
-            <Route path="/portal" element={<PortalRedirect />} />
-
-            {/* Cửa hàng & Trang bán khóa học chỉ dành cho tài khoản học viên */}
-            <Route element={<ProtectedRoute allowedRoles={[ROLES.STUDENT]} />}>
-              <Route path="/store" element={<CourseStorePage />} />
-              <Route path="/khoa-hoc" element={<CourseStorePage />} />
-            </Route>
-            <Route path="/cua-hang" element={<Navigate to="/store" replace />} />
-
-            {/* Khu vực quản trị Admin - bọc ProtectedRoute */}
-            <Route element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}>
-              <Route path="/admin" element={<AdminLayout />}>
-                {/* Dashboard tổng quan */}
-                <Route index element={<DashboardPage />} />
-
-                {/* 1. Người dùng & Giáo viên */}
-                <Route path="nguoi-dung" element={<UsersPage />} />
-                <Route path="users" element={<Navigate to="/admin/nguoi-dung" replace />} />
-                <Route path="teachers" element={<TeachersPage />} />
-                <Route path="giao-vien" element={<TeachersPage />} />
-
-                {/* 2. Đào tạo: Danh mục, Khóa học, Lớp học */}
-                <Route path="danh-muc" element={<CategoriesPage />} />
-                <Route path="categories" element={<Navigate to="/admin/danh-muc" replace />} />
-
-                <Route path="khoa-hoc" element={<CoursesPage />} />
-                <Route path="khoa-hoc/:id" element={<CourseDetailPage />} />
-                <Route path="courses" element={<Navigate to="/admin/khoa-hoc" replace />} />
-
-                <Route path="lop-hoc" element={<ClassesPage />} />
-                <Route path="lop-hoc/:id" element={<ClassDetailPage />} />
-                <Route path="classes" element={<Navigate to="/admin/lop-hoc" replace />} />
-
-                {/* 3. Duyệt nội dung */}
-                <Route path="kiem-duyet" element={<ModerationPage />} />
-                <Route path="review/courses" element={<Navigate to="/admin/kiem-duyet" replace />} />
-                <Route path="review/teachers" element={<Navigate to="/admin/kiem-duyet" replace />} />
-
-                {/* 4. Kinh doanh: Đơn hàng, Thanh toán, Hoàn tiền, Mã giảm giá */}
-                <Route path="don-hang" element={<OrdersPage />} />
-                <Route path="orders" element={<Navigate to="/admin/don-hang" replace />} />
-
-                <Route path="thanh-toan" element={<PaymentsPage />} />
-                <Route path="payments" element={<Navigate to="/admin/thanh-toan" replace />} />
-
-                <Route path="hoan-tien" element={<RefundsPage />} />
-                <Route path="refunds" element={<Navigate to="/admin/hoan-tien" replace />} />
-
-                <Route path="ma-giam-gia" element={<CouponsPage />} />
-                <Route path="coupons" element={<Navigate to="/admin/ma-giam-gia" replace />} />
-
-                {/* 5. Vận hành & Hệ thống */}
-                <Route path="ho-tro" element={<SupportPage />} />
-                <Route path="support" element={<Navigate to="/admin/ho-tro" replace />} />
-
-                <Route path="chung-chi" element={<CertificatesPage />} />
-                <Route path="certificates" element={<Navigate to="/admin/chung-chi" replace />} />
-
-                <Route path="bao-cao" element={<ReportsPage />} />
-                <Route path="reports" element={<Navigate to="/admin/bao-cao" replace />} />
-
-                <Route path="cai-dat" element={<SettingsPage />} />
-                <Route path="settings" element={<Navigate to="/admin/cai-dat" replace />} />
-
-                <Route path="thong-bao" element={<MyNotificationsPage />} />
-                <Route path="notifications" element={<Navigate to="/admin/thong-bao" replace />} />
+              {/* Cổng học viên: Bắt buộc đăng nhập & Chỉ dành cho Học Viên */}
+              <Route element={<ProtectedRoute allowedRoles={[ROLES.STUDENT]} />}>
+                <Route path="/hoc-vien" element={<StudentHomePage />} />
+                <Route path="/ho-tro" element={<StudentSupportPage />} />
               </Route>
-            </Route>
 
-            {/* Bắt mọi route không tồn tại -> chuyển về /login */}
-            <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
+              {/* Cổng giảng viên: Bắt buộc đăng nhập & Chỉ dành cho Giảng Viên */}
+              <Route element={<ProtectedRoute allowedRoles={[ROLES.TEACHER]} />}>
+                <Route path="/giang-vien" element={<TeacherDashboardPage />} />
+              </Route>
+
+              {/* Route điều hướng thông minh theo vai trò */}
+              <Route path="/portal" element={<PortalRedirect />} />
+
+              {/* Cửa hàng & Trang bán khóa học chỉ dành cho tài khoản học viên */}
+              <Route element={<ProtectedRoute allowedRoles={[ROLES.STUDENT]} />}>
+                <Route path="/store" element={<CourseStorePage />} />
+                <Route path="/khoa-hoc" element={<CourseStorePage />} />
+              </Route>
+              <Route path="/cua-hang" element={<Navigate to="/store" replace />} />
+
+              {/* Khu vực quản trị Admin - bọc ProtectedRoute */}
+              <Route element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}>
+                <Route path="/admin" element={<AdminLayout />}>
+                  {/* Dashboard tổng quan */}
+                  <Route index element={<DashboardPage />} />
+
+                  {/* 1. Người dùng & Giáo viên */}
+                  <Route path="nguoi-dung" element={<UsersPage />} />
+                  <Route path="users" element={<Navigate to="/admin/nguoi-dung" replace />} />
+                  <Route path="teachers" element={<TeachersPage />} />
+                  <Route path="giao-vien" element={<TeachersPage />} />
+
+                  {/* 2. Đào tạo: Danh mục, Khóa học, Lớp học */}
+                  <Route path="danh-muc" element={<CategoriesPage />} />
+                  <Route path="categories" element={<Navigate to="/admin/danh-muc" replace />} />
+
+                  <Route path="khoa-hoc" element={<CoursesPage />} />
+                  <Route path="khoa-hoc/:id" element={<CourseDetailPage />} />
+                  <Route path="courses" element={<Navigate to="/admin/khoa-hoc" replace />} />
+
+                  <Route path="lop-hoc" element={<ClassesPage />} />
+                  <Route path="lop-hoc/:id" element={<ClassDetailPage />} />
+                  <Route path="classes" element={<Navigate to="/admin/lop-hoc" replace />} />
+
+                  {/* 3. Duyệt nội dung */}
+                  <Route path="kiem-duyet" element={<ModerationPage />} />
+                  <Route path="review/courses" element={<Navigate to="/admin/kiem-duyet" replace />} />
+                  <Route path="review/teachers" element={<Navigate to="/admin/kiem-duyet" replace />} />
+
+                  {/* 4. Kinh doanh: Đơn hàng, Thanh toán, Hoàn tiền, Mã giảm giá */}
+                  <Route path="don-hang" element={<OrdersPage />} />
+                  <Route path="orders" element={<Navigate to="/admin/don-hang" replace />} />
+
+                  <Route path="thanh-toan" element={<PaymentsPage />} />
+                  <Route path="payments" element={<Navigate to="/admin/thanh-toan" replace />} />
+
+                  <Route path="hoan-tien" element={<RefundsPage />} />
+                  <Route path="refunds" element={<Navigate to="/admin/hoan-tien" replace />} />
+
+                  <Route path="ma-giam-gia" element={<CouponsPage />} />
+                  <Route path="coupons" element={<Navigate to="/admin/ma-giam-gia" replace />} />
+
+                  {/* 5. Vận hành & Hệ thống */}
+                  <Route path="ho-tro" element={<SupportPage />} />
+                  <Route path="support" element={<Navigate to="/admin/ho-tro" replace />} />
+
+                  <Route path="chung-chi" element={<CertificatesPage />} />
+                  <Route path="certificates" element={<Navigate to="/admin/chung-chi" replace />} />
+
+                  <Route path="bao-cao" element={<ReportsPage />} />
+                  <Route path="reports" element={<Navigate to="/admin/bao-cao" replace />} />
+
+                  <Route path="cai-dat" element={<SettingsPage />} />
+                  <Route path="settings" element={<Navigate to="/admin/cai-dat" replace />} />
+
+                  <Route path="thong-bao" element={<MyNotificationsPage />} />
+                  <Route path="notifications" element={<Navigate to="/admin/thong-bao" replace />} />
+                </Route>
+              </Route>
+
+              {/* Bắt mọi route không tồn tại -> chuyển về /login */}
+              <Route path="*" element={<Navigate to="/login" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </ToastProvider>
     </AuthProvider>
   );
 }

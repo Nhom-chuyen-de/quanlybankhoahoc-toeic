@@ -9,5 +9,6 @@ router.use(authMiddleware);
 router.get('/profile', userController.getProfile);
 router.put('/profile', userController.updateProfile);
 router.post('/change-password', userController.changePassword);
+router.put('/change-password', userController.changePassword);
 
 export default router;

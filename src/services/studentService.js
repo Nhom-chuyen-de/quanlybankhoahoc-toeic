@@ -16,10 +16,10 @@ export const studentAuthService = {
     });
   },
 
-  async googleLogin(profile) {
+  async googleLogin(payload) {
     return apiRequest('/auth/google', {
       method: 'POST',
-      body: JSON.stringify(profile),
+      body: JSON.stringify(payload),
     });
   },
 
@@ -37,10 +37,11 @@ export const studentAuthService = {
     );
   },
 
-  async getResetStatus(email) {
-    return apiRequest(`/auth/reset-status?email=${encodeURIComponent(email)}`, {
-      method: 'GET',
-    });
+  async getResetStatus(email, pollToken = '') {
+    return apiRequest(
+      `/auth/reset-status?email=${encodeURIComponent(email)}&pollToken=${encodeURIComponent(pollToken)}`,
+      { method: 'GET' }
+    );
   },
 
   async verifyResetOtp({ email, otp }) {

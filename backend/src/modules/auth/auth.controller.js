@@ -42,8 +42,8 @@ export const authController = {
 
   async getResetStatus(req, res) {
     try {
-      const { email } = req.query;
-      const result = await authService.getResetStatus(email);
+      const { email, pollToken } = req.query;
+      const result = await authService.getResetStatus(email, pollToken);
       return apiSuccess(res, result, 'Trạng thái xác nhận email', 200);
     } catch (error) {
       return apiError(res, error.message, 400);
@@ -75,7 +75,7 @@ export const authController = {
       const result = await authService.googleLogin(req.body);
       return apiSuccess(res, result, 'Đăng nhập Google thành công', 200);
     } catch (error) {
-      return apiError(res, error.message, 400);
+      return apiError(res, error.message, 401);
     }
   },
 
