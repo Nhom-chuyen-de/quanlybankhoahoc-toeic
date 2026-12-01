@@ -5,7 +5,6 @@ import { ROLES } from '../constants/roles';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  // TODO: nối API - lấy thông tin user xác thực từ JWT token hoặc session thật
   const [user, setUser] = useState(() => {
     try {
       const savedUser = localStorage.getItem('auth_user');
@@ -15,23 +14,54 @@ export function AuthProvider({ children }) {
     }
   });
 
-  const login = (userData) => {
-    // TODO: nối API POST /api/auth/login và lưu token vào Cookie / LocalStorage
+  const [token, setToken] = useState(() => {
+    try {
+      return localStorage.getItem('auth_token') || null;
+    } catch {
+      return null;
+    }
+  });
+
+  /**
+   * Đăng nhập người dùng và lưu thông tin phiên xác thực
+   * Hỗ trợ cả login(userData, token) và login({ user, token })
+   */
+  const login = (userData, jwtToken = null) => {
+    let resolvedUser = userData;
+    let resolvedToken = jwtToken;
+
+    if (userData && typeof userData === 'object' && userData.user && userData.token) {
+      resolvedUser = userData.user;
+      resolvedToken = userData.token;
+    } else if (userData && userData.token && !resolvedToken) {
+      resolvedToken = userData.token;
+    }
+
     const fullUser = {
-      id: userData?.id || 'USR-001',
-      hoTen: userData?.hoTen || 'Người dùng thử',
-      email: userData?.email || 'user@example.com',
-      vaiTro: userData?.vaiTro || ROLES.ADMIN,
+      id: resolvedUser?.id || 'USR-001',
+      hoTen: resolvedUser?.hoTen || 'Người dùng',
+      email: resolvedUser?.email || '',
+      vaiTro: resolvedUser?.vaiTro || ROLES.STUDENT,
+      soDienThoai: resolvedUser?.soDienThoai || '',
+      anhDaiDien: resolvedUser?.anhDaiDien || null,
     };
+
     setUser(fullUser);
     localStorage.setItem('auth_user', JSON.stringify(fullUser));
-    return fullUser;
+
+    if (resolvedToken) {
+      setToken(resolvedToken);
+      localStorage.setItem('auth_token', resolvedToken);
+    }
+
+    return { user: fullUser, token: resolvedToken };
   };
 
   const logout = () => {
-    // TODO: nối API POST /api/auth/logout và xóa token
     setUser(null);
+    setToken(null);
     localStorage.removeItem('auth_user');
+    localStorage.removeItem('auth_token');
   };
 
   const updateUser = (updates) => {
@@ -43,7 +73,16 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateUser, isAuthenticated: !!user }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        login,
+        logout,
+        updateUser,
+        isAuthenticated: !!user,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

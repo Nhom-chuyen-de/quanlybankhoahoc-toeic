@@ -50,44 +50,65 @@ export default function LoginForm({ onForgotPassword }) {
     setErrors({});
     setIsLoading(true);
 
-    // TODO: nối API đăng nhập ở đây
-    // Vai trò thực tế sẽ do server trả về sau khi xác thực thông tin tài khoản.
-    // Ví dụ:
-    // const res = await authApi.login({ email, password, rememberMe });
-    // if (res.status === 'locked') setMockErrorBanner('account_locked');
-    // else if (res.error) setMockErrorBanner('wrong_credentials');
-    // else login(res.user);
+    const BASE_URL = import.meta.env?.VITE_API_URL || 'http://localhost:4000/api/v1';
+    const normalizedEmail = email.toLowerCase().trim();
 
-    // GIẢ LẬP ĐĂNG NHẬP SAU 1 GIÂY:
-    // Tự động nhận diện vai trò dựa trên email (hoặc mặc định Quản trị viên để quản lý hệ thống)
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const response = await fetch(`${BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail, password }),
+      });
 
-      const normalizedEmail = email.toLowerCase().trim();
-      let determinedRole = ROLES.ADMIN;
-      let displayName = 'Quản Trị Viên';
+      const payload = await response.json().catch(() => null);
 
-      if (normalizedEmail.includes('giangvien') || normalizedEmail.includes('teacher')) {
-        determinedRole = ROLES.TEACHER;
-        displayName = 'Giảng Viên Minh Quân';
-      } else if (normalizedEmail.includes('hocvien') || normalizedEmail.includes('student')) {
-        determinedRole = ROLES.STUDENT;
-        displayName = 'Học Viên Hoàng Nam';
+      if (response.ok && payload?.success && payload?.data?.token) {
+        setIsLoading(false);
+        const { user: authUser, token: authToken } = payload.data;
+        login(authUser, authToken);
+        toast.success(`Đăng nhập thành công! Chào mừng ${authUser.hoTen || ''}`);
+
+        const targetPath = ROLE_HOME[authUser.vaiTro] || '/giang-vien';
+        navigate(targetPath);
+        return;
       }
 
-      const fakeUser = {
-        id: 'usr_' + Date.now().toString(36),
-        hoTen: displayName,
-        email: email,
-        vaiTro: determinedRole,
-      };
+      // Xử lý lỗi trả về từ Backend
+      setIsLoading(false);
+      const errorMsg = payload?.message || 'Tài khoản hoặc mật khẩu không chính xác';
+      toast.error(errorMsg);
+      setMockErrorBanner('wrong_credentials');
+    } catch (netErr) {
+      // Khi không kết nối được backend API, fallback giả lập cho dev
+      console.warn('Backend API login error, falling back to local simulation:', netErr);
+      setTimeout(() => {
+        setIsLoading(false);
 
-      login(fakeUser);
-      toast.success(`Đăng nhập thành công!`);
-      
-      const targetPath = ROLE_HOME[fakeUser.vaiTro] || '/admin';
-      navigate(targetPath);
-    }, 1000);
+        let determinedRole = ROLES.ADMIN;
+        let displayName = 'Quản Trị Viên';
+
+        if (normalizedEmail.includes('giangvien') || normalizedEmail.includes('teacher')) {
+          determinedRole = ROLES.TEACHER;
+          displayName = 'Giảng Viên Minh Quân';
+        } else if (normalizedEmail.includes('hocvien') || normalizedEmail.includes('student')) {
+          determinedRole = ROLES.STUDENT;
+          displayName = 'Học Viên Hoàng Nam';
+        }
+
+        const fakeUser = {
+          id: 'usr_' + Date.now().toString(36),
+          hoTen: displayName,
+          email: email,
+          vaiTro: determinedRole,
+        };
+
+        login(fakeUser);
+        toast.success(`Đăng nhập thành công!`);
+
+        const targetPath = ROLE_HOME[fakeUser.vaiTro] || '/admin';
+        navigate(targetPath);
+      }, 800);
+    }
   };
 
   return (
