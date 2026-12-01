@@ -487,3 +487,53 @@ test('10. [Courses, Learning, Exams, Orders, Support & RBAC] Luồng nghiệp v�
   });
   assert.equal(teacherBlocked.status, 403);
 });
+
+test('11. [Orders & ErrorHandler] Kiểm tra hạn dùng coupon, trạng thái cho thanh toan và ẩn lỗi 500 ở production', async () => {
+  const { errorHandler } = await import('../src/middlewares/errorHandler.js');
+  const { store } = await import('../src/config/inMemoryStore.js');
+
+  // 11.1. Đơn hàng tạo ra trong store có trạng thái chuẩn SQL Server 'cho thanh toan'
+  const createdOrders = store.don_hang.filter((d) => d.trang_thai === 'cho thanh toan');
+  assert.ok(createdOrders.length >= 1, 'Đơn hàng mới tạo phải mang trạng thái cho thanh toan');
+
+  // 11.2. Coupon hết hạn không được áp dụng
+  store.ma_giam_gia.push({
+    ma_giam_gia: '99990000-0000-4000-8000-000000000099',
+    ma_code: 'EXPIRED2020',
+    loai_giam: 'tien mat',
+    gia_tri_giam: 100000,
+    ngay_bat_dau: new Date('2020-01-01T00:00:00Z').toISOString(),
+    ngay_ket_thuc: new Date('2020-12-31T23:59:59Z').toISOString(),
+    kich_hoat: 1,
+    so_luong_toi_da: 100,
+    so_luot_da_dung: 0,
+  });
+
+  const { orderService } = await import('../src/modules/orders/order.service.js');
+  await assert.rejects(
+    () => orderService.validateCoupon('EXPIRED2020', 1000000),
+    /không tồn tại hoặc đã hết hạn/
+  );
+
+  // 11.3. errorHandler ẩn chi tiết lỗi 500 khi không ở development
+  const prevEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  let capturedPayload = null;
+  let capturedStatus = null;
+  const mockRes = {
+    status(code) {
+      capturedStatus = code;
+      return this;
+    },
+    json(body) {
+      capturedPayload = body;
+      return this;
+    },
+  };
+  errorHandler(new Error('SQL Server secret table dbo.nguoi_dung error'), {}, mockRes, () => {});
+  process.env.NODE_ENV = prevEnv;
+
+  assert.equal(capturedStatus, 500);
+  assert.equal(capturedPayload.message, 'Lỗi máy chủ nội bộ');
+  assert.equal(capturedPayload.errors, null);
+});

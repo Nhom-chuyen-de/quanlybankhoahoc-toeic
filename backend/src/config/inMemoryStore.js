@@ -314,6 +314,8 @@ export const store = {
       ma_code: 'TOEICMASTER2026',
       loai_giam: 'tien mat',
       gia_tri_giam: 300000,
+      ngay_bat_dau: new Date('2025-01-01T00:00:00Z').toISOString(),
+      ngay_ket_thuc: new Date('2027-12-31T23:59:59Z').toISOString(),
       kich_hoat: 1,
       so_luong_toi_da: 500,
       so_luot_da_dung: 12,
@@ -323,6 +325,8 @@ export const store = {
       ma_code: 'GIAM300K',
       loai_giam: 'tien mat',
       gia_tri_giam: 300000,
+      ngay_bat_dau: new Date('2025-01-01T00:00:00Z').toISOString(),
+      ngay_ket_thuc: new Date('2027-12-31T23:59:59Z').toISOString(),
       kich_hoat: 1,
       so_luong_toi_da: 500,
       so_luot_da_dung: 5,
@@ -587,15 +591,19 @@ export function executeInMemoryQuery(sqlText, params = {}) {
     );
     if (alreadyEnrolled) throw new Error('Bạn đã đăng ký khóa học này');
     const pendingOrder = store.don_hang.some((dh) =>
-      sameId(dh.ma_hoc_vien, params.userId) && String(dh.trang_thai || '').toLowerCase() === 'pending' &&
+      sameId(dh.ma_hoc_vien, params.userId) &&
+      ['cho thanh toan', 'pending'].includes(String(dh.trang_thai || '').toLowerCase()) &&
       store.chi_tiet_don_hang.some((ctdh) =>
         sameId(ctdh.ma_don_hang, dh.ma_don_hang) && sameId(ctdh.ma_khoa_hoc, params.courseId)
       )
     );
     if (pendingOrder) throw new Error('Bạn đang có đơn chờ thanh toán cho khóa học này');
     if (params.maGiamGiaId) {
+      const now = Date.now();
       const coupon = store.ma_giam_gia.find((item) =>
         sameId(item.ma_giam_gia, params.maGiamGiaId) && Number(item.kich_hoat) === 1 &&
+        (!item.ngay_bat_dau || new Date(item.ngay_bat_dau).getTime() <= now) &&
+        (!item.ngay_ket_thuc || new Date(item.ngay_ket_thuc).getTime() >= now) &&
         (item.so_luong_toi_da == null || Number(item.so_luot_da_dung || 0) < Number(item.so_luong_toi_da))
       );
       if (!coupon) throw new Error('Mã giảm giá đã hết lượt sử dụng hoặc không còn hiệu lực');
@@ -608,7 +616,7 @@ export function executeInMemoryQuery(sqlText, params = {}) {
       tong_tien: Number(params.tongTien || 0),
       so_tien_giam: Number(params.soTienGiam || 0),
       so_tien_phai_tra: Number(params.soTienPhaiTra || 0),
-      trang_thai: 'pending',
+      trang_thai: 'cho thanh toan',
       ngay_tao: new Date().toISOString(),
     };
     store.don_hang.unshift(newOrder);
@@ -726,8 +734,11 @@ export function executeInMemoryQuery(sqlText, params = {}) {
   // 9. ma_giam_gia
   if (qLower.includes('from dbo.ma_giam_gia')) {
     const code = String(params.code || '').trim().toUpperCase();
+    const now = Date.now();
     const found = store.ma_giam_gia.filter(
       (c) => c.ma_code.toUpperCase() === code && Number(c.kich_hoat) === 1 &&
+        (!c.ngay_bat_dau || new Date(c.ngay_bat_dau).getTime() <= now) &&
+        (!c.ngay_ket_thuc || new Date(c.ngay_ket_thuc).getTime() >= now) &&
         (c.so_luong_toi_da == null || Number(c.so_luot_da_dung) < Number(c.so_luong_toi_da))
     );
     return respond(found.slice(0, 1));

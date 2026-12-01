@@ -14,6 +14,8 @@ export const orderService = {
     const res = await sqlQuery(
       `SELECT TOP 1 * FROM dbo.ma_giam_gia
        WHERE UPPER(ma_code) = @code AND kich_hoat = 1
+         AND (ngay_bat_dau IS NULL OR ngay_bat_dau <= SYSDATETIME())
+         AND (ngay_ket_thuc IS NULL OR ngay_ket_thuc >= SYSDATETIME())
          AND (so_luong_toi_da IS NULL OR ISNULL(so_luot_da_dung, 0) < so_luong_toi_da)`,
       { code: cleanCode }
     );
@@ -104,7 +106,7 @@ export const orderService = {
           JOIN dbo.chi_tiet_don_hang ctdh WITH (UPDLOCK, HOLDLOCK)
             ON ctdh.ma_don_hang = dh.ma_don_hang
           WHERE dh.ma_hoc_vien = @userId AND ctdh.ma_khoa_hoc = @courseId
-            AND dh.trang_thai = N'pending'
+            AND dh.trang_thai IN (N'cho thanh toan', N'pending')
         )
         BEGIN
           ;THROW 50004, 'Bạn đang có đơn chờ thanh toán cho khóa học này', 1;
@@ -116,6 +118,8 @@ export const orderService = {
           SET so_luot_da_dung = ISNULL(so_luot_da_dung, 0) + 1
           WHERE ma_giam_gia = @maGiamGiaId
             AND kich_hoat = 1
+            AND (ngay_bat_dau IS NULL OR ngay_bat_dau <= SYSDATETIME())
+            AND (ngay_ket_thuc IS NULL OR ngay_ket_thuc >= SYSDATETIME())
             AND (so_luong_toi_da IS NULL OR ISNULL(so_luot_da_dung, 0) < so_luong_toi_da);
 
           IF @@ROWCOUNT <> 1
@@ -126,7 +130,7 @@ export const orderService = {
 
         DECLARE @orderId UNIQUEIDENTIFIER = NEWID();
         INSERT INTO dbo.don_hang (ma_don_hang, ma_hoc_vien, ma_giam_gia, tong_tien, so_tien_giam, so_tien_phai_tra, trang_thai)
-        VALUES (@orderId, @userId, @maGiamGiaId, @tongTien, @soTienGiam, @soTienPhaiTra, N'pending');
+        VALUES (@orderId, @userId, @maGiamGiaId, @tongTien, @soTienGiam, @soTienPhaiTra, N'cho thanh toan');
 
         INSERT INTO dbo.chi_tiet_don_hang (ma_chi_tiet, ma_don_hang, ma_khoa_hoc, don_gia)
         VALUES (NEWID(), @orderId, @courseId, @tongTien);
