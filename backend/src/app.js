@@ -5,6 +5,8 @@ import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
 import { ENV } from './config/env.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { verifyToken } from './utils/jwt.js';
+import { ROLES } from './constants/roles.js';
 
 // Import modules
 import authRoutes from './modules/auth/auth.routes.js';
@@ -16,6 +18,8 @@ import orderRoutes from './modules/orders/order.routes.js';
 import supportRoutes from './modules/support/support.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
 import teacherRoutes from './modules/teacher/teacher.routes.js';
+import legacyAdminRoutes from './adminRoutes.js';
+import legacyExtendedAdminRoutes from './extendedRoutes.js';
 
 const app = express();
 
@@ -106,6 +110,80 @@ app.use('/api/v1/orders', orderRoutes);
 app.use('/api/v1/support', supportRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/teacher', teacherRoutes);
+
+// Mount phân hệ Admin SQL Server đầy đủ (/api/admin/*) dùng chung JWT hợp nhất
+const fullAdminRouter = express.Router();
+fullAdminRouter.use('/auth/login', authAttemptLimiter);
+fullAdminRouter.use((req, res, next) => {
+  if (req.path === '/auth/login' && req.method === 'POST') return next();
+  try {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: 'Vui lòng đăng nhập để tiếp tục.',
+        error: { code: 'UNAUTHENTICATED', message: 'Vui lòng đăng nhập.' },
+      });
+    }
+    const decoded = verifyToken(token);
+    if (decoded?.vaiTro !== ROLES.ADMIN) {
+      return res.status(403).json({
+        success: false,
+        message: 'Chỉ quản trị viên mới có quyền truy cập.',
+        error: { code: 'FORBIDDEN', message: 'Chỉ quản trị viên được truy cập.' },
+      });
+    }
+    req.user = {
+      ...decoded,
+      id: decoded.id,
+      name: decoded.hoTen || decoded.name || 'Admin',
+      email: decoded.email,
+      role: 'admin',
+    };
+    return next();
+  } catch (err) {
+    const expired = err?.name === 'TokenExpiredError';
+    return res.status(401).json({
+      success: false,
+      message: expired ? 'Phiên đăng nhập đã hết hạn.' : 'Token xác thực không hợp lệ.',
+      error: {
+        code: 'INVALID_TOKEN',
+        message: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.',
+      },
+    });
+  }
+});
+fullAdminRouter.use(legacyExtendedAdminRoutes);
+fullAdminRouter.use(legacyAdminRoutes);
+fullAdminRouter.use((_req, res) =>
+  res.status(404).json({ error: { code: 'NOT_FOUND', message: 'API Admin không tồn tại.' } })
+);
+fullAdminRouter.use((error, _req, res, _next) => {
+  if (res.headersSent) return;
+  if (error.number === 2627 || error.number === 2601) {
+    return res.status(409).json({ error: { code: 'DUPLICATE', message: 'Dữ liệu đã tồn tại.' } });
+  }
+  if (error.number === 547) {
+    return res
+      .status(409)
+      .json({ error: { code: 'RELATION_CONFLICT', message: 'Không thể thực hiện do dữ liệu đang được liên kết.' } });
+  }
+  if (error.number === 51000) {
+    return res
+      .status(409)
+      .json({ error: { code: 'INVALID_STATE', message: 'Trạng thái nghiệp vụ không cho phép thao tác này.' } });
+  }
+  const status = error.status || error.statusCode || 500;
+  if (status >= 500) console.error('[Admin API Error]', error);
+  return res.status(status).json({
+    error: {
+      code: error.code || 'INTERNAL_ERROR',
+      message: status >= 500 ? 'Đã xảy ra lỗi máy chủ.' : error.message,
+    },
+  });
+});
+app.use('/api/admin', fullAdminRouter);
 
 // Fallback 404 handler
 app.use((req, res) => {
