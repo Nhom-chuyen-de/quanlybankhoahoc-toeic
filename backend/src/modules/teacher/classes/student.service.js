@@ -229,6 +229,7 @@ export async function getStudentDetailInClass(teacherId, classId, studentId) {
     `);
 
     // 5. Tiến độ học tập khóa học
+    request.input('CourseId', sql.UniqueIdentifier, classData.khoa_hoc_id);
     const progressRes = await request.query(`
       SELECT 
         COUNT(DISTINCT nd.ma_noi_dung) AS totalLessons,
@@ -237,7 +238,7 @@ export async function getStudentDetailInClass(teacherId, classId, studentId) {
       INNER JOIN dbo.noi_dung_khoa_hoc nd ON ckh.ma_chuong = nd.ma_chuong
       LEFT JOIN dbo.tien_do_hoc tdh ON nd.ma_noi_dung = tdh.ma_noi_dung
       LEFT JOIN dbo.dang_ky_khoa_hoc dk ON tdh.ma_dang_ky = dk.ma_dang_ky AND dk.ma_hoc_vien = @StudentId
-      WHERE ckh.ma_khoa_hoc = '${classData.khoa_hoc_id}';
+      WHERE ckh.ma_khoa_hoc = @CourseId;
     `);
     const totalLessons = Number(progressRes.recordset[0]?.totalLessons || 0);
     const completedLessons = Number(progressRes.recordset[0]?.completedLessons || 0);

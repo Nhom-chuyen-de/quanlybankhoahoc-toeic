@@ -55,7 +55,7 @@ export async function getAttendanceList(teacherId, scheduleId) {
       throw err;
     }
 
-    if (schedule.giaoVienId !== teacherId) {
+    if (String(schedule.giaoVienId || '').toLowerCase() !== String(teacherId || '').toLowerCase()) {
       const err = new Error('Bạn không có quyền xem điểm danh của buổi học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -63,6 +63,7 @@ export async function getAttendanceList(teacherId, scheduleId) {
     }
 
     // 2. Lấy danh sách toàn bộ học viên đang học trong lớp và bản ghi điểm danh nếu có
+    request.input('LopHocId', sql.UniqueIdentifier, schedule.lopHocId);
     const listRes = await request.query(`
       SELECT 
         gd.hoc_vien_id AS hocVienId,
@@ -77,7 +78,7 @@ export async function getAttendanceList(teacherId, scheduleId) {
       FROM dbo.ghi_danh gd
       INNER JOIN dbo.nguoi_dung nd ON gd.hoc_vien_id = nd.id
       LEFT JOIN dbo.diem_danh dd ON dd.lich_hoc_id = @ScheduleId AND dd.hoc_vien_id = gd.hoc_vien_id
-      WHERE gd.lop_hoc_id = '${schedule.lopHocId}'
+      WHERE gd.lop_hoc_id = @LopHocId
         AND gd.trang_thai = N'dang hoc'
       ORDER BY nd.ho_ten ASC;
     `);
@@ -154,7 +155,7 @@ export async function saveAttendance(teacherId, scheduleId, payload = {}) {
       throw err;
     }
 
-    if (schedule.giao_vien_id !== teacherId) {
+    if (String(schedule.giao_vien_id || '').toLowerCase() !== String(teacherId || '').toLowerCase()) {
       const err = new Error('Bạn không có quyền thực hiện điểm danh cho buổi học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -236,7 +237,7 @@ export async function getAttendanceStatsByClass(teacherId, classId) {
       throw err;
     }
 
-    if (cls.giao_vien_id !== teacherId) {
+    if (String(cls.giao_vien_id || '').toLowerCase() !== String(teacherId || '').toLowerCase()) {
       const err = new Error('Bạn không có quyền truy cập dữ liệu lớp học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
