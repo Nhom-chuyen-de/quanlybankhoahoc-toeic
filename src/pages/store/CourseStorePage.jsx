@@ -342,6 +342,9 @@ export default function CourseStorePage() {
   };
 
   const activeCourseList = sqlCourses.length > 0 ? sqlCourses : STORE_COURSES;
+  const cartContainsUnavailableCourse = cart.some(
+    (item) => !sqlCourses.some((course) => String(course.id).toLowerCase() === String(item.id).toLowerCase())
+  );
 
   // Khôi phục khóa học vừa chọn sau khi khách đăng nhập/đăng ký thành công và quay lại /store
   useEffect(() => {
@@ -996,6 +999,16 @@ export default function CourseStorePage() {
                 <p className="text-[11px] text-amber-700 dark:text-amber-400">
                   Đơn sẽ chờ xác minh thanh toán. Hệ thống chưa kết nối cổng thanh toán tự động nên chưa mở khóa học.
                 </p>
+                {coursesLoaded && sqlCourses.length === 0 && (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                    Chưa có khóa học đã xuất bản trong hệ thống để tạo đơn. Danh sách đang hiển thị chỉ dùng để xem trước.
+                  </p>
+                )}
+                {coursesLoaded && sqlCourses.length > 0 && cartContainsUnavailableCourse && (
+                  <p className="text-[11px] text-rose-600 dark:text-rose-400">
+                    Giỏ hàng có khóa học xem trước không còn khả dụng. Vui lòng xóa khỏi giỏ và chọn lại khóa học từ hệ thống.
+                  </p>
+                )}
                 <button
                   onClick={async () => {
                     if (!isAuthenticated) {
@@ -1006,6 +1019,10 @@ export default function CourseStorePage() {
                     if (user?.vaiTro === ROLES.TEACHER) {
                       toast.error('Tài khoản Giảng viên không được phép đăng ký khóa học! Chỉ tài khoản Học viên mới có quyền mua khóa học.');
                       navigate('/giang-vien');
+                      return;
+                    }
+                    if (!coursesLoaded || sqlCourses.length === 0 || cartContainsUnavailableCourse) {
+                      toast.error('Không thể tạo đơn vì giỏ hàng không có khóa học khả dụng từ hệ thống.');
                       return;
                     }
                     if (isCheckingOut) return;
@@ -1039,11 +1056,19 @@ export default function CourseStorePage() {
                       toast.info('Đơn hàng đang chờ xác minh thanh toán. Khóa học chưa được kích hoạt.');
                     }
                   }}
-                  disabled={isCheckingOut}
+                  disabled={isCheckingOut || !coursesLoaded || sqlCourses.length === 0 || cartContainsUnavailableCourse}
                   className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-wait text-white text-xs font-bold shadow-md transition-all flex items-center justify-center gap-2"
                 >
                   <CreditCard className="w-4 h-4" />
-                  <span>{isCheckingOut ? 'Đang tạo đơn hàng…' : 'Tạo Đơn & Chờ Thanh Toán'}</span>
+                  <span>
+                    {isCheckingOut
+                      ? 'Đang tạo đơn hàng…'
+                      : coursesLoaded && sqlCourses.length === 0
+                        ? 'Chưa có khóa học khả dụng'
+                        : cartContainsUnavailableCourse
+                          ? 'Cập nhật giỏ hàng để tiếp tục'
+                          : 'Tạo Đơn & Chờ Thanh Toán'}
+                  </span>
                 </button>
               </div>
             )}

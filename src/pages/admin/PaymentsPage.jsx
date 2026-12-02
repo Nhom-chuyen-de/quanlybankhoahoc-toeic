@@ -151,7 +151,7 @@ export default function PaymentsPage() {
     },
     {
       title: 'Cổng thanh toán',
-      key: 'gateway',
+      key: 'gatewayName',
       render: (val, row) => (
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-md bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-xs text-gray-600 dark:text-gray-300 font-bold shrink-0">
@@ -196,7 +196,7 @@ export default function PaymentsPage() {
     },
     {
       title: 'Thời gian',
-      key: 'time',
+      key: 'createdAt',
       render: (val) => (
         <span className="text-xs text-gray-500 dark:text-gray-400 font-mono whitespace-nowrap">
           {val}

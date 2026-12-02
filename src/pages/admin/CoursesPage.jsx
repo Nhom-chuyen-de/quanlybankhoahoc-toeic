@@ -175,7 +175,10 @@ export default function CoursesPage() {
       const [courseResult, categoryResult] = await Promise.all([
         courseService.getCourses({ page: 1, limit: 100 }), categoryService.list({ page: 1, limit: 100 }),
       ]);
-      setCourses(courseResult);
+      setCourses(courseResult.map((course) => ({
+        ...course,
+        updatedAt: course.updatedAt ?? course.createdAt ?? null,
+      })));
       setCategories(categoryResult);
     } catch (error) { toast.error(error.message || 'Không tải được danh sách khóa học.'); }
   };
@@ -381,7 +384,11 @@ export default function CoursesPage() {
     {
       key: 'updatedAt',
       title: 'Cập nhật',
-      render: (v) => <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">{v}</span>,
+      render: (v) => (
+        <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+          {typeof v === 'string' || typeof v === 'number' ? v : '—'}
+        </span>
+      ),
     },
     {
       key: 'actions',

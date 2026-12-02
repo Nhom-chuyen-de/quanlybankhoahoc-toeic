@@ -40,6 +40,7 @@ export const userService = {
   getUserById: (id) => request(`/admin/users/${id}`),
   createUser: (data) => request('/admin/users', { method: 'POST', body: data }),
   updateUser: (id, data) => request(`/admin/users/${id}`, { method: 'PUT', body: data }),
+  changePassword: (id, newPassword) => request(`/admin/users/${id}/password`, { method: 'PUT', body: { newPassword } }),
   updateUserStatus: (id, status) => request(`/admin/users/${id}/status`, { method: 'PATCH', body: { status } }),
   deleteUser: (id) => request(`/admin/users/${id}`, { method: 'DELETE' }),
   bulkAction: (ids, action) => request('/admin/users/bulk-action', { method: 'POST', body: { ids, action } }),

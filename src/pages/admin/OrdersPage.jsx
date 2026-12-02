@@ -186,7 +186,7 @@ export default function OrdersPage() {
       key: 'couponCode',
       title: 'Mã giảm giá',
       render: (v) =>
-        v ? (
+        typeof v === 'string' && v ? (
           <Badge color="purple" size="xs">
             {v}
           </Badge>

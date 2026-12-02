@@ -94,6 +94,9 @@ export default function UsersPage() {
     mode: 'create', // 'create' hoặc 'edit'
     data: null,
   });
+  const [passwordDialog, setPasswordDialog] = useState({ isOpen: false, user: null });
+  const [passwordForm, setPasswordForm] = useState({ newPassword: '', confirmPassword: '' });
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   // State form dữ liệu
   const [formData, setFormData] = useState({
@@ -171,6 +174,43 @@ export default function UsersPage() {
     });
     setFormErrors({});
     setModalState({ isOpen: true, mode: 'edit', data: user });
+  };
+
+  const handleOpenPasswordDialog = (user) => {
+    setPasswordForm({ newPassword: '', confirmPassword: '' });
+    setPasswordDialog({ isOpen: true, user });
+  };
+
+  const handleClosePasswordDialog = () => {
+    if (isChangingPassword) return;
+    setPasswordDialog({ isOpen: false, user: null });
+    setPasswordForm({ newPassword: '', confirmPassword: '' });
+  };
+
+  const handleSubmitPasswordChange = async (e) => {
+    e?.preventDefault();
+    const { user } = passwordDialog;
+    if (!user || user.role !== 'teacher') return;
+    if (passwordForm.newPassword.length < 10) {
+      toast.error('Mật khẩu mới cần ít nhất 10 ký tự.');
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      toast.error('Mật khẩu xác nhận không khớp.');
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      await userService.changePassword(user.id, passwordForm.newPassword);
+      toast.success(`Đã đổi mật khẩu cho giảng viên "${user.name}"`);
+      setPasswordDialog({ isOpen: false, user: null });
+      setPasswordForm({ newPassword: '', confirmPassword: '' });
+    } catch (error) {
+      toast.error(error.message || 'Không đổi được mật khẩu giảng viên.');
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   // Kích hoạt lỗi mẫu để reviewer kiểm tra UI hiển thị lỗi form (viền đỏ + text đỏ)
@@ -384,6 +424,15 @@ export default function UsersPage() {
             >
               <Pencil className="h-4 w-4" />
             </button>
+            {row.role === 'teacher' && (
+              <button
+                title="Đổi mật khẩu giảng viên"
+                onClick={() => handleOpenPasswordDialog(row)}
+                className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
+              >
+                <KeyRound className="h-4 w-4" />
+              </button>
+            )}
             <button
               title={isBanned ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}
               onClick={() =>
@@ -687,27 +736,28 @@ export default function UsersPage() {
               )}
             </div>
 
-            {/* Mật khẩu */}
-            <div>
-              <Input
-                label={modalState.mode === 'create' ? 'Mật khẩu' : 'Mật khẩu mới (bỏ trống nếu không đổi)'}
-                required={modalState.mode === 'create'}
-                type="password"
-                placeholder="••••••••"
-                value={formData.password}
-                onChange={(e) => {
-                  setFormData({ ...formData, password: e.target.value });
-                  if (formErrors.password) setFormErrors({ ...formErrors, password: '' });
-                }}
-                className={formErrors.password ? '!border-red-500 !ring-1 !ring-red-500 bg-red-50/20' : ''}
-              />
-              {formErrors.password && (
-                <p className="flex items-center gap-1 text-xs text-red-500 dark:text-red-400 mt-1 font-medium">
-                  <AlertCircle className="h-3 w-3 inline shrink-0" />
-                  {formErrors.password}
-                </p>
-              )}
-            </div>
+            {modalState.mode === 'create' && (
+              <div>
+                <Input
+                  label="Mật khẩu"
+                  required
+                  type="password"
+                  placeholder="••••••••"
+                  value={formData.password}
+                  onChange={(e) => {
+                    setFormData({ ...formData, password: e.target.value });
+                    if (formErrors.password) setFormErrors({ ...formErrors, password: '' });
+                  }}
+                  className={formErrors.password ? '!border-red-500 !ring-1 !ring-red-500 bg-red-50/20' : ''}
+                />
+                {formErrors.password && (
+                  <p className="flex items-center gap-1 text-xs text-red-500 dark:text-red-400 mt-1 font-medium">
+                    <AlertCircle className="h-3 w-3 inline shrink-0" />
+                    {formErrors.password}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Vai trò */}
             <div>
@@ -757,6 +807,48 @@ export default function UsersPage() {
               </div>
             </div>
           </div>
+        </form>
+      </Modal>
+
+      <Modal
+        isOpen={passwordDialog.isOpen}
+        onClose={handleClosePasswordDialog}
+        title={`Đổi mật khẩu: ${passwordDialog.user?.name || 'giảng viên'}`}
+        size="sm"
+        closeOnBackdrop={!isChangingPassword}
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="secondary" onClick={handleClosePasswordDialog} disabled={isChangingPassword}>
+              Hủy bỏ
+            </Button>
+            <Button onClick={handleSubmitPasswordChange} disabled={isChangingPassword}>
+              {isChangingPassword ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
+            </Button>
+          </div>
+        }
+      >
+        <form onSubmit={handleSubmitPasswordChange} className="space-y-4">
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Mật khẩu mới phải có ít nhất 10 ký tự. Mật khẩu được mã hóa trước khi lưu.
+          </p>
+          <Input
+            label="Mật khẩu mới"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            value={passwordForm.newPassword}
+            onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+          />
+          <Input
+            label="Xác nhận mật khẩu mới"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            value={passwordForm.confirmPassword}
+            onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+          />
         </form>
       </Modal>
 

@@ -1,6 +1,8 @@
 // backend/src/modules/orders/order.service.js
 import { sqlQuery, withTransaction, isLiveSqlConnected } from '../../config/sqlServer.js';
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const orderService = {
   // 1. Kiểm tra mã giảm giá trực tiếp trong bảng dbo.ma_giam_gia (SQL Server)
   async validateCoupon(code, amount) {
@@ -60,6 +62,9 @@ export const orderService = {
     let courseRes = null;
 
     if (!targetCourseId) throw new Error('Vui lòng chọn khóa học cần mua');
+    if (typeof targetCourseId !== 'string' || !UUID_PATTERN.test(targetCourseId)) {
+      throw new Error('Mã khóa học không hợp lệ. Vui lòng chọn khóa học từ danh sách đang mở bán.');
+    }
     courseRes = await sqlQuery(
       `SELECT TOP 1 * FROM dbo.khoa_hoc WHERE id = @courseId AND trang_thai = N'da xuat ban'`,
       { courseId: targetCourseId }
