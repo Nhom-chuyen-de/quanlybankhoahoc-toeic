@@ -16,5 +16,15 @@ router.post('/users', adminController.createUser);
 router.patch('/users/:id/status', adminController.updateUserStatus);
 router.get('/courses', adminController.getCourses);
 router.get('/orders', adminController.getOrders);
+router.get('/orders/:id', adminController.getOrderById);
+router.post('/orders/:id/invoice', adminController.createInvoice);
+
+router.get('/payments', adminController.getPayments);
+router.post('/payments/:id/manual-confirm', adminController.manualConfirmPayment);
+
+router.get('/payment-gateways', adminController.getPaymentGateways);
+router.post('/payment-gateways', adminController.createPaymentGateway);
+router.put('/payment-gateways/:id', adminController.updatePaymentGateway);
+router.patch('/payment-gateways/:id/toggle', adminController.togglePaymentGateway);
 
 export default router;

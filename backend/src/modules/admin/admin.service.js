@@ -1,7 +1,44 @@
 // backend/src/modules/admin/admin.service.js
-import { sqlQuery } from '../../config/sqlServer.js';
+import { sqlQuery, withTransaction } from '../../config/sqlServer.js';
 import { hashPassword } from '../../utils/password.js';
 import { ROLES, USER_STATUS } from '../../constants/roles.js';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ORDER_STATUS_OUT = {
+  'cho thanh toan': 'pending',
+  pending: 'pending',
+  'da thanh toan': 'paid',
+  paid: 'paid',
+  'that bai': 'failed',
+  failed: 'failed',
+  'da huy': 'cancelled',
+  cancelled: 'cancelled',
+  'hoan tien mot phan': 'partial_refunded',
+  'da hoan tien': 'refunded',
+};
+const PAYMENT_STATUS_OUT = {
+  'thanh cong': 'success',
+  success: 'success',
+  'cho xu ly': 'pending',
+  pending: 'pending',
+  huy: 'cancelled',
+  cancelled: 'cancelled',
+  'that bai': 'failed',
+  failed: 'failed',
+};
+
+function createHttpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+function assertUuid(id, label = 'ID') {
+  if (!UUID_REGEX.test(String(id || '').trim())) {
+    throw createHttpError(400, `${label} không hợp lệ.`);
+  }
+  return String(id).trim();
+}
 
 function mapAdminRoleInput(roleInput) {
   const r = String(roleInput || '').toLowerCase().trim();
@@ -186,7 +223,7 @@ export const adminService = {
     return rows;
   },
 
-  // 4. Quản lý Đơn hàng
+  // 4. Quản lý Đơn hàng & Thanh toán
   async getOrders() {
     const res = await sqlQuery(
       `
@@ -203,14 +240,336 @@ export const adminService = {
         nd.so_dien_thoai AS so_dien_thoai_hoc_vien,
         kh.id AS ma_khoa_hoc,
         kh.ten_khoa_hoc,
-        kh.anh_dai_dien
+        kh.anh_dai_dien,
+        hd.so_hoa_don
       FROM dbo.don_hang dh
       LEFT JOIN dbo.nguoi_dung nd ON nd.id = dh.ma_hoc_vien
       LEFT JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_don_hang = dh.ma_don_hang
       LEFT JOIN dbo.khoa_hoc kh ON kh.id = ctdh.ma_khoa_hoc
+      LEFT JOIN dbo.hoa_don hd ON hd.ma_don_hang = dh.ma_don_hang
       ORDER BY dh.ngay_tao DESC
       `
     );
-    return res.rows;
+    return res.rows.map((x) => ({
+      id: x.ma_don_hang,
+      user: x.ho_ten_hoc_vien || '—',
+      userEmail: x.email_hoc_vien || '',
+      email: x.email_hoc_vien || '',
+      userPhone: x.so_dien_thoai_hoc_vien || '—',
+      courseName: x.ten_khoa_hoc || '—',
+      amount: Number(x.so_tien_phai_tra || 0),
+      finalAmount: Number(x.so_tien_phai_tra || 0),
+      totalAmount: Number(x.tong_tien || 0),
+      discountAmount: Number(x.so_tien_giam || 0),
+      status: ORDER_STATUS_OUT[x.trang_thai] || 'pending',
+      createdAt: x.ngay_tao,
+      invoice: x.so_hoa_don ? { number: x.so_hoa_don } : null,
+      items: x.ten_khoa_hoc
+        ? [{ id: x.ma_khoa_hoc, courseName: x.ten_khoa_hoc, course: x.ten_khoa_hoc, unitPrice: Number(x.tong_tien || 0), amount: Number(x.tong_tien || 0) }]
+        : [],
+      payments: [],
+    }));
+  },
+
+  async getOrderById(orderId) {
+    const id = assertUuid(orderId, 'Mã đơn hàng');
+    const orderRes = await sqlQuery(
+      `
+      SELECT
+        dh.ma_don_hang,
+        dh.tong_tien,
+        dh.so_tien_giam,
+        dh.so_tien_phai_tra,
+        dh.trang_thai,
+        dh.ngay_tao,
+        nd.ho_ten,
+        nd.email,
+        nd.so_dien_thoai,
+        hd.so_hoa_don
+      FROM dbo.don_hang dh
+      JOIN dbo.nguoi_dung nd ON nd.id = dh.ma_hoc_vien
+      LEFT JOIN dbo.hoa_don hd ON hd.ma_don_hang = dh.ma_don_hang
+      WHERE dh.ma_don_hang = @id
+      `,
+      { id }
+    );
+    const x = orderRes.rows[0];
+    if (!x) throw createHttpError(404, 'Không tìm thấy đơn hàng.');
+
+    const [itemsRes, paymentsRes] = await Promise.all([
+      sqlQuery(
+        `
+        SELECT ct.ma_chi_tiet, kh.ten_khoa_hoc, ct.don_gia
+        FROM dbo.chi_tiet_don_hang ct
+        JOIN dbo.khoa_hoc kh ON kh.id = ct.ma_khoa_hoc
+        WHERE ct.ma_don_hang = @id
+        `,
+        { id }
+      ),
+      sqlQuery(
+        `
+        SELECT
+          t.ma_thanh_toan,
+          t.so_tien,
+          t.ma_giao_dich_cong,
+          t.trang_thai,
+          t.thoi_gian_tao,
+          g.ten_cong,
+          adm.ho_ten AS confirmed_by
+        FROM dbo.thanh_toan t
+        JOIN dbo.cong_thanh_toan g ON g.ma_cong = t.ma_cong
+        LEFT JOIN dbo.nguoi_dung adm ON adm.id = t.ma_admin_xac_nhan
+        WHERE t.ma_don_hang = @id
+        ORDER BY t.thoi_gian_tao DESC
+        `,
+        { id }
+      ),
+    ]);
+
+    return {
+      id: x.ma_don_hang,
+      user: x.ho_ten,
+      userPhone: x.so_dien_thoai || '—',
+      userEmail: x.email,
+      email: x.email,
+      total: Number(x.tong_tien || 0),
+      totalAmount: Number(x.tong_tien || 0),
+      discount: Number(x.so_tien_giam || 0),
+      discountAmount: Number(x.so_tien_giam || 0),
+      amount: Number(x.so_tien_phai_tra || 0),
+      finalAmount: Number(x.so_tien_phai_tra || 0),
+      status: ORDER_STATUS_OUT[x.trang_thai] || 'pending',
+      createdAt: x.ngay_tao,
+      invoice: x.so_hoa_don ? { number: x.so_hoa_don } : null,
+      items: itemsRes.rows.map((y) => ({
+        id: y.ma_chi_tiet,
+        courseName: y.ten_khoa_hoc,
+        course: y.ten_khoa_hoc,
+        unitPrice: Number(y.don_gia || 0),
+        amount: Number(y.don_gia || 0),
+      })),
+      payments: paymentsRes.rows.map((y) => ({
+        id: y.ma_thanh_toan,
+        amount: Number(y.so_tien || 0),
+        status: PAYMENT_STATUS_OUT[y.trang_thai] || 'pending',
+        transactionCode: y.ma_giao_dich_cong || '—',
+        method: y.ten_cong,
+        createdAt: y.thoi_gian_tao,
+        confirmedBy: y.confirmed_by || null,
+      })),
+    };
+  },
+
+  async createInvoice(orderId, adminId) {
+    const id = assertUuid(orderId, 'Mã đơn hàng');
+    const invoiceNumber = `INV-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const res = await withTransaction((txQuery) =>
+      txQuery(
+        `
+        IF NOT EXISTS (SELECT 1 FROM dbo.don_hang WHERE ma_don_hang = @id AND trang_thai = N'da thanh toan')
+          THROW 51000, 'ORDER_NOT_PAID', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.hoa_don WHERE ma_don_hang = @id)
+          INSERT INTO dbo.hoa_don (ma_hoa_don, so_hoa_don, ma_don_hang, ma_admin_xuat)
+          VALUES (NEWID(), @inv, @id, @admin);
+        SELECT TOP 1 so_hoa_don FROM dbo.hoa_don WHERE ma_don_hang = @id;
+        `,
+        { id, inv: invoiceNumber, admin: adminId }
+      )
+    );
+    return { invoiceNumber: res.rows[0]?.so_hoa_don || invoiceNumber };
+  },
+
+  async getPayments() {
+    const res = await sqlQuery(
+      `
+      SELECT
+        t.ma_thanh_toan,
+        t.ma_don_hang,
+        t.so_tien,
+        t.ma_giao_dich_cong,
+        t.trang_thai,
+        t.thoi_gian_tao,
+        g.ten_cong,
+        nd.ho_ten,
+        adm.ho_ten AS confirmed_by
+      FROM dbo.thanh_toan t
+      JOIN dbo.cong_thanh_toan g ON g.ma_cong = t.ma_cong
+      JOIN dbo.don_hang dh ON dh.ma_don_hang = t.ma_don_hang
+      JOIN dbo.nguoi_dung nd ON nd.id = dh.ma_hoc_vien
+      LEFT JOIN dbo.nguoi_dung adm ON adm.id = t.ma_admin_xac_nhan
+      ORDER BY t.thoi_gian_tao DESC
+      `
+    );
+    return res.rows.map((x) => ({
+      id: x.ma_thanh_toan,
+      orderId: x.ma_don_hang,
+      user: x.ho_ten,
+      amount: Number(x.so_tien || 0),
+      gatewayTransId: x.ma_giao_dich_cong || '—',
+      transactionId: x.ma_giao_dich_cong || null,
+      method: x.ten_cong,
+      gatewayName: x.ten_cong,
+      gatewayCode: x.ten_cong,
+      status: PAYMENT_STATUS_OUT[x.trang_thai] || 'pending',
+      createdAt: x.thoi_gian_tao,
+      confirmedBy: x.confirmed_by || null,
+    }));
+  },
+
+  async manualConfirmPayment(paymentId, adminId) {
+    const id = assertUuid(paymentId, 'Mã giao dịch');
+    const res = await withTransaction((txQuery) =>
+      txQuery(
+        `
+        DECLARE @order UNIQUEIDENTIFIER;
+        SELECT @order = t.ma_don_hang
+        FROM dbo.thanh_toan t
+        JOIN dbo.don_hang dh ON dh.ma_don_hang = t.ma_don_hang
+        WHERE t.ma_thanh_toan = @id
+          AND t.trang_thai = N'cho xu ly'
+          AND dh.trang_thai IN (N'cho thanh toan', N'pending');
+
+        IF @order IS NULL
+          THROW 51002, 'Giao dịch không còn ở trạng thái chờ xác nhận.', 1;
+
+        UPDATE dbo.thanh_toan
+        SET trang_thai = N'thanh cong',
+            ma_admin_xac_nhan = @admin,
+            thoi_gian_xac_nhan = SYSDATETIME()
+        WHERE ma_thanh_toan = @id;
+
+        UPDATE dbo.don_hang
+        SET trang_thai = N'da thanh toan',
+            ngay_cap_nhat = SYSDATETIME()
+        WHERE ma_don_hang = @order;
+
+        MERGE dbo.dang_ky_khoa_hoc AS target
+        USING (
+          SELECT
+            dh.ma_hoc_vien,
+            ct.ma_khoa_hoc,
+            dh.ma_don_hang,
+            CASE
+              WHEN kh.so_ngay_truy_cap IS NOT NULL THEN DATEADD(DAY, kh.so_ngay_truy_cap, SYSDATETIME())
+              ELSE NULL
+            END AS ngay_het_han
+          FROM dbo.don_hang dh
+          JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+          JOIN dbo.khoa_hoc kh ON kh.id = ct.ma_khoa_hoc
+          WHERE dh.ma_don_hang = @order
+        ) AS source
+        ON (target.ma_hoc_vien = source.ma_hoc_vien AND target.ma_khoa_hoc = source.ma_khoa_hoc)
+        WHEN MATCHED AND target.trang_thai <> N'dang hoc' THEN
+          UPDATE SET
+            target.trang_thai = N'dang hoc',
+            target.ma_don_hang = source.ma_don_hang,
+            target.ngay_bat_dau = SYSDATETIME(),
+            target.ngay_het_han = source.ngay_het_han
+        WHEN NOT MATCHED THEN
+          INSERT (ma_dang_ky, ma_hoc_vien, ma_khoa_hoc, ma_don_hang, ngay_bat_dau, ngay_het_han, trang_thai)
+          VALUES (NEWID(), source.ma_hoc_vien, source.ma_khoa_hoc, source.ma_don_hang, SYSDATETIME(), source.ngay_het_han, N'dang hoc');
+
+        SELECT @order AS orderId;
+        `,
+        { id, admin: adminId }
+      )
+    );
+    return {
+      id,
+      orderId: res.rows[0]?.orderId || null,
+      status: 'success',
+    };
+  },
+
+  async getPaymentGateways() {
+    const res = await sqlQuery(
+      `
+      SELECT
+        g.ma_cong,
+        g.ten_cong,
+        g.phi_giao_dich,
+        g.kich_hoat,
+        (SELECT COUNT(*) FROM dbo.thanh_toan t WHERE t.ma_cong = g.ma_cong) AS transaction_count
+      FROM dbo.cong_thanh_toan g
+      ORDER BY g.ten_cong ASC
+      `
+    );
+    return res.rows.map((x) => ({
+      id: x.ma_cong,
+      name: x.ten_cong,
+      code: x.ten_cong,
+      feePercent: Number(x.phi_giao_dich || 0),
+      isActive: Boolean(x.kich_hoat),
+      transactionCount: Number(x.transaction_count || 0),
+      description: '',
+    }));
+  },
+
+  async createPaymentGateway({ name, feePercent = 0, isActive = true } = {}) {
+    const cleanName = String(name || '').trim();
+    const fee = Number(feePercent);
+    if (!cleanName || !Number.isFinite(fee) || fee < 0 || fee > 100) {
+      throw createHttpError(400, 'Tên cổng thanh toán và phí 0–100% hợp lệ là bắt buộc.');
+    }
+    const res = await sqlQuery(
+      `
+      DECLARE @newId UNIQUEIDENTIFIER = NEWID();
+      INSERT INTO dbo.cong_thanh_toan (ma_cong, ten_cong, phi_giao_dich, kich_hoat)
+      VALUES (@newId, @name, @fee, @active);
+      SELECT ma_cong, ten_cong, phi_giao_dich, kich_hoat FROM dbo.cong_thanh_toan WHERE ma_cong = @newId;
+      `,
+      { name: cleanName, fee, active: isActive ? 1 : 0 }
+    );
+    const x = res.rows[0];
+    return {
+      id: x.ma_cong,
+      name: x.ten_cong,
+      code: x.ten_cong,
+      feePercent: Number(x.phi_giao_dich || 0),
+      isActive: Boolean(x.kich_hoat),
+      transactionCount: 0,
+    };
+  },
+
+  async updatePaymentGateway(gatewayId, { name, feePercent = 0, isActive = true } = {}) {
+    const id = assertUuid(gatewayId, 'Mã cổng thanh toán');
+    const cleanName = String(name || '').trim();
+    const fee = Number(feePercent);
+    if (!cleanName || !Number.isFinite(fee) || fee < 0 || fee > 100) {
+      throw createHttpError(400, 'Thông tin cổng thanh toán không hợp lệ.');
+    }
+    const res = await sqlQuery(
+      `
+      UPDATE dbo.cong_thanh_toan
+      SET ten_cong = @name, phi_giao_dich = @fee, kich_hoat = @active
+      WHERE ma_cong = @id;
+      SELECT ma_cong, ten_cong, phi_giao_dich, kich_hoat FROM dbo.cong_thanh_toan WHERE ma_cong = @id;
+      `,
+      { id, name: cleanName, fee, active: isActive ? 1 : 0 }
+    );
+    if (!res.rows[0]) throw createHttpError(404, 'Không tìm thấy cổng thanh toán.');
+    const x = res.rows[0];
+    return {
+      id: x.ma_cong,
+      name: x.ten_cong,
+      code: x.ten_cong,
+      feePercent: Number(x.phi_giao_dich || 0),
+      isActive: Boolean(x.kich_hoat),
+    };
+  },
+
+  async togglePaymentGateway(gatewayId) {
+    const id = assertUuid(gatewayId, 'Mã cổng thanh toán');
+    const res = await sqlQuery(
+      `
+      UPDATE dbo.cong_thanh_toan
+      SET kich_hoat = 1 - kich_hoat
+      WHERE ma_cong = @id;
+      SELECT ma_cong, kich_hoat FROM dbo.cong_thanh_toan WHERE ma_cong = @id;
+      `,
+      { id }
+    );
+    if (!res.rows[0]) throw createHttpError(404, 'Không tìm thấy cổng thanh toán.');
+    return { id: res.rows[0].ma_cong, isActive: Boolean(res.rows[0].kich_hoat) };
   },
 };

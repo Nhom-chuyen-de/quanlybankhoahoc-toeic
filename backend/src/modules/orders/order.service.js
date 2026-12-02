@@ -135,6 +135,30 @@ export const orderService = {
         INSERT INTO dbo.chi_tiet_don_hang (ma_chi_tiet, ma_don_hang, ma_khoa_hoc, don_gia)
         VALUES (NEWID(), @orderId, @courseId, @tongTien);
 
+        DECLARE @maCong UNIQUEIDENTIFIER = (
+          SELECT TOP 1 ma_cong
+          FROM dbo.cong_thanh_toan
+          WHERE kich_hoat = 1
+            AND (
+              (@paymentMethod = N'VNPAY' AND UPPER(ten_cong) LIKE N'%VNPAY%')
+              OR (@paymentMethod = N'BANK' AND (UPPER(ten_cong) LIKE N'%NGAN HANG%' OR UPPER(ten_cong) LIKE N'%BANK%' OR ten_cong LIKE N'%Chuyển khoản%'))
+            )
+          ORDER BY ngay_tao ASC
+        );
+        IF @maCong IS NULL
+        BEGIN
+          SELECT TOP 1 @maCong = ma_cong FROM dbo.cong_thanh_toan WHERE kich_hoat = 1 ORDER BY ngay_tao ASC;
+        END;
+        IF @maCong IS NULL
+        BEGIN
+          SET @maCong = NEWID();
+          INSERT INTO dbo.cong_thanh_toan (ma_cong, ten_cong, phi_giao_dich, kich_hoat)
+          VALUES (@maCong, CASE WHEN @paymentMethod = N'BANK' THEN N'Chuyển khoản ngân hàng' ELSE N'VNPay' END, 0, 1);
+        END;
+
+        INSERT INTO dbo.thanh_toan (ma_thanh_toan, ma_don_hang, ma_cong, so_tien, trang_thai)
+        VALUES (NEWID(), @orderId, @maCong, @soTienPhaiTra, N'cho xu ly');
+
         SELECT @orderId AS orderId;
         `,
         {
@@ -144,6 +168,7 @@ export const orderService = {
           soTienGiam: discountAmount,
           soTienPhaiTra: finalAmount,
           courseId: targetCourseId,
+          paymentMethod: normalizedPaymentMethod,
         }
       );
     });

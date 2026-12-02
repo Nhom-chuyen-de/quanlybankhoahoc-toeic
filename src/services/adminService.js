@@ -1,80 +1,57 @@
-// services/userService.js
-// TODO: nối API - Implement các hàm gọi API thật
+// src/services/adminService.js
+import { apiRequest } from './apiClient';
 
 export const userService = {
-  // TODO: nối API GET /api/admin/users
-  getUsers: async (params) => {
+  getUsers: async () => (await apiRequest('/admin/users')).data,
+  getUserById: async () => {
     throw new Error('Not implemented');
   },
-
-  // TODO: nối API GET /api/admin/users/:id
-  getUserById: async (id) => {
+  createUser: async (data) => (await apiRequest('/admin/users', { method: 'POST', body: JSON.stringify(data) })).data,
+  updateUser: async () => {
     throw new Error('Not implemented');
   },
-
-  // TODO: nối API POST /api/admin/users
-  createUser: async (data) => {
-    throw new Error('Not implemented');
-  },
-
-  // TODO: nối API PUT /api/admin/users/:id
-  updateUser: async (id, data) => {
-    throw new Error('Not implemented');
-  },
-
-  // TODO: nối API PATCH /api/admin/users/:id/status
-  updateUserStatus: async (id, status) => {
-    throw new Error('Not implemented');
-  },
-
-  // TODO: nối API DELETE /api/admin/users/:id
-  deleteUser: async (id) => {
+  updateUserStatus: async (id, status) =>
+    (await apiRequest(`/admin/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) })).data,
+  deleteUser: async () => {
     throw new Error('Not implemented');
   },
 };
 
 export const courseService = {
-  // TODO: nối API GET /api/admin/courses
-  getCourses: async (params) => {
+  getCourses: async () => (await apiRequest('/admin/courses')).data,
+  getCourseById: async () => {
     throw new Error('Not implemented');
   },
-
-  // TODO: nối API GET /api/admin/courses/:id
-  getCourseById: async (id) => {
+  updateCourseStatus: async () => {
     throw new Error('Not implemented');
   },
-
-  // TODO: nối API PATCH /api/admin/courses/:id/status
-  updateCourseStatus: async (id, status) => {
-    throw new Error('Not implemented');
-  },
-
-  // TODO: nối API DELETE /api/admin/courses/:id
-  deleteCourse: async (id) => {
+  deleteCourse: async () => {
     throw new Error('Not implemented');
   },
 };
 
 export const orderService = {
-  // TODO: nối API GET /api/admin/orders
-  getOrders: async (params) => {
-    throw new Error('Not implemented');
-  },
+  getOrders: async () => (await apiRequest('/admin/orders')).data,
+  getOrderById: async (id) => (await apiRequest(`/admin/orders/${id}`)).data,
+  createInvoice: async (id) => (await apiRequest(`/admin/orders/${id}/invoice`, { method: 'POST', body: JSON.stringify({}) })).data,
+};
 
-  // TODO: nối API GET /api/admin/orders/:id
-  getOrderById: async (id) => {
-    throw new Error('Not implemented');
-  },
+export const paymentService = {
+  list: async () => (await apiRequest('/admin/payments')).data,
+  manualConfirm: async (id) =>
+    (await apiRequest(`/admin/payments/${id}/manual-confirm`, { method: 'POST', body: JSON.stringify({}) })).data,
+  gateways: async () => (await apiRequest('/admin/payment-gateways')).data,
+  createGateway: async (data) =>
+    (await apiRequest('/admin/payment-gateways', { method: 'POST', body: JSON.stringify(data) })).data,
+  updateGateway: async (id, data) =>
+    (await apiRequest(`/admin/payment-gateways/${id}`, { method: 'PUT', body: JSON.stringify(data) })).data,
+  toggleGateway: async (id) =>
+    (await apiRequest(`/admin/payment-gateways/${id}/toggle`, { method: 'PATCH', body: JSON.stringify({}) })).data,
 };
 
 export const dashboardService = {
-  // TODO: nối API GET /api/admin/dashboard/stats
-  getStats: async () => {
-    throw new Error('Not implemented');
-  },
-
-  // TODO: nối API GET /api/admin/dashboard/revenue
-  getRevenueChart: async (period) => {
+  getStats: async () => (await apiRequest('/admin/dashboard')).data,
+  getRevenueChart: async () => {
     throw new Error('Not implemented');
   },
 };

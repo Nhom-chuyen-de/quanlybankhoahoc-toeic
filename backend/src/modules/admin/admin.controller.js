@@ -59,4 +59,76 @@ export const adminController = {
       next(error);
     }
   },
+
+  async getOrderById(req, res, next) {
+    try {
+      const order = await adminService.getOrderById(req.params.id);
+      return apiSuccess(res, order, 'Lấy chi tiết đơn hàng thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async createInvoice(req, res, next) {
+    try {
+      const invoice = await adminService.createInvoice(req.params.id, req.user.id);
+      return apiSuccess(res, invoice, 'Xuất hóa đơn điện tử thành công', 201);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async getPayments(req, res, next) {
+    try {
+      const payments = await adminService.getPayments();
+      return apiSuccess(res, payments, 'Lấy danh sách giao dịch thanh toán thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async manualConfirmPayment(req, res, next) {
+    try {
+      const result = await adminService.manualConfirmPayment(req.params.id, req.user.id);
+      return apiSuccess(res, result, 'Xác nhận thanh toán thủ công và kích hoạt khóa học thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async getPaymentGateways(req, res, next) {
+    try {
+      const gateways = await adminService.getPaymentGateways();
+      return apiSuccess(res, gateways, 'Lấy danh sách cổng thanh toán thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async createPaymentGateway(req, res, next) {
+    try {
+      const gateway = await adminService.createPaymentGateway(req.body);
+      return apiSuccess(res, gateway, 'Thêm cổng thanh toán thành công', 201);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updatePaymentGateway(req, res, next) {
+    try {
+      const gateway = await adminService.updatePaymentGateway(req.params.id, req.body);
+      return apiSuccess(res, gateway, 'Cập nhật cổng thanh toán thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async togglePaymentGateway(req, res, next) {
+    try {
+      const gateway = await adminService.togglePaymentGateway(req.params.id);
+      return apiSuccess(res, gateway, 'Đổi trạng thái cổng thanh toán thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
 };

@@ -537,3 +537,97 @@ test('11. [Orders & ErrorHandler] Kiểm tra hạn dùng coupon, trạng thái c
   assert.equal(capturedPayload.message, 'Lỗi máy chủ nội bộ');
   assert.equal(capturedPayload.errors, null);
 });
+
+test('12. [Admin Payments Integration] Học viên checkout -> Admin xem giao dịch -> Xác nhận thủ công kích hoạt khóa học -> Xuất hóa đơn', async () => {
+  const { store } = await import('../src/config/inMemoryStore.js');
+
+  // 12.1. Đăng nhập tài khoản Admin mặc định trong store
+  const adminLoginRes = await fetch(`${baseUrl}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'admin@toeic.vn', password: '123456' }),
+  });
+  assert.equal(adminLoginRes.status, 200);
+  const adminToken = (await adminLoginRes.json()).data.token;
+  const adminHeaders = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${adminToken}`,
+  };
+
+  // 12.2. Học viên mới đăng ký và checkout khóa học -> tự tạo bản ghi thanh_toan cho xu ly
+  const buyerEmail = `buyer_${Date.now()}@toeic.vn`;
+  const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      hoTen: 'Nguyễn Thanh Toán',
+      email: buyerEmail,
+      soDienThoai: '0909123456',
+      matKhau: 'BuyerPass123!',
+      dongYDieuKhoan: true,
+    }),
+  });
+  assert.equal(regRes.status, 201);
+  const buyerData = (await regRes.json()).data;
+
+  const checkoutRes = await fetch(`${baseUrl}/api/v1/orders/checkout`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${buyerData.token}`,
+    },
+    body: JSON.stringify({
+      courseId: 'BBBB1111-1111-4111-8111-111111111111',
+      paymentMethod: 'BANK',
+    }),
+  });
+  assert.equal(checkoutRes.status, 201);
+  const orderId = (await checkoutRes.json()).data.orderId;
+
+  // 12.3. Admin kiểm tra danh sách đơn hàng & thanh toán
+  const ordersRes = await fetch(`${baseUrl}/api/v1/admin/orders`, { headers: adminHeaders });
+  assert.equal(ordersRes.status, 200);
+  const ordersList = (await ordersRes.json()).data;
+  const targetOrder = ordersList.find((o) => o.id.toLowerCase() === orderId.toLowerCase());
+  assert.ok(targetOrder, 'Admin phải nhìn thấy đơn hàng vừa tạo');
+  assert.equal(targetOrder.status, 'pending');
+
+  const paymentsRes = await fetch(`${baseUrl}/api/v1/admin/payments`, { headers: adminHeaders });
+  assert.equal(paymentsRes.status, 200);
+  const paymentsList = (await paymentsRes.json()).data;
+  const pendingPayment = paymentsList.find(
+    (p) => p.orderId.toLowerCase() === orderId.toLowerCase() && p.status === 'pending'
+  );
+  assert.ok(pendingPayment, 'Admin phải nhìn thấy giao dịch chờ xác nhận');
+
+  // 12.4. Admin xác nhận thanh toán thủ công -> đơn thành paid, học viên được ghi danh khóa học
+  const confirmRes = await fetch(`${baseUrl}/api/v1/admin/payments/${pendingPayment.id}/manual-confirm`, {
+    method: 'POST',
+    headers: adminHeaders,
+  });
+  assert.equal(confirmRes.status, 200);
+  assert.equal((await confirmRes.json()).data.status, 'success');
+
+  const enrolled = store.dang_ky_khoa_hoc.some(
+    (dk) =>
+      dk.ma_hoc_vien.toLowerCase() === buyerData.user.id.toLowerCase() &&
+      dk.ma_khoa_hoc.toLowerCase() === 'bbbb1111-1111-4111-8111-111111111111' &&
+      dk.trang_thai === 'dang hoc'
+  );
+  assert.ok(enrolled, 'Học viên phải tự động được ghi danh sau khi Admin xác nhận thanh toán');
+
+  // 12.5. Admin xuất hóa đơn cho đơn đã thanh toán
+  const invoiceRes = await fetch(`${baseUrl}/api/v1/admin/orders/${orderId}/invoice`, {
+    method: 'POST',
+    headers: adminHeaders,
+  });
+  assert.equal(invoiceRes.status, 201);
+  const invoiceData = (await invoiceRes.json()).data;
+  assert.ok(invoiceData.invoiceNumber.startsWith('INV-'));
+
+  // 12.6. Admin quản lý cổng thanh toán
+  const gatewaysRes = await fetch(`${baseUrl}/api/v1/admin/payment-gateways`, { headers: adminHeaders });
+  assert.equal(gatewaysRes.status, 200);
+  const gateways = (await gatewaysRes.json()).data;
+  assert.ok(gateways.length >= 2);
+});
