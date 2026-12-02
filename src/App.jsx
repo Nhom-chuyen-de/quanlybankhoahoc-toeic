@@ -74,8 +74,8 @@ export default function App() {
               {/* Chuyển hướng route /admin/login cũ sang /login */}
               <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
-              {/* Mặc định khi truy cập localhost trỏ về trang đăng nhập */}
-              <Route path="/" element={<Navigate to="/login" replace />} />
+              {/* Mặc định khi truy cập localhost nhảy thẳng sang trang bán khóa học */}
+              <Route path="/" element={<Navigate to="/store" replace />} />
 
               {/* Cổng học viên: Bắt buộc đăng nhập & Chỉ dành cho Học Viên */}
               <Route element={<ProtectedRoute allowedRoles={[ROLES.STUDENT]} />}>
@@ -91,11 +91,9 @@ export default function App() {
               {/* Route điều hướng thông minh theo vai trò */}
               <Route path="/portal" element={<PortalRedirect />} />
 
-              {/* Cửa hàng & Trang bán khóa học chỉ dành cho tài khoản học viên */}
-              <Route element={<ProtectedRoute allowedRoles={[ROLES.STUDENT]} />}>
-                <Route path="/store" element={<CourseStorePage />} />
-                <Route path="/khoa-hoc" element={<CourseStorePage />} />
-              </Route>
+              {/* Cửa hàng & Trang bán khóa học công khai (thêm giỏ/đăng ký yêu cầu đăng nhập Học viên) */}
+              <Route path="/store" element={<CourseStorePage />} />
+              <Route path="/khoa-hoc" element={<CourseStorePage />} />
               <Route path="/cua-hang" element={<Navigate to="/store" replace />} />
 
               {/* Khu vực quản trị Admin - bọc ProtectedRoute */}
@@ -158,8 +156,8 @@ export default function App() {
                 </Route>
               </Route>
 
-              {/* Bắt mọi route không tồn tại -> chuyển về /login */}
-              <Route path="*" element={<Navigate to="/login" replace />} />
+              {/* Bắt mọi route không tồn tại -> chuyển về trang bán khóa học */}
+              <Route path="*" element={<Navigate to="/store" replace />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

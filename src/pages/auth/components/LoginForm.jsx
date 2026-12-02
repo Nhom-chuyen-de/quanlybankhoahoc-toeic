@@ -1,16 +1,41 @@
 // src/pages/auth/components/LoginForm.jsx
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, AlertCircle, Ban } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
-import { ROLE_HOME } from '../../../constants/roles';
+import { ROLES, ROLE_HOME } from '../../../constants/roles';
 import { useToastContext } from '../../../contexts/ToastContext';
 import { studentAuthService } from '../../../services/studentService';
 
 export default function LoginForm({ onForgotPassword }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { login } = useAuth();
   const toast = useToastContext();
+
+  const resolvePostLoginPath = useCallback((userRole) => {
+    if (userRole === ROLES.STUDENT) {
+      const candidate = location.state?.redirectTo || searchParams.get('redirect');
+      if (candidate && candidate.startsWith('/') && !candidate.startsWith('//')) {
+        return candidate;
+      }
+      try {
+        if (sessionStorage.getItem('pending_store_action')) {
+          return '/store';
+        }
+      } catch {
+        // ignore
+      }
+    } else {
+      try {
+        sessionStorage.removeItem('pending_store_action');
+      } catch {
+        // ignore
+      }
+    }
+    return ROLE_HOME[userRole] || '/hoc-vien';
+  }, [location.state, searchParams]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +58,7 @@ export default function LoginForm({ onForgotPassword }) {
         if (event.data?.type === 'GOOGLE_AUTH_SUCCESS' && event.data?.user) {
           login(event.data.user, event.data.token);
           toast.success('Đăng nhập Google thành công!');
-          navigate(ROLE_HOME[event.data.user.vaiTro] || '/hoc-vien', { replace: true });
+          navigate(resolvePostLoginPath(event.data.user.vaiTro), { replace: true });
         }
       };
     } catch {
@@ -46,7 +71,7 @@ export default function LoginForm({ onForgotPassword }) {
           const syncedUser = JSON.parse(e.newValue);
           if (syncedUser?.vaiTro) {
             login(syncedUser, localStorage.getItem('auth_token'));
-            navigate(ROLE_HOME[syncedUser.vaiTro] || '/hoc-vien', { replace: true });
+            navigate(resolvePostLoginPath(syncedUser.vaiTro), { replace: true });
           }
         } catch {
           // ignore
@@ -59,7 +84,7 @@ export default function LoginForm({ onForgotPassword }) {
       if (bc) bc.close();
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, [login, navigate, toast]);
+  }, [login, navigate, toast, resolvePostLoginPath]);
 
   // Mở trực tiếp trang Đăng nhập Google thực tế (https://accounts.google.com/o/oauth2/v2/auth) ở Tab mới
   const handleGoogleLogin = () => {
@@ -115,7 +140,7 @@ export default function LoginForm({ onForgotPassword }) {
       if (res.success && res.data) {
         const loggedUser = login(res.data.user, res.data.token);
         toast.success(`Đăng nhập thành công! Chào mừng ${loggedUser.hoTen}`);
-        const targetPath = ROLE_HOME[loggedUser.vaiTro] || '/hoc-vien';
+        const targetPath = resolvePostLoginPath(loggedUser.vaiTro);
         navigate(targetPath);
         return;
       }

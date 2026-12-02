@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { LogIn, UserPlus, Sun, Moon, ShieldCheck } from 'lucide-react';
+import { useSearchParams, useLocation, Link } from 'react-router-dom';
+import { LogIn, UserPlus, Sun, Moon, ShieldCheck, ArrowLeft } from 'lucide-react';
 import AuthBrandPanel from './components/AuthBrandPanel';
 import LoginForm from './components/LoginForm';
 import RegisterForm from './components/RegisterForm';
@@ -7,7 +8,25 @@ import ForgotPasswordForm from './components/ForgotPasswordForm';
 import { ToastProvider } from '../../contexts/ToastContext';
 
 function LoginPageContent() {
-  const [tab, setTab] = useState('login'); // 'login' | 'register'
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const paramTab = searchParams.get('tab');
+  const tab =
+    paramTab === 'register' || (!paramTab && location.state?.tab === 'register')
+      ? 'register'
+      : 'login';
+
+  const setTab = (nextTab) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('tab', nextTab);
+        return next;
+      },
+      { replace: true }
+    );
+  };
+
   const [isForgotPassword, setIsForgotPassword] = useState(false);
 
   // Quản lý chế độ sáng / tối đồng bộ toàn ứng dụng
@@ -60,10 +79,19 @@ function LoginPageContent() {
             <>
               {/* Tiêu đề & Phụ đề đổi theo Tab */}
               <div className="pr-12 mb-6">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Cổng xác thực tài khoản</span>
-                </span>
+                <Link
+                  to="/store"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 mb-3 transition-colors"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Quay lại trang bán khóa học</span>
+                </Link>
+                <div className="block">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Cổng xác thực tài khoản</span>
+                  </span>
+                </div>
                 <h2 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900 dark:text-white">
                   {tab === 'login' ? 'Chào mừng bạn trở lại!' : 'Đăng ký tài khoản học viên'}
                 </h2>

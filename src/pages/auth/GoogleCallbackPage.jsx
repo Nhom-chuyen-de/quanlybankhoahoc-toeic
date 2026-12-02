@@ -66,7 +66,16 @@ export default function GoogleCallbackPage() {
           // ignore
         }
 
-        const targetPath = ROLE_HOME[authedUser.vaiTro] || '/hoc-vien';
+        let targetPath = ROLE_HOME[authedUser.vaiTro] || '/hoc-vien';
+        if (authedUser.vaiTro === ROLES.STUDENT) {
+          try {
+            if (sessionStorage.getItem('pending_store_action')) {
+              targetPath = '/store';
+            }
+          } catch {
+            // ignore
+          }
+        }
         navigate(targetPath, { replace: true });
       } catch (err) {
         setError(err.message || 'Đăng nhập Google thất bại');

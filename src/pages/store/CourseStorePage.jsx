@@ -236,6 +236,7 @@ export default function CourseStorePage() {
   const [couponApplied, setCouponApplied] = useState(false);
   const [couponDiscountValue, setCouponDiscountValue] = useState(0);
   const [sqlCourses, setSqlCourses] = useState([]);
+  const [coursesLoaded, setCoursesLoaded] = useState(false);
 
   // Tải danh sách khóa học thực tế từ bảng dbo.khoa_hoc trong Microsoft SQL Server
   useEffect(() => {
@@ -249,6 +250,9 @@ export default function CourseStorePage() {
       })
       .catch(() => {
         // Fallback sang STORE_COURSES nếu mạng gián đoạn
+      })
+      .finally(() => {
+        if (mounted) setCoursesLoaded(true);
       });
     return () => {
       mounted = false;
@@ -282,14 +286,41 @@ export default function CourseStorePage() {
     return () => clearInterval(timer);
   }, []);
 
-  const handleAddToCart = (course, e) => {
-    if (e) e.stopPropagation();
+  const redirectGuestToAuth = (course, action = 'cart') => {
+    try {
+      sessionStorage.setItem(
+        'pending_store_action',
+        JSON.stringify({ action, courseId: course?.id || null })
+      );
+    } catch {
+      // ignore storage failure
+    }
+    toast.warning('Vui lòng đăng nhập hoặc đăng ký tài khoản Học viên trước khi thêm giỏ hàng hoặc đăng ký khóa học!');
+    navigate('/login?redirect=/store', { state: { redirectTo: '/store' } });
+  };
+
+  const ensureStudentForCartAction = (course, action = 'cart') => {
+    if (!isAuthenticated || !user) {
+      redirectGuestToAuth(course, action);
+      return false;
+    }
     // Yêu cầu 4: Chỉ học viên mới được quyền mua khóa học
-    if (isAuthenticated && user?.vaiTro === ROLES.TEACHER) {
+    if (user?.vaiTro === ROLES.TEACHER) {
       toast.warning('Tài khoản Giảng viên không được phép mua khóa học. Vui lòng đăng nhập tài khoản Học viên!');
       navigate('/giang-vien');
-      return;
+      return false;
     }
+    if (user?.vaiTro !== ROLES.STUDENT) {
+      toast.warning('Chỉ tài khoản Học viên mới được phép thêm giỏ hàng và đăng ký khóa học!');
+      navigate(ROLE_HOME[user.vaiTro] || '/login');
+      return false;
+    }
+    return true;
+  };
+
+  const handleAddToCart = (course, e) => {
+    if (e) e.stopPropagation();
+    if (!ensureStudentForCartAction(course, 'cart')) return;
     if (!cart.some((item) => item.id === course.id)) {
       setCart([...cart, course]);
       toast.success(`Đã thêm "${course.title}" vào giỏ hàng`);
@@ -303,12 +334,7 @@ export default function CourseStorePage() {
 
   const handleBuyNow = (course, e) => {
     if (e) e.stopPropagation();
-    // Yêu cầu 4: Chỉ học viên mới được quyền mua khóa học
-    if (isAuthenticated && user?.vaiTro === ROLES.TEACHER) {
-      toast.warning('Tài khoản Giảng viên không được phép mua khóa học. Vui lòng đăng nhập tài khoản Học viên!');
-      navigate('/giang-vien');
-      return;
-    }
+    if (!ensureStudentForCartAction(course, 'buy')) return;
     if (!cart.some((item) => item.id === course.id)) {
       setCart([...cart, course]);
     }
@@ -316,6 +342,28 @@ export default function CourseStorePage() {
   };
 
   const activeCourseList = sqlCourses.length > 0 ? sqlCourses : STORE_COURSES;
+
+  // Khôi phục khóa học vừa chọn sau khi khách đăng nhập/đăng ký thành công và quay lại /store
+  useEffect(() => {
+    if (!coursesLoaded || !isAuthenticated || user?.vaiTro !== ROLES.STUDENT) return;
+    let rawPending = null;
+    try {
+      rawPending = sessionStorage.getItem('pending_store_action');
+      if (!rawPending) return;
+      sessionStorage.removeItem('pending_store_action');
+      const parsed = JSON.parse(rawPending);
+      if (parsed?.courseId) {
+        const matched = activeCourseList.find((c) => c.id === parsed.courseId);
+        if (matched) {
+          setCart((prev) => (prev.some((item) => item.id === matched.id) ? prev : [...prev, matched]));
+          toast.success(`Đã thêm "${matched.title}" vào giỏ hàng`);
+        }
+      }
+      setIsCartOpen(true);
+    } catch {
+      // ignore invalid pending action
+    }
+  }, [coursesLoaded, isAuthenticated, user, activeCourseList, toast]);
 
   const filteredCourses = useMemo(() => {
     return activeCourseList.filter((course) => {
@@ -393,7 +441,10 @@ export default function CourseStorePage() {
 
             {/* Giỏ Hàng */}
             <button
-              onClick={() => setIsCartOpen(true)}
+              onClick={() => {
+                if (!ensureStudentForCartAction(null, 'cart')) return;
+                setIsCartOpen(true);
+              }}
               className="relative p-1.5 sm:p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5"
               title="Xem giỏ hàng"
             >
@@ -406,22 +457,22 @@ export default function CourseStorePage() {
               <span className="hidden lg:inline text-xs font-bold">Giỏ ({cart.length})</span>
             </button>
 
-            {/* Nút đăng nhập hoặc vào học tùy thuộc trạng thái authentication */}
+            {/* Nút đăng nhập / đăng ký hoặc vào học tùy thuộc trạng thái authentication */}
             {!isAuthenticated ? (
               <div className="flex items-center gap-1.5">
                 <button
-                  onClick={() => navigate('/login')}
+                  onClick={() => navigate('/login?redirect=/store', { state: { redirectTo: '/store' } })}
                   className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold transition-all flex items-center gap-1"
                 >
                   <User className="w-3.5 h-3.5 text-slate-500" />
                   <span className="hidden xs:inline">Đăng Nhập</span>
                 </button>
                 <button
-                  onClick={handleGoToLearning}
+                  onClick={() => navigate('/login?tab=register&redirect=/store', { state: { tab: 'register', redirectTo: '/store' } })}
                   className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1"
-                  title="Vào học (chuyển sang đăng nhập nếu chưa có tài khoản)"
+                  title="Đăng ký tài khoản học viên mới"
                 >
-                  <span>Vào Học</span>
+                  <span>Đăng Ký</span>
                   <ArrowRight className="w-3 h-3" />
                 </button>
               </div>
