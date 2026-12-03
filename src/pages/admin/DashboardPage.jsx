@@ -91,15 +91,23 @@ export default function DashboardPage() {
   const [recentOrders, setRecentOrders] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [urgentTickets, setUrgentTickets] = useState([]);
+  const [userScores, setUserScores] = useState({ totalGraded: 0, avgScore: 0, distribution: [], topStudents: [] });
+  const [scoreError, setScoreError] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadDashboard = useCallback(async () => {
     setIsLoading(true);
+    setScoreError(null);
     try {
+      const scorePromise = dashboardService.getUserScores()
+        .then((data) => { if (data) setUserScores(data); })
+        .catch((err) => setScoreError(err.message || 'Không tải được thống kê điểm từ SQL Server.'));
+
       const [statData, revenueData, enrollmentData, roleData, orderData, reviewData, ticketData] = await Promise.all([
         dashboardService.getStats(), dashboardService.getRevenueChart(), dashboardService.getEnrollmentChart(),
         dashboardService.getRoleDistribution(), dashboardService.getRecentOrders(),
         dashboardService.getPendingReviews(), dashboardService.getUrgentTickets(),
+        scorePromise,
       ]);
       setStats(statData); setRevenue(revenueData); setEnrollments(enrollmentData); setRoles(roleData);
       setRecentOrders(orderData); setReviews(reviewData); setUrgentTickets(ticketData);
@@ -113,16 +121,18 @@ export default function DashboardPage() {
   useEffect(() => { loadDashboard(); }, [loadDashboard]);
 
   const handleApproveReview = async (id, title) => {
-    try { await reviewService.approveContent(id);
-    setReviews((prev) => prev.filter((r) => r.id !== id));
-    toast.success(`Đã phê duyệt "${title}"`);
+    try {
+      await reviewService.approveContent(id);
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+      toast.success(`Đã phê duyệt "${title}"`);
     } catch (error) { toast.error(error.message); }
   };
 
   const handleRejectReview = async (id, title) => {
-    try { await reviewService.rejectContent(id, 'Từ chối từ Dashboard');
-    setReviews((prev) => prev.filter((r) => r.id !== id));
-    toast.info(`Đã từ chối "${title}"`);
+    try {
+      await reviewService.rejectContent(id, 'Từ chối từ Dashboard');
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+      toast.info(`Đã từ chối "${title}"`);
     } catch (error) { toast.error(error.message); }
   };
 
@@ -264,6 +274,71 @@ export default function DashboardPage() {
                 </div>
               ))}
             </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Hàng biểu đồ Thống kê Điểm Người Dùng (Dữ liệu thật từ Microsoft SQL Server) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card padding={false}>
+          <div className="p-5 border-b border-gray-100 dark:border-gray-700/60 flex items-center justify-between">
+            <CardHeader
+              title="Phân bố điểm người dùng"
+              subtitle={`Tổng ${userScores.totalGraded} bài đã chấm • Điểm TB: ${userScores.avgScore}`}
+            />
+            <Badge variant="success"></Badge>
+          </div>
+          <div className="p-5">
+            {scoreError ? (
+              <div className="h-64 flex items-center justify-center text-xs text-red-500">{scoreError}</div>
+            ) : userScores.totalGraded === 0 ? (
+              <div className="h-64 flex items-center justify-center text-xs text-gray-400">
+                Chưa có dữ liệu điểm bài làm / bài tập nào trong SQL Server.
+              </div>
+            ) : (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={userScores.distribution} margin={{ top: 10, right: 16, left: 0, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                    <XAxis dataKey="range" tick={{ fontSize: 12 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <Tooltip formatter={(val) => [`${val} bài`, 'Số lượng']} />
+                    <Bar dataKey="count" name="Số bài đạt mức điểm" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </div>
+        </Card>
+
+        <Card padding={false}>
+          <div className="p-5 border-b border-gray-100 dark:border-gray-700/60 flex items-center justify-between">
+            <CardHeader
+              title="Top học viên điểm trung bình cao nhất"
+              subtitle="Tổng hợp trực tiếp từ bảng bai_lam & bai_tap_nop"
+            />
+            <Badge variant="primary"> </Badge>
+          </div>
+          <div className="p-5">
+            {scoreError ? (
+              <div className="h-64 flex items-center justify-center text-xs text-red-500">{scoreError}</div>
+            ) : userScores.topStudents.length === 0 ? (
+              <div className="h-64 flex items-center justify-center text-xs text-gray-400">
+                Chưa có dữ liệu điểm học viên trong SQL Server.
+              </div>
+            ) : (
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={userScores.topStudents} margin={{ top: 10, right: 16, left: 0, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                    <XAxis dataKey="hoTen" tick={{ fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
+                    <Tooltip formatter={(val) => [`${val} điểm`, 'Điểm TB']} />
+                    <Bar dataKey="avgScore" name="Điểm trung bình" fill="#10b981" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
         </Card>
       </div>

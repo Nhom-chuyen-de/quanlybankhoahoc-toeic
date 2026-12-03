@@ -30,7 +30,10 @@ router.post('/profile/change-password', teacherController.changePassword);
 /* ==========================================================================
    2. GIAI ĐOẠN 2: COURSES, CHAPTERS & CONTENTS
    ========================================================================== */
+router.get('/categories', teacherController.getCategories);
+router.post('/categories', teacherController.createCategory);
 router.get('/courses', teacherController.getCourses);
+router.post('/courses', teacherController.createCourse);
 router.get('/courses/:courseId', teacherController.getCourseDetail);
 
 router.get('/courses/:courseId/chapters', teacherController.getChapters);
@@ -50,6 +53,7 @@ router.delete('/contents/:contentId', teacherController.deleteContent);
    ========================================================================== */
 // Lớp học
 router.get('/classes', teacherController.getClasses);
+router.post('/classes', teacherController.createClass);
 router.get('/classes/:classId', teacherController.getClassDetail);
 
 // Học viên trong lớp

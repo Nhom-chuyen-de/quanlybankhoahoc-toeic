@@ -572,4 +572,173 @@ export const adminService = {
     if (!res.rows[0]) throw createHttpError(404, 'Không tìm thấy cổng thanh toán.');
     return { id: res.rows[0].ma_cong, isActive: Boolean(res.rows[0].kich_hoat) };
   },
+
+  async getUserScoreStats() {
+    // Tổng hợp điểm thật từ cả dbo.bai_lam (điểm bài kiểm tra) và dbo.bai_tap_nop (điểm bài tập)
+    const distRes = await sqlQuery(`
+      WITH AllScores AS (
+        SELECT hoc_vien_id, CAST(diem_so AS FLOAT) AS score FROM dbo.bai_lam WHERE diem_so IS NOT NULL
+        UNION ALL
+        SELECT hoc_vien_id, CAST(diem AS FLOAT) AS score FROM dbo.bai_tap_nop WHERE diem IS NOT NULL
+      )
+      SELECT
+        SUM(CASE WHEN score < 50 THEN 1 ELSE 0 END) AS range_0_49,
+        SUM(CASE WHEN score >= 50 AND score < 70 THEN 1 ELSE 0 END) AS range_50_69,
+        SUM(CASE WHEN score >= 70 AND score < 85 THEN 1 ELSE 0 END) AS range_70_84,
+        SUM(CASE WHEN score >= 85 THEN 1 ELSE 0 END) AS range_85_plus,
+        COUNT(*) AS totalGraded,
+        ROUND(AVG(score), 1) AS avgScore
+      FROM AllScores;
+    `);
+
+    const topRes = await sqlQuery(`
+      WITH AllScores AS (
+        SELECT hoc_vien_id, CAST(diem_so AS FLOAT) AS score FROM dbo.bai_lam WHERE diem_so IS NOT NULL
+        UNION ALL
+        SELECT hoc_vien_id, CAST(diem AS FLOAT) AS score FROM dbo.bai_tap_nop WHERE diem IS NOT NULL
+      )
+      SELECT TOP 8
+        u.id,
+        u.ho_ten AS hoTen,
+        u.email,
+        ROUND(AVG(s.score), 1) AS avgScore,
+        COUNT(*) AS submissionsCount
+      FROM AllScores s
+      JOIN dbo.nguoi_dung u ON u.id = s.hoc_vien_id
+      GROUP BY u.id, u.ho_ten, u.email
+      ORDER BY avgScore DESC, submissionsCount DESC;
+    `);
+
+    const row = distRes.rows[0] || {};
+    return {
+      totalGraded: Number(row.totalGraded || 0),
+      avgScore: Number(row.avgScore || 0),
+      distribution: [
+        { range: '0 - 49', count: Number(row.range_0_49 || 0) },
+        { range: '50 - 69', count: Number(row.range_50_69 || 0) },
+        { range: '70 - 84', count: Number(row.range_70_84 || 0) },
+        { range: '85+', count: Number(row.range_85_plus || 0) },
+      ],
+      topStudents: (topRes.rows || []).map((s) => ({
+        id: s.id,
+        hoTen: s.hoTen,
+        email: s.email,
+        avgScore: Number(s.avgScore || 0),
+        submissionsCount: Number(s.submissionsCount || 0),
+      })),
+    };
+  },
+
+  async getModerationItems() {
+    const courseRes = await sqlQuery(`
+      SELECT
+        k.id,
+        k.ten_khoa_hoc AS title,
+        k.trang_thai AS rawStatus,
+        k.ngay_tao AS submittedAt,
+        k.mo_ta AS description,
+        k.gia AS price,
+        k.trinh_do AS level,
+        u.ho_ten AS author,
+        d.ten_danh_muc AS categoryName
+      FROM dbo.khoa_hoc k
+      LEFT JOIN dbo.nguoi_dung u ON u.id = k.nguoi_tao_id
+      LEFT JOIN dbo.danh_muc_khoa_hoc d ON d.id = k.danh_muc_id
+      ORDER BY k.ngay_tao DESC;
+    `);
+
+    const mapCourseStatus = (st) => {
+      if (st === 'da xuat ban') return 'approved';
+      if (st === 'da luu tru') return 'rejected';
+      return 'pending'; // 'nhap' hoặc mặc định chờ duyệt
+    };
+
+    return (courseRes.rows || []).map((c) => ({
+      id: c.id,
+      title: c.title,
+      typeKey: 'course',
+      typeLabel: 'Khóa học',
+      courseName: c.categoryName || 'Khóa học TOEIC/IELTS',
+      author: c.author || 'Giảng viên',
+      submittedAt: c.submittedAt ? new Date(c.submittedAt).toLocaleDateString('vi-VN') : '',
+      duration: '—',
+      status: mapCourseStatus(c.rawStatus),
+      description: c.description || 'Chưa có mô tả',
+      price: c.price != null ? Number(c.price) : 0,
+      level: c.level,
+    }));
+  },
+
+  async approveModerationItem(itemId) {
+    const id = assertUuid(itemId, 'Mã nội dung kiểm duyệt');
+    await sqlQuery(
+      `UPDATE dbo.khoa_hoc SET trang_thai = N'da xuat ban', ngay_cap_nhat = SYSDATETIME() WHERE id = @id;`,
+      { id }
+    );
+    return { id, status: 'approved' };
+  },
+
+  async rejectModerationItem(itemId, reason) {
+    const id = assertUuid(itemId, 'Mã nội dung kiểm duyệt');
+    await sqlQuery(
+      `UPDATE dbo.khoa_hoc SET trang_thai = N'da luu tru', ngay_cap_nhat = SYSDATETIME() WHERE id = @id;`,
+      { id }
+    );
+    return { id, status: 'rejected', reason: reason || '' };
+  },
+
+  async getClasses() {
+    const res = await sqlQuery(`
+      SELECT
+        lh.id,
+        lh.ten_lop AS name,
+        lh.khoa_hoc_id AS courseId,
+        kh.ten_khoa_hoc AS courseName,
+        lh.giao_vien_id AS teacherId,
+        nd.ho_ten AS teacherName,
+        lh.si_so_toi_da AS maxStudents,
+        lh.ngay_bat_dau AS startDate,
+        lh.ngay_ket_thuc AS endDate,
+        lh.trang_thai AS status,
+        (SELECT COUNT(*) FROM dbo.ghi_danh gd WHERE gd.lop_hoc_id = lh.id AND gd.trang_thai = N'dang hoc') AS currentStudents
+      FROM dbo.lop_hoc lh
+      LEFT JOIN dbo.khoa_hoc kh ON kh.id = lh.khoa_hoc_id
+      LEFT JOIN dbo.nguoi_dung nd ON nd.id = lh.giao_vien_id
+      ORDER BY lh.ngay_tao DESC;
+    `);
+    return res.rows || [];
+  },
+
+  async createClass(payload = {}) {
+    const tenLop = (payload.name || payload.ten_lop || payload.tenLop || '').trim();
+    if (!tenLop) throw createHttpError(400, 'Tên lớp học không được để trống.');
+
+    let courseId = payload.courseId || payload.khoa_hoc_id || null;
+    if (!courseId) {
+      const cRes = await sqlQuery('SELECT TOP 1 id FROM dbo.khoa_hoc ORDER BY ngay_tao DESC;');
+      courseId = cRes.rows[0]?.id;
+    }
+    if (!courseId) throw createHttpError(400, 'Chưa có khóa học nào để tạo lớp.');
+
+    let teacherId = payload.teacherId || payload.giao_vien_id || null;
+    if (!teacherId) {
+      const tRes = await sqlQuery(`SELECT TOP 1 id FROM dbo.nguoi_dung WHERE vai_tro = N'giang vien' ORDER BY ngay_tao DESC;`);
+      teacherId = tRes.rows[0]?.id;
+    }
+    if (!teacherId) throw createHttpError(400, 'Chưa có giảng viên nào trong hệ thống.');
+
+    const maxStudents = Number(payload.maxStudents || payload.si_so_toi_da || 30);
+    const startDate = payload.startDate || payload.ngay_bat_dau || new Date().toISOString().slice(0, 10);
+    const endDate = payload.endDate || payload.ngay_ket_thuc || new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
+    const newId = crypto.randomUUID();
+
+    await sqlQuery(
+      `
+      INSERT INTO dbo.lop_hoc (id, khoa_hoc_id, ten_lop, giao_vien_id, si_so_toi_da, ngay_bat_dau, ngay_ket_thuc, trang_thai)
+      VALUES (@id, @courseId, @tenLop, @teacherId, @maxStudents, @startDate, @endDate, N'dang dien ra');
+      `,
+      { id: newId, courseId, tenLop, teacherId, maxStudents, startDate, endDate }
+    );
+    return { id: newId, name: tenLop, courseId, teacherId, maxStudents, status: 'dang dien ra' };
+  },
 };

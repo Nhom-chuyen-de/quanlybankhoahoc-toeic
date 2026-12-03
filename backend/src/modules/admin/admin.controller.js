@@ -131,4 +131,58 @@ export const adminController = {
       next(error);
     }
   },
+
+  async getUserScores(req, res, next) {
+    try {
+      const data = await adminService.getUserScoreStats();
+      return apiSuccess(res, data, 'Lấy thống kê điểm người dùng thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async getModeration(req, res, next) {
+    try {
+      const data = await adminService.getModerationItems();
+      return apiSuccess(res, data, 'Lấy danh sách kiểm duyệt thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async approveModeration(req, res, next) {
+    try {
+      const data = await adminService.approveModerationItem(req.params.id);
+      return apiSuccess(res, data, 'Đã phê duyệt khóa học thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async rejectModeration(req, res, next) {
+    try {
+      const data = await adminService.rejectModerationItem(req.params.id, req.body?.reason);
+      return apiSuccess(res, data, 'Đã từ chối khóa học');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async getClasses(req, res, next) {
+    try {
+      const data = await adminService.getClasses();
+      return apiSuccess(res, data, 'Lấy danh sách lớp học thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async createClass(req, res, next) {
+    try {
+      const data = await adminService.createClass(req.body);
+      return apiSuccess(res, data, 'Tạo lớp học thành công', 201);
+    } catch (error) {
+      next(error);
+    }
+  },
 };

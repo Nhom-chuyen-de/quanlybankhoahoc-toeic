@@ -5,6 +5,7 @@
  */
 
 import sql from 'mssql';
+import crypto from 'crypto';
 import { runInTeacherContext } from '../teacher.context.js';
 
 /**
@@ -231,5 +232,125 @@ export async function getCourseDetail(teacherId, courseId) {
         siSoHienTai: Number(cl.siSoHienTai || 0),
       })),
     };
+  });
+}
+
+/**
+ * Tạo khóa học mới cho giảng viên (Lưu trực tiếp vào dbo.khoa_hoc).
+ * @param {string} teacherId - UUID của giảng viên
+ * @param {object} payload - Thông tin khóa học mới
+ */
+export async function createCourse(teacherId, payload = {}) {
+  const tenKhoaHoc = (payload.ten_khoa_hoc || payload.tenKhoaHoc || '').trim();
+  if (!tenKhoaHoc) {
+    const err = new Error('Tên khóa học không được để trống.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
+
+  const moTa = (payload.mo_ta || payload.moTa || '').trim() || null;
+  const trinhDoRaw = (payload.trinh_do || payload.trinhDo || 'co ban').trim();
+  const trinhDo = ['co ban', 'trung cap', 'nang cao'].includes(trinhDoRaw) ? trinhDoRaw : 'co ban';
+  const loaiKyThiRaw = (payload.loai_ky_thi || payload.loaiKyThi || 'TOEIC').trim();
+  const loaiKyThi = ['TOEIC', 'IELTS', 'khong ap dung'].includes(loaiKyThiRaw) ? loaiKyThiRaw : 'TOEIC';
+  const giaVal = payload.gia !== undefined && payload.gia !== null && payload.gia !== '' ? Number(payload.gia) : 0;
+
+  if (Number.isNaN(giaVal) || giaVal < 0) {
+    const err = new Error('Giá khóa học phải lớn hơn hoặc bằng 0.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
+
+  return runInTeacherContext(teacherId, async (request) => {
+    let danhMucId = payload.danh_muc_id || payload.danhMucId || null;
+    const tenDanhMucMoi = (payload.ten_danh_muc_moi || payload.tenDanhMucMoi || '').trim();
+
+    if (tenDanhMucMoi) {
+      // Kiểm tra xem tên danh mục đã tồn tại chưa, nếu chưa thì tạo mới
+      request.input('NewCatName', sql.NVarChar(100), tenDanhMucMoi);
+      const existCat = await request.query('SELECT id FROM dbo.danh_muc_khoa_hoc WHERE ten_danh_muc = @NewCatName;');
+      if (existCat.recordset[0]) {
+        danhMucId = existCat.recordset[0].id;
+      } else {
+        const newCatId = crypto.randomUUID();
+        request.input('NewCatId', sql.UniqueIdentifier, newCatId);
+        await request.query('INSERT INTO dbo.danh_muc_khoa_hoc (id, ten_danh_muc) VALUES (@NewCatId, @NewCatName);');
+        danhMucId = newCatId;
+      }
+    } else if (!danhMucId) {
+      const catRes = await request.query('SELECT TOP 1 id FROM dbo.danh_muc_khoa_hoc ORDER BY id;');
+      if (catRes.recordset[0]) {
+        danhMucId = catRes.recordset[0].id;
+      } else {
+        const err = new Error('Chưa có danh mục khóa học nào trong hệ thống. Vui lòng chọn hoặc tạo danh mục mới.');
+        err.statusCode = 400;
+        err.isSafeMessage = true;
+        throw err;
+      }
+    }
+
+    const newCourseId = crypto.randomUUID();
+    request.input('NewCourseId', sql.UniqueIdentifier, newCourseId);
+    request.input('TenKhoaHoc', sql.NVarChar(200), tenKhoaHoc);
+    request.input('DanhMucId', sql.UniqueIdentifier, danhMucId);
+    request.input('MoTa', sql.NVarChar(sql.MAX), moTa);
+    request.input('TrinhDo', sql.NVarChar(20), trinhDo);
+    request.input('LoaiKyThi', sql.NVarChar(20), loaiKyThi);
+    request.input('Gia', sql.Decimal(12, 2), giaVal);
+    request.input('NguoiTaoId', sql.UniqueIdentifier, teacherId);
+
+    // Không dùng OUTPUT inserted vì bảng dbo.khoa_hoc có trigger trg_khoa_hoc_phan_quyen
+    await request.query(`
+      INSERT INTO dbo.khoa_hoc (id, ten_khoa_hoc, danh_muc_id, mo_ta, trinh_do, trang_thai, loai_ky_thi, gia, nguoi_tao_id)
+      VALUES (@NewCourseId, @TenKhoaHoc, @DanhMucId, @MoTa, @TrinhDo, N'nhap', @LoaiKyThi, @Gia, @NguoiTaoId);
+    `);
+
+    const createdRes = await request.query(`
+      SELECT id, ten_khoa_hoc, danh_muc_id, mo_ta, trinh_do, trang_thai, loai_ky_thi, gia, nguoi_tao_id, ngay_tao
+      FROM dbo.khoa_hoc
+      WHERE id = @NewCourseId;
+    `);
+
+    return createdRes.recordset[0];
+  });
+}
+
+/**
+ * Lấy danh sách danh mục khóa học từ dbo.danh_muc_khoa_hoc.
+ */
+export async function getCategories(teacherId) {
+  return runInTeacherContext(teacherId, async (request) => {
+    const res = await request.query('SELECT id, ten_danh_muc, ngay_tao FROM dbo.danh_muc_khoa_hoc ORDER BY ten_danh_muc ASC;');
+    return res.recordset;
+  });
+}
+
+/**
+ * Tạo danh mục khóa học mới vào dbo.danh_muc_khoa_hoc.
+ */
+export async function createCategory(teacherId, payload = {}) {
+  const tenDanhMuc = (payload.ten_danh_muc || payload.tenDanhMuc || '').trim();
+  if (!tenDanhMuc) {
+    const err = new Error('Tên danh mục không được để trống.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
+
+  return runInTeacherContext(teacherId, async (request) => {
+    request.input('TenDanhMuc', sql.NVarChar(100), tenDanhMuc);
+    const exist = await request.query('SELECT id, ten_danh_muc, ngay_tao FROM dbo.danh_muc_khoa_hoc WHERE ten_danh_muc = @TenDanhMuc;');
+    if (exist.recordset[0]) {
+      return exist.recordset[0];
+    }
+
+    const newCatId = crypto.randomUUID();
+    request.input('NewCatId', sql.UniqueIdentifier, newCatId);
+    await request.query('INSERT INTO dbo.danh_muc_khoa_hoc (id, ten_danh_muc) VALUES (@NewCatId, @TenDanhMuc);');
+
+    const created = await request.query('SELECT id, ten_danh_muc, ngay_tao FROM dbo.danh_muc_khoa_hoc WHERE id = @NewCatId;');
+    return created.recordset[0];
   });
 }

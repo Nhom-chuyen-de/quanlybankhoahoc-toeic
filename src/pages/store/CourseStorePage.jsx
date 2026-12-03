@@ -341,7 +341,7 @@ export default function CourseStorePage() {
     setIsCartOpen(true);
   };
 
-  const activeCourseList = sqlCourses.length > 0 ? sqlCourses : STORE_COURSES;
+  const activeCourseList = sqlCourses;
   const cartContainsUnavailableCourse = cart.some(
     (item) => !sqlCourses.some((course) => String(course.id).toLowerCase() === String(item.id).toLowerCase())
   );

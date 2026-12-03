@@ -66,6 +66,7 @@ export const dashboardService = {
   getRecentOrders: () => request('/admin/dashboard/recent-orders'),
   getPendingReviews: () => request('/admin/dashboard/pending-reviews'),
   getUrgentTickets: () => request('/admin/dashboard/urgent-tickets'),
+  getUserScores: () => request('/v1/admin/dashboard/user-scores'),
 };
 export const profileService = {
   get: () => request('/admin/profile'),
@@ -79,14 +80,18 @@ export const authService = {
 };
 export const categoryService = resource('/admin/categories');
 export const classService = {
-  ...resource('/admin/classes'),
-  getById: (id) => request(`/admin/classes/${id}`),
-  updateStatus: (id, status) => request(`/admin/classes/${id}/status`, { method: 'PATCH', body: { status } }),
-  addStudent: (id, data) => request(`/admin/classes/${id}/students`, { method: 'POST', body: data }),
-  updateStudent: (id, studentId, status) => request(`/admin/classes/${id}/students/${studentId}`, { method: 'PATCH', body: { status } }),
+  ...resource('/v1/admin/classes'),
+  getById: (id) => request(`/v1/admin/classes/${id}`),
+  updateStatus: (id, status) => request(`/v1/admin/classes/${id}/status`, { method: 'PATCH', body: { status } }),
+  addStudent: (id, data) => request(`/v1/admin/classes/${id}/students`, { method: 'POST', body: data }),
+  updateStudent: (id, studentId, status) => request(`/v1/admin/classes/${id}/students/${studentId}`, { method: 'PATCH', body: { status } }),
 };
 export const teacherService = { list: (params) => request('/admin/teachers', { params }) };
-export const moderationService = { list: (params) => request('/admin/moderation', { params }), approve: (id) => request(`/admin/moderation/${id}/approve`, { method: 'POST', body: {} }), reject: (id, reason) => request(`/admin/moderation/${id}/reject`, { method: 'POST', body: { reason } }) };
+export const moderationService = {
+  list: (params) => request('/v1/admin/moderation', { params }),
+  approve: (id) => request(`/v1/admin/moderation/${id}/approve`, { method: 'POST', body: {} }),
+  reject: (id, reason) => request(`/v1/admin/moderation/${id}/reject`, { method: 'POST', body: { reason } }),
+};
 export const couponService = { ...resource('/admin/coupons'), toggle: (id) => request(`/admin/coupons/${id}/toggle`, { method: 'PATCH', body: {} }) };
 export const paymentService = {
   list: (params) => request('/admin/payments', { params }),
