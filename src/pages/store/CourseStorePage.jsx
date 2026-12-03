@@ -1106,7 +1106,7 @@ export default function CourseStorePage() {
             <span className="font-extrabold text-slate-900 dark:text-white">TOEIC Master Store</span>
             <span>• Hotline: 1900 6868</span>
           </div>
-          <div>© 2026 TOEIC Master System • Tối ưu chuẩn hiển thị Laptop & Mobile.</div>
+          <div>© 2026 TOEIC Master System</div>
         </div>
       </footer>
     </div>
