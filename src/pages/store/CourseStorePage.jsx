@@ -534,7 +534,7 @@ export default function CourseStorePage() {
                   onClick={() => handleBuyNow(STORE_COURSES[5])}
                   className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs transition-colors"
                 >
-                  Mua Ngay
+                  Đăng ký ngay
                 </button>
               </div>
             </div>
@@ -607,7 +607,7 @@ export default function CourseStorePage() {
         {/* ======================================================== */}
         {/* 4. LƯỚI KHÓA HỌC (TỐI ƯU CÂN ĐỐI TRÊN CẢ LAPTOP & MOBILE) */}
         {/* ======================================================== */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div id="danh-sach-khoa-hoc" className="scroll-mt-24 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filteredCourses.map((course) => (
             <div
               key={course.id}
@@ -692,7 +692,7 @@ export default function CourseStorePage() {
                       onClick={(e) => handleBuyNow(course, e)}
                       className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs transition-colors"
                     >
-                      Mua Ngay
+                      Đăng ký ngay
                     </button>
                   </div>
                 </div>
@@ -940,15 +940,119 @@ export default function CourseStorePage() {
       )}
 
       {/* ======================================================== */}
-      {/* 7. FOOTER CHÂN TRANG GỌN GÀNG                            */}
+      {/* 7. FOOTER CHÂN TRANG                                      */}
       {/* ======================================================== */}
-      <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-6 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 text-center sm:text-left">
-          <div className="flex items-center gap-2">
-            <span className="font-extrabold text-slate-900 dark:text-white">TOEIC Master Store</span>
-            <span>• Hotline: 1900 6868</span>
+      <footer className="relative mt-16 overflow-hidden bg-slate-950 text-slate-300">
+        <div className="pointer-events-none absolute -top-32 left-1/4 h-72 w-72 rounded-full bg-indigo-600/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 right-0 h-80 w-80 rounded-full bg-blue-500/10 blur-3xl" />
+
+        <div className="relative mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
+          <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-white/10 bg-gradient-to-r from-indigo-600 to-blue-700 p-5 shadow-xl sm:flex-row sm:items-center sm:p-7">
+            <div className="max-w-2xl">
+              <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-100">
+                <Sparkles className="h-3 w-3" />
+                Chinh phục mục tiêu TOEIC
+              </span>
+              <h2 className="text-xl font-extrabold text-white sm:text-2xl">
+                Bắt đầu lộ trình học của bạn ngay hôm nay
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-indigo-100 sm:text-sm">
+                Chọn khóa học phù hợp và học tập cùng TOEIC Master.
+              </p>
+            </div>
+            <a
+              href="#danh-sach-khoa-hoc"
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-extrabold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
+            >
+              Khám phá khóa học
+              <ArrowRight className="h-4 w-4" />
+            </a>
           </div>
-          <div>© 2026 TOEIC Master System • Tối ưu chuẩn hiển thị Laptop & Mobile.</div>
+
+          <div className="grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
+            <div className="sm:col-span-2 lg:col-span-1">
+              <a href="/store" className="inline-flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-lg shadow-indigo-950/30">
+                  <Award className="h-5 w-5" />
+                </span>
+                <span className="text-lg font-extrabold tracking-tight text-white">TOEIC Master</span>
+              </a>
+              <p className="mt-4 max-w-sm text-xs leading-6 text-slate-400">
+                Hệ thống luyện thi TOEIC với các khóa học từ nền tảng đến nâng cao, giúp bạn học tập theo mục tiêu của mình.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-300">
+                  Học trực tuyến
+                </span>
+                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-300">
+                  Nhiều cấp độ
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">Khám phá</h3>
+              <ul className="mt-4 space-y-3 text-xs">
+                <li>
+                  <a href="#danh-sach-khoa-hoc" onClick={() => setSelectedCategory('all')} className="transition hover:text-white">Tất cả khóa học</a>
+                </li>
+                <li>
+                  <a href="#danh-sach-khoa-hoc" onClick={() => setSelectedCategory('beginner')} className="transition hover:text-white">TOEIC nền tảng</a>
+                </li>
+                <li>
+                  <a href="#danh-sach-khoa-hoc" onClick={() => setSelectedCategory('practice')} className="transition hover:text-white">Luyện đề TOEIC</a>
+                </li>
+                <li>
+                  <a href="#danh-sach-khoa-hoc" onClick={() => setSelectedCategory('speaking_writing')} className="transition hover:text-white">Speaking &amp; Writing</a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">Tài khoản</h3>
+              <ul className="mt-4 space-y-3 text-xs">
+                <li>
+                  <a href="/login?tab=register&redirect=/store" className="transition hover:text-white">Đăng ký học viên</a>
+                </li>
+                <li>
+                  <a href="/login?redirect=/store" className="transition hover:text-white">Đăng nhập</a>
+                </li>
+                <li>
+                  <a href="#danh-sach-khoa-hoc" className="transition hover:text-white">Chọn khóa học</a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-white">Liên hệ hỗ trợ</h3>
+              <p className="mt-4 text-xs leading-5 text-slate-400">
+                Cần tư vấn khóa học? Liên hệ với đội ngũ TOEIC Master.
+              </p>
+              <a
+                href="tel:19006868"
+                className="mt-4 flex items-center gap-2.5 text-xs font-semibold text-slate-200 transition hover:text-white"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-indigo-300">
+                  <PhoneCall className="h-4 w-4" />
+                </span>
+                Hotline: 1900 6868
+              </a>
+              <a
+                href="mailto:cskh@toeicmaster.vn"
+                className="mt-3 flex items-center gap-2.5 text-xs font-semibold text-slate-200 transition hover:text-white"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-indigo-300">
+                  <Mail className="h-4 w-4" />
+                </span>
+                cskh@toeicmaster.vn
+              </a>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 border-t border-white/10 py-5 text-[10px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <span>© 2026 TOEIC Master. Bảo lưu mọi quyền.</span>
+            <span>Học đúng lộ trình · Vững bước mục tiêu</span>
+          </div>
         </div>
       </footer>
     </div>
