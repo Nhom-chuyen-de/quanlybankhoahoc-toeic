@@ -95,6 +95,36 @@ export async function getCourses(req, res, next) {
   }
 }
 
+export async function createCourse(req, res, next) {
+  try {
+    const data = await courseService.createCourse(req.user.id, req.body);
+    return apiSuccess(res, data, 'Tạo khóa học mới thành công', 201);
+  } catch (err) {
+    err.status = err.statusCode || err.status || 500;
+    next(err);
+  }
+}
+
+export async function getCategories(req, res, next) {
+  try {
+    const data = await courseService.getCategories(req.user.id);
+    return apiSuccess(res, data, 'Lấy danh sách danh mục thành công');
+  } catch (err) {
+    err.status = err.statusCode || err.status || 500;
+    next(err);
+  }
+}
+
+export async function createCategory(req, res, next) {
+  try {
+    const data = await courseService.createCategory(req.user.id, req.body);
+    return apiSuccess(res, data, 'Tạo danh mục khóa học thành công', 201);
+  } catch (err) {
+    err.status = err.statusCode || err.status || 500;
+    next(err);
+  }
+}
+
 export async function getCourseDetail(req, res, next) {
   try {
     const data = await courseService.getCourseDetail(req.user.id, req.params.courseId);
@@ -240,6 +270,16 @@ export async function getClasses(req, res, next) {
   try {
     const data = await classService.getTeacherClasses(req.user.id, req.query);
     return apiSuccess(res, data, 'Lấy danh sách lớp học thành công');
+  } catch (err) {
+    err.status = err.statusCode || err.status || 500;
+    next(err);
+  }
+}
+
+export async function createClass(req, res, next) {
+  try {
+    const data = await classService.createClass(req.user.id, req.body);
+    return apiSuccess(res, data, 'Tạo lớp học mới thành công', 201);
   } catch (err) {
     err.status = err.statusCode || err.status || 500;
     next(err);

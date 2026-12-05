@@ -11,6 +11,12 @@ const router = Router();
 router.use(authMiddleware, requireRole([ROLES.ADMIN]));
 
 router.get('/dashboard', adminController.getDashboard);
+router.get('/dashboard/user-scores', adminController.getUserScores);
+router.get('/moderation', adminController.getModeration);
+router.post('/moderation/:id/approve', adminController.approveModeration);
+router.post('/moderation/:id/reject', adminController.rejectModeration);
+router.get('/classes', adminController.getClasses);
+router.post('/classes', adminController.createClass);
 router.get('/users', adminController.getUsers);
 router.post('/users', adminController.createUser);
 router.patch('/users/:id/status', adminController.updateUserStatus);

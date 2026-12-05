@@ -25,15 +25,25 @@ export async function getDashboardStats(teacherId) {
       `);
     const totalClasses = Number(classResult.recordset[0]?.totalClasses || 0);
 
-    // 2. Tổng số học viên đang học trong các lớp của giảng viên (DISTINCT)
+    // 2. Tổng số học viên duy nhất (ghi danh lớp của GV hoặc đã mua khóa học do GV tạo)
     const studentResult = await request
       .query(`
-        SELECT COUNT(DISTINCT gd.hoc_vien_id) AS totalStudents
-        FROM dbo.ghi_danh gd
-        INNER JOIN dbo.lop_hoc lh ON gd.lop_hoc_id = lh.id
-        WHERE lh.giao_vien_id = @TeacherId
-          AND gd.trang_thai = N'dang hoc'
-          AND lh.trang_thai <> N'da huy';
+        SELECT COUNT(DISTINCT hoc_vien_id) AS totalStudents
+        FROM (
+          SELECT gd.hoc_vien_id
+          FROM dbo.ghi_danh gd
+          INNER JOIN dbo.lop_hoc lh ON gd.lop_hoc_id = lh.id
+          WHERE lh.giao_vien_id = @TeacherId
+            AND gd.trang_thai = N'dang hoc'
+            AND lh.trang_thai <> N'da huy'
+          UNION
+          SELECT dh.ma_hoc_vien AS hoc_vien_id
+          FROM dbo.don_hang dh
+          INNER JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+          INNER JOIN dbo.khoa_hoc kh ON ct.ma_khoa_hoc = kh.id
+          WHERE kh.nguoi_tao_id = @TeacherId
+            AND dh.trang_thai = N'da thanh toan'
+        ) AS AllStudents;
       `);
     const totalStudents = Number(studentResult.recordset[0]?.totalStudents || 0);
 

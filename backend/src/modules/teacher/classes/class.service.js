@@ -5,6 +5,7 @@
  */
 
 import sql from 'mssql';
+import crypto from 'crypto';
 import { runInTeacherContext } from '../teacher.context.js';
 
 /**
@@ -164,5 +165,77 @@ export async function getTeacherClassDetail(teacherId, classId) {
       soBuoiHoc: Number(classData.soBuoiHoc || 0),
       soBaiTap: Number(classData.soBaiTap || 0),
     };
+  });
+}
+
+/**
+ * Tạo lớp học mới do giảng viên phụ trách (Lưu trực tiếp vào dbo.lop_hoc).
+ */
+export async function createClass(teacherId, payload = {}) {
+  const tenLop = (payload.ten_lop || payload.tenLop || '').trim();
+  const khoaHocId = payload.khoa_hoc_id || payload.khoaHocId || null;
+  const siSoToiDa = Number(payload.si_so_toi_da || payload.siSoToiDa || 30);
+  const ngayBatDau = payload.ngay_bat_dau || payload.ngayBatDau || new Date().toISOString().slice(0, 10);
+  const ngayKetThuc = payload.ngay_ket_thuc || payload.ngayKetThuc || new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
+
+  if (!tenLop) {
+    const err = new Error('Tên lớp học không được để trống.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
+
+  return runInTeacherContext(teacherId, async (request) => {
+    let targetCourseId = khoaHocId;
+    if (!targetCourseId) {
+      const cRes = await request
+        .input('TeacherId', sql.UniqueIdentifier, teacherId)
+        .query('SELECT TOP 1 id FROM dbo.khoa_hoc WHERE nguoi_tao_id = @TeacherId ORDER BY ngay_tao DESC;');
+      if (!cRes.recordset[0]) {
+        const err = new Error('Bạn chưa có khóa học nào. Vui lòng tạo khóa học trước khi tạo lớp.');
+        err.statusCode = 400;
+        err.isSafeMessage = true;
+        throw err;
+      }
+      targetCourseId = cRes.recordset[0].id;
+    }
+
+    const newClassId = crypto.randomUUID();
+    request.input('NewClassId', sql.UniqueIdentifier, newClassId);
+    request.input('KhoaHocId', sql.UniqueIdentifier, targetCourseId);
+    request.input('TenLop', sql.NVarChar(150), tenLop);
+    request.input('GiaoVienId', sql.UniqueIdentifier, teacherId);
+    request.input('SiSoToiDa', sql.Int, Number.isNaN(siSoToiDa) || siSoToiDa <= 0 ? 30 : siSoToiDa);
+    request.input('NgayBatDau', sql.Date, ngayBatDau);
+    request.input('NgayKetThuc', sql.Date, ngayKetThuc);
+
+    await request.query(`
+      INSERT INTO dbo.lop_hoc (id, khoa_hoc_id, ten_lop, giao_vien_id, si_so_toi_da, ngay_bat_dau, ngay_ket_thuc, trang_thai)
+      VALUES (@NewClassId, @KhoaHocId, @TenLop, @GiaoVienId, @SiSoToiDa, @NgayBatDau, @NgayKetThuc, N'dang dien ra');
+    `);
+
+    // Tự động ghi danh những học viên đã mua khóa học này vào lớp mới tạo
+    await request.query(`
+      INSERT INTO dbo.ghi_danh (id, lop_hoc_id, hoc_vien_id, trang_thai)
+      SELECT NEWID(), @NewClassId, src.ma_hoc_vien, N'dang hoc'
+      FROM (
+        SELECT DISTINCT dh.ma_hoc_vien
+        FROM dbo.don_hang dh
+        INNER JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+        WHERE ct.ma_khoa_hoc = @KhoaHocId
+          AND dh.trang_thai = N'da thanh toan'
+      ) AS src
+      WHERE NOT EXISTS (
+        SELECT 1 FROM dbo.ghi_danh gd
+        WHERE gd.lop_hoc_id = @NewClassId AND gd.hoc_vien_id = src.ma_hoc_vien
+      );
+    `);
+
+    const createdRes = await request.query(`
+      SELECT id, khoa_hoc_id, ten_lop, giao_vien_id, si_so_toi_da, ngay_bat_dau, ngay_ket_thuc, trang_thai
+      FROM dbo.lop_hoc
+      WHERE id = @NewClassId;
+    `);
+    return createdRes.recordset[0];
   });
 }

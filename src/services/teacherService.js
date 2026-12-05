@@ -116,6 +116,20 @@ export const teacherService = {
     return teacherRequest(`/courses${query ? `?${query}` : ''}`);
   },
 
+  getCategories: () => teacherRequest('/categories'),
+
+  createCategory: (data) =>
+    teacherRequest('/categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  createCourse: (data) =>
+    teacherRequest('/courses', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
   getCourseDetail: (courseId) =>
     teacherRequest(`/courses/${encodeURIComponent(courseId)}`),
 
@@ -177,6 +191,12 @@ export const teacherService = {
     const query = qs.toString();
     return teacherRequest(`/classes${query ? `?${query}` : ''}`);
   },
+
+  createClass: (data) =>
+    teacherRequest('/classes', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
 
   getClassDetail: (classId) =>
     teacherRequest(`/classes/${encodeURIComponent(classId)}`),

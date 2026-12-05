@@ -1,5 +1,5 @@
 // src/pages/admin/ModerationPage.jsx
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   ClipboardCheck, Check, X, Eye, Play, AlertCircle
 } from 'lucide-react';
@@ -13,7 +13,7 @@ import Modal from '../../components/ui/Modal';
 import Textarea from '../../components/ui/Textarea';
 import EmptyState from '../../components/shared/EmptyState';
 import { useToastContext } from '../../contexts/ToastContext';
-import { mockModerationItems } from '../../mock/training';
+import { moderationService } from '../../services/adminService';
 
 const typeBadgeMap = {
   course: { color: 'indigo', label: 'Khóa học' },
@@ -40,8 +40,21 @@ const formatDuration = (row) => {
 
 export default function ModerationPage() {
   const toast = useToastContext();
-  const [items, setItems] = useState(mockModerationItems);
+  const [items, setItems] = useState([]);
   const [currentTab, setCurrentTab] = useState('pending'); // 'pending' | 'approved' | 'rejected'
+
+  const loadModeration = useCallback(async () => {
+    try {
+      const data = await moderationService.list();
+      setItems(Array.isArray(data) ? data : []);
+    } catch (error) {
+      toast.error(error.message || 'Không tải được danh sách kiểm duyệt từ SQL Server.');
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    loadModeration();
+  }, [loadModeration]);
 
   // Drawer Xem trước
   const [previewItem, setPreviewItem] = useState(null);
@@ -59,22 +72,15 @@ export default function ModerationPage() {
   const approvedItems = useMemo(() => items.filter((i) => i.status === 'approved'), [items]);
   const rejectedItems = useMemo(() => items.filter((i) => i.status === 'rejected'), [items]);
 
-  const handleApprove = (item) => {
-    setItems((prev) =>
-      prev.map((i) =>
-        i.id === item.id
-          ? {
-              ...i,
-              status: 'approved',
-              reviewedBy: 'Nguyễn Văn An',
-              reviewedAt: '01/11/2026 16:45',
-              reviewReason: 'Nội dung đạt chuẩn chất lượng giáo án và quy chuẩn kiểm duyệt.',
-            }
-          : i
-      )
-    );
-    toast.success(`Đã phê duyệt "${item.title}"`);
-    if (previewItem?.id === item.id) setPreviewItem(null);
+  const handleApprove = async (item) => {
+    try {
+      await moderationService.approve(item.id);
+      toast.success(`Đã phê duyệt "${item.title}"`);
+      if (previewItem?.id === item.id) setPreviewItem(null);
+      await loadModeration();
+    } catch (error) {
+      toast.error(error.message || 'Phê duyệt thất bại.');
+    }
   };
 
   const handleOpenReject = (item) => {
@@ -83,7 +89,7 @@ export default function ModerationPage() {
     setRejectModal({ isOpen: true, item });
   };
 
-  const handleConfirmReject = (e) => {
+  const handleConfirmReject = async (e) => {
     e?.preventDefault();
     if (!rejectReason.trim()) {
       setRejectError('Bắt buộc phải nhập lý do từ chối để thông báo cho giảng viên!');
@@ -91,23 +97,15 @@ export default function ModerationPage() {
     }
 
     const item = rejectModal.item;
-    setItems((prev) =>
-      prev.map((i) =>
-        i.id === item.id
-          ? {
-              ...i,
-              status: 'rejected',
-              reviewedBy: 'Nguyễn Văn An',
-              reviewedAt: '01/11/2026 16:45',
-              reviewReason: rejectReason.trim(),
-            }
-          : i
-      )
-    );
-
-    toast.info(`Đã từ chối "${item.title}"`);
-    setRejectModal({ isOpen: false, item: null });
-    if (previewItem?.id === item.id) setPreviewItem(null);
+    try {
+      await moderationService.reject(item.id, rejectReason.trim());
+      toast.info(`Đã từ chối "${item.title}"`);
+      setRejectModal({ isOpen: false, item: null });
+      if (previewItem?.id === item.id) setPreviewItem(null);
+      await loadModeration();
+    } catch (error) {
+      toast.error(error.message || 'Từ chối thất bại.');
+    }
   };
 
   // Render bảng kiểm duyệt
