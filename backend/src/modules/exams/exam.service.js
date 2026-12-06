@@ -134,4 +134,213 @@ export const examService = {
   async getMyScores(userId) {
     return this.getMySubmissions(userId);
   },
+
+  async getEtsTest() {
+    let examRes = await sqlQuery(
+      `SELECT TOP 1 id, tieu_de, thoi_gian_phut
+       FROM dbo.bai_kiem_tra
+       ORDER BY ngay_tao DESC`
+    );
+
+    if (examRes.rows.length === 0) {
+      const lopRes = await sqlQuery(`SELECT TOP 1 id FROM dbo.lop_hoc ORDER BY ngay_tao DESC`);
+      const lopHocId = lopRes.rows[0]?.id || null;
+      await sqlQuery(
+        `INSERT INTO dbo.bai_kiem_tra (lop_hoc_id, tieu_de, loai_bai_thi, loai_ky_thi, thoi_gian_phut, diem_dat, so_lan_lam_toi_da)
+         VALUES (@lopHocId, N'ETS 2024 Actual Test — Listening & Reading', N'cuoi ky', N'TOEIC', 120, 50, 10)`,
+        { lopHocId }
+      );
+      examRes = await sqlQuery(
+        `SELECT TOP 1 id, tieu_de, thoi_gian_phut
+         FROM dbo.bai_kiem_tra
+         ORDER BY ngay_tao DESC`
+      );
+      const examId = examRes.rows[0].id;
+      const seedQuestions = [
+        {
+          skill: 'Nghe',
+          content: '[Part 1 - Picture] A woman is looking at a presentation screen in a conference room. What is she doing?',
+          choices: [
+            { text: 'She is presenting a report to her colleagues.', correct: true },
+            { text: 'She is typing on a laptop in a café.', correct: false },
+            { text: 'She is boarding a commuter train.', correct: false },
+            { text: 'She is shelving books in a library.', correct: false },
+          ],
+        },
+        {
+          skill: 'Nghe',
+          content: '[Part 2 - Question & Response] Where did you put the quarterly sales report?',
+          choices: [
+            { text: 'Yes, it was a great quarter.', correct: false },
+            { text: 'I left it on Ms. Tanaka’s desk.', correct: true },
+            { text: 'At 3:00 PM this afternoon.', correct: false },
+            { text: 'About twenty pages long.', correct: false },
+          ],
+        },
+        {
+          skill: 'Nghe',
+          content: '[Part 3 - Short Conversation] Why is the marketing meeting postponed until Thursday?',
+          choices: [
+            { text: 'The projector in Room 204 is broken.', correct: false },
+            { text: 'The client requested additional budget data.', correct: true },
+            { text: 'Several team members are on vacation.', correct: false },
+            { text: 'The office is closed for maintenance.', correct: false },
+          ],
+        },
+        {
+          skill: 'Doc',
+          content: '[Part 5 - Incomplete Sentences] All employees must submit their travel expense receipts _______ Friday at 5:00 PM.',
+          choices: [
+            { text: 'by', correct: true },
+            { text: 'until', correct: false },
+            { text: 'among', correct: false },
+            { text: 'between', correct: false },
+          ],
+        },
+        {
+          skill: 'Doc',
+          content: '[Part 5 - Incomplete Sentences] The new software update will _______ improve system security and reduce loading times.',
+          choices: [
+            { text: 'significant', correct: false },
+            { text: 'significance', correct: false },
+            { text: 'significantly', correct: true },
+            { text: 'signify', correct: false },
+          ],
+        },
+        {
+          skill: 'Doc',
+          content: '[Part 6 - Text Completion] Customers who register before May 15 will receive a 20% _______ on all annual memberships.',
+          choices: [
+            { text: 'discount', correct: true },
+            { text: 'refund', correct: false },
+            { text: 'receipt', correct: false },
+            { text: 'deposit', correct: false },
+          ],
+        },
+      ];
+
+      for (const q of seedQuestions) {
+        const qRes = await sqlQuery(
+          `INSERT INTO dbo.cau_hoi (bai_kiem_tra_id, ky_nang, noi_dung, loai_cau_hoi, diem)
+           OUTPUT INSERTED.id
+           VALUES (@examId, @skill, @content, N'mot dap an dung', 1)`,
+          { examId, skill: q.skill, content: q.content }
+        );
+        const qId = qRes.rows[0].id;
+        for (const c of q.choices) {
+          await sqlQuery(
+            `INSERT INTO dbo.dap_an (cau_hoi_id, noi_dung, ket_qua)
+             VALUES (@qId, @text, @kq)`,
+            { qId, text: c.text, kq: c.correct ? 'dung' : 'sai' }
+          );
+        }
+      }
+    }
+
+    const exam = examRes.rows[0];
+    const qRows = await sqlQuery(
+      `SELECT ch.id AS cau_hoi_id, ch.ky_nang, ch.noi_dung, da.id AS dap_an_id, da.noi_dung AS dap_an_text
+       FROM dbo.cau_hoi ch
+       LEFT JOIN dbo.dap_an da ON da.cau_hoi_id = ch.id
+       WHERE ch.bai_kiem_tra_id = @examId
+       ORDER BY ch.ky_nang ASC, ch.id ASC, da.id ASC`,
+      { examId: exam.id }
+    );
+
+    const questionMap = new Map();
+    const questions = [];
+    for (const row of qRows.rows) {
+      const key = String(row.cau_hoi_id).toLowerCase();
+      let q = questionMap.get(key);
+      if (!q) {
+        q = {
+          id: row.cau_hoi_id,
+          skill: row.ky_nang || 'Reading',
+          text: row.noi_dung,
+          choices: [],
+        };
+        questionMap.set(key, q);
+        questions.push(q);
+      }
+      if (row.dap_an_id) {
+        q.choices.push({ id: row.dap_an_id, text: row.dap_an_text });
+      }
+    }
+
+    return {
+      id: exam.id,
+      title: exam.tieu_de,
+      timeLimitMinutes: Number(exam.thoi_gian_phut || 120),
+      questions,
+    };
+  },
+
+  async submitEtsTest(userId, examId, answers = {}) {
+    if (!examId) throw new Error('Thiếu mã bài thi');
+    const qRows = await sqlQuery(
+      `SELECT ch.id AS cau_hoi_id, ch.ky_nang, da.id AS dap_an_id, da.ket_qua
+       FROM dbo.cau_hoi ch
+       INNER JOIN dbo.dap_an da ON da.cau_hoi_id = ch.id
+       WHERE ch.bai_kiem_tra_id = @examId`,
+      { examId }
+    );
+    if (qRows.rows.length === 0) throw new Error('Không tìm thấy câu hỏi của bài thi');
+
+    const questionSkill = new Map();
+    const correctChoiceByQ = new Map();
+    for (const r of qRows.rows) {
+      const qKey = String(r.cau_hoi_id).toLowerCase();
+      questionSkill.set(qKey, String(r.ky_nang || 'Reading').toLowerCase());
+      if (String(r.ket_qua || '').toLowerCase() === 'dung') {
+        correctChoiceByQ.set(qKey, String(r.dap_an_id).toLowerCase());
+      }
+    }
+
+    let listeningTotal = 0;
+    let listeningCorrect = 0;
+    let readingTotal = 0;
+    let readingCorrect = 0;
+
+    for (const [qKey, skill] of questionSkill.entries()) {
+      const chosen = String(answers[qKey] || answers[qKey.toUpperCase()] || '').toLowerCase();
+      const isCorrect = chosen && chosen === correctChoiceByQ.get(qKey);
+      if (skill.includes('nghe') || skill.includes('listen')) {
+        listeningTotal += 1;
+        if (isCorrect) listeningCorrect += 1;
+      } else {
+        readingTotal += 1;
+        if (isCorrect) readingCorrect += 1;
+      }
+    }
+
+    const round5 = (n) => Math.max(5, Math.min(495, Math.round(n / 5) * 5));
+    const listeningScore = listeningTotal > 0 ? round5((listeningCorrect / listeningTotal) * 495) : 5;
+    const readingScore = readingTotal > 0 ? round5((readingCorrect / readingTotal) * 495) : 5;
+    const totalScore = listeningScore + readingScore;
+    const correctCount = listeningCorrect + readingCorrect;
+    const totalQuestions = questionSkill.size;
+
+    const attemptRes = await sqlQuery(
+      `SELECT COUNT(*) AS cnt FROM dbo.bai_lam WHERE bai_kiem_tra_id = @examId AND hoc_vien_id = @userId`,
+      { examId, userId }
+    );
+    const attempt = Number(attemptRes.rows[0]?.cnt || 0) + 1;
+
+    await sqlQuery(
+      `INSERT INTO dbo.bai_lam (bai_kiem_tra_id, hoc_vien_id, diem_so, lan_lam_thu, ngay_nop)
+       VALUES (@examId, @userId, @totalScore, @attempt, GETDATE())`,
+      { examId, userId, totalScore, attempt }
+    );
+
+    return {
+      examId,
+      listeningScore,
+      readingScore,
+      totalScore,
+      correctCount,
+      totalQuestions,
+      attempt,
+      submittedAt: new Date().toLocaleString('vi-VN'),
+    };
+  },
 };

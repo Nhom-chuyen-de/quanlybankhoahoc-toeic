@@ -4,6 +4,9 @@
  * Bao gồm đầy đủ Giai đoạn 1, 2, 3, 4, 5.
  */
 
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
 import * as dashboardService from './dashboard/dashboard.service.js';
 import * as profileService from './profile/profile.service.js';
 import * as courseService from './courses/course.service.js';
@@ -415,6 +418,30 @@ export async function getPendingGradingList(req, res, next) {
   }
 }
 
+export async function getExamResults(req, res, next) {
+  try {
+    const { sqlQuery } = await import('../../config/sqlServer.js');
+    const result = await sqlQuery(
+      `SELECT TOP 100
+         bl.id,
+         bl.diem_so AS score,
+         bl.lan_lam_thu AS attempt,
+         bl.ngay_nop AS submittedAt,
+         nd.ho_ten AS studentName,
+         nd.email AS studentEmail,
+         bkt.tieu_de AS examTitle
+       FROM dbo.bai_lam bl
+       INNER JOIN dbo.nguoi_dung nd ON nd.id = bl.hoc_vien_id
+       INNER JOIN dbo.bai_kiem_tra bkt ON bkt.id = bl.bai_kiem_tra_id
+       ORDER BY bl.ngay_nop DESC`
+    );
+    return apiSuccess(res, result.rows, 'Lấy kết quả thi ETS thành công');
+  } catch (err) {
+    err.status = err.statusCode || err.status || 500;
+    next(err);
+  }
+}
+
 export async function gradeSubmission(req, res, next) {
   try {
     const data = await gradingService.gradeSubmission(
@@ -604,6 +631,38 @@ export async function replySupportTicket(req, res, next) {
       req.body
     );
     return apiSuccess(res, data, 'Gửi phản hồi yêu cầu hỗ trợ thành công', 201);
+  } catch (err) {
+    err.status = err.statusCode || err.status || 500;
+    next(err);
+  }
+}
+
+export async function uploadMedia(req, res, next) {
+  try {
+    const uploadsDir = path.join(process.cwd(), 'uploads');
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    let fileName = req.headers['x-file-name'] ? decodeURIComponent(String(req.headers['x-file-name'])) : req.body?.fileName;
+    let fileBuffer = null;
+
+    if (Buffer.isBuffer(req.body)) {
+      fileBuffer = req.body;
+    } else if (req.body?.base64Data) {
+      const base64Clean = String(req.body.base64Data).includes(',') ? String(req.body.base64Data).split(',')[1] : String(req.body.base64Data);
+      fileBuffer = Buffer.from(base64Clean, 'base64');
+    }
+
+    if (!fileName || !fileBuffer || fileBuffer.length === 0) {
+      return res.status(400).json({ success: false, message: 'Thiếu dữ liệu file tải lên.' });
+    }
+
+    const ext = path.extname(String(fileName)) || '.mp4';
+    const safeName = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
+    fs.writeFileSync(path.join(uploadsDir, safeName), fileBuffer);
+    const hostUrl = `${req.protocol}://${req.get('host')}`;
+    return apiSuccess(res, { url: `${hostUrl}/uploads/${safeName}`, fileName: safeName }, 'Tải file lên thành công', 201);
   } catch (err) {
     err.status = err.statusCode || err.status || 500;
     next(err);

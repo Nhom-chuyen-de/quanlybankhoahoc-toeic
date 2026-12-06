@@ -75,4 +75,17 @@ export const learningController = {
       return apiError(res, error.message, 400);
     }
   },
+
+  async submitAssignment(req, res) {
+    try {
+      const result = await learningService.submitAssignment(
+        req.user.id,
+        req.params.id,
+        req.body?.duongDanFile
+      );
+      return apiSuccess(res, result, 'Nộp bài tập thành công');
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
 };

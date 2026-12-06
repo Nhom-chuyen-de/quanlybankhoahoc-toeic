@@ -7,6 +7,8 @@ const router = Router();
 
 router.use(authMiddleware, activeStudentMiddleware);
 
+router.get('/ets-test', examController.getEtsTest);
+router.post('/ets-test/submit', examController.submitEtsTest);
 router.get('/quizzes/:id', examController.getQuiz);
 router.post('/quizzes/:id/submit', examController.submitQuiz);
 router.get('/my-scores', examController.getMyScores);

@@ -68,6 +68,13 @@ export const studentPortalService = {
     return apiRequest('/learning/portal-overview', { method: 'GET' });
   },
 
+  async submitAssignment(assignmentId, duongDanFile) {
+    return apiRequest(`/learning/assignments/${assignmentId}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ duongDanFile }),
+    });
+  },
+
   async getStoreCourses() {
     return apiRequest('/courses', { method: 'GET' });
   },
@@ -110,6 +117,17 @@ export const studentPortalService = {
     return apiRequest(`/exams/quizzes/${quizId || 'default'}/submit`, {
       method: 'POST',
       body: JSON.stringify({ answers }),
+    });
+  },
+
+  async getEtsTest() {
+    return apiRequest('/exams/ets-test', { method: 'GET' });
+  },
+
+  async submitEtsTest(examId, answers) {
+    return apiRequest('/exams/ets-test/submit', {
+      method: 'POST',
+      body: JSON.stringify({ examId, answers }),
     });
   },
 

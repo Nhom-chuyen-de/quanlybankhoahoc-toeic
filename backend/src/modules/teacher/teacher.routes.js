@@ -32,6 +32,7 @@ router.post('/profile/change-password', teacherController.changePassword);
    ========================================================================== */
 router.get('/categories', teacherController.getCategories);
 router.post('/categories', teacherController.createCategory);
+router.post('/upload', teacherController.uploadMedia);
 router.get('/courses', teacherController.getCourses);
 router.post('/courses', teacherController.createCourse);
 router.get('/courses/:courseId', teacherController.getCourseDetail);
@@ -74,6 +75,7 @@ router.get('/submissions/:submissionId', teacherController.getSubmissionDetail);
    ========================================================================== */
 // Chấm điểm
 router.get('/grading/pending', teacherController.getPendingGradingList);
+router.get('/exam-results', teacherController.getExamResults);
 router.post('/submissions/:submissionId/grade', teacherController.gradeSubmission);
 router.get('/grading/stats', teacherController.getGradingStats);
 
