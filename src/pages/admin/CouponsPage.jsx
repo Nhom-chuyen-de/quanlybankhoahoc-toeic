@@ -99,13 +99,17 @@ export default function CouponsPage() {
 
   // Mở modal tạo mới
   const handleOpenCreate = () => {
+    const pad = (n) => String(n).padStart(2, '0');
+    const now = new Date();
+    const later = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const fmt = (d, hm) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${hm}`;
     setEditingCoupon(null);
     setFormData({
       code: '',
       type: 'percentage',
       value: 15,
-      startDate: '01/10/2026 00:00',
-      endDate: '31/12/2026 23:59',
+      startDate: fmt(now, '00:00'),
+      endDate: fmt(later, '23:59'),
       maxUsage: '',
       applicableCourse: 'all',
       isActive: true,

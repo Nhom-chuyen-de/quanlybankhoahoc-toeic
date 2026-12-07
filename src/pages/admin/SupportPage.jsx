@@ -161,11 +161,17 @@ export default function SupportPage() {
       accessor: 'sender',
       render: (sender) => (
         <div className="flex items-center gap-2.5">
-          <img
-            src={sender?.avatar}
-            alt={sender?.name}
-            className="w-8 h-8 rounded-full object-cover ring-1 ring-gray-200 dark:ring-gray-700 shrink-0"
-          />
+          {sender?.avatar ? (
+            <img
+              src={sender.avatar}
+              alt={sender?.name}
+              className="w-8 h-8 rounded-full object-cover ring-1 ring-gray-200 dark:ring-gray-700 shrink-0"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xs font-bold ring-1 ring-gray-200 dark:ring-gray-700 shrink-0">
+              {(sender?.name || 'U').trim().charAt(0).toUpperCase()}
+            </div>
+          )}
           <div>
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100 leading-tight">
               {sender?.name}
