@@ -240,7 +240,7 @@ export async function createChapter(teacherId, courseId, payload = {}) {
       throw err;
     }
 
-    if (course.nguoi_tao_id !== teacherId) {
+    if (String(course.nguoi_tao_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Chỉ người tạo khóa học mới có quyền tạo chương học.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -365,7 +365,7 @@ export async function updateChapter(teacherId, courseId, chapterId, payload = {}
       throw err;
     }
 
-    if (course.nguoi_tao_id !== teacherId) {
+    if (String(course.nguoi_tao_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Chỉ người tạo khóa học mới có quyền chỉnh sửa chương học.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -469,7 +469,7 @@ export async function deleteChapter(teacherId, courseId, chapterId) {
       throw err;
     }
 
-    if (course.nguoi_tao_id !== teacherId) {
+    if (String(course.nguoi_tao_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Chỉ người tạo khóa học mới có quyền xóa chương học.');
       err.statusCode = 403;
       err.isSafeMessage = true;

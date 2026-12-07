@@ -50,7 +50,7 @@ export async function getClassStudents(teacherId, classId, options = {}) {
       throw err;
     }
 
-    if (classData.giao_vien_id !== teacherId) {
+    if (String(classData.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền xem học viên của lớp học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -161,7 +161,7 @@ export async function getStudentDetailInClass(teacherId, classId, studentId) {
       throw err;
     }
 
-    if (classData.giao_vien_id !== teacherId) {
+    if (String(classData.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền truy cập lớp học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;

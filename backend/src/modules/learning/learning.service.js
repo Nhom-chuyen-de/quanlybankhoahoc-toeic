@@ -84,7 +84,7 @@ export const learningService = {
     // 4. Lấy danh sách lớp học & lịch học từ dbo.ghi_danh + dbo.lop_hoc + dbo.lich_hoc
     const classesRes = await sqlQuery(
       `
-      SELECT
+      SELECT DISTINCT
         lh.id AS lop_hoc_id,
         lh.ten_lop,
         lh.si_so_toi_da,
@@ -93,10 +93,21 @@ export const learningService = {
         lh.ngay_ket_thuc,
         gv.ho_ten AS ten_giao_vien,
         gd.diem_muc_tieu
-      FROM dbo.ghi_danh gd
-      JOIN dbo.lop_hoc lh ON lh.id = gd.lop_hoc_id
+      FROM dbo.lop_hoc lh
       LEFT JOIN dbo.nguoi_dung gv ON gv.id = lh.giao_vien_id
-      WHERE gd.hoc_vien_id = @userId
+      LEFT JOIN dbo.ghi_danh gd ON gd.lop_hoc_id = lh.id AND gd.hoc_vien_id = @userId
+      WHERE lh.trang_thai <> N'da huy'
+        AND (
+          gd.hoc_vien_id IS NOT NULL
+          OR EXISTS (
+            SELECT 1
+            FROM dbo.don_hang dh
+            INNER JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+            WHERE dh.ma_hoc_vien = @userId
+              AND dh.trang_thai = N'da thanh toan'
+              AND ct.ma_khoa_hoc = lh.khoa_hoc_id
+          )
+        )
       `,
       { userId }
     );
@@ -280,6 +291,58 @@ export const learningService = {
       schedules,
       transactions,
       quizQuestionsCount: quizQuestionsRes.rows.length,
+      assignments: await (async () => {
+        try {
+          const assignmentsRes = await sqlQuery(
+            `
+              SELECT
+                bt.id,
+                bt.lop_hoc_id,
+                bt.tieu_de,
+                bt.mo_ta,
+                bt.han_nop,
+                lh.ten_lop,
+                btn.id AS submission_id,
+                btn.duong_dan_file,
+                btn.ngay_nop,
+                btn.diem,
+                btn.nhan_xet
+              FROM dbo.bai_tap bt
+              INNER JOIN dbo.lop_hoc lh ON lh.id = bt.lop_hoc_id
+              LEFT JOIN dbo.bai_tap_nop btn ON btn.bai_tap_id = bt.id AND btn.hoc_vien_id = @userId
+              WHERE EXISTS (
+                SELECT 1 FROM dbo.ghi_danh gd
+                WHERE gd.lop_hoc_id = lh.id AND gd.hoc_vien_id = @userId
+              )
+              OR EXISTS (
+                SELECT 1
+                FROM dbo.don_hang dh
+                INNER JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_don_hang = dh.ma_don_hang
+                WHERE dh.ma_hoc_vien = @userId
+                  AND ctdh.ma_khoa_hoc = lh.khoa_hoc_id
+                  AND LOWER(ISNULL(dh.trang_thai, N'')) IN (N'da thanh toan', N'paid')
+              )
+              ORDER BY bt.han_nop ASC, bt.id DESC
+            `,
+            { userId }
+          );
+          return assignmentsRes.rows.map((a) => ({
+            id: a.id,
+            classId: a.lop_hoc_id,
+            className: a.ten_lop,
+            title: a.tieu_de,
+            description: a.mo_ta || '',
+            dueDate: a.han_nop ? new Date(a.han_nop).toLocaleString('vi-VN') : null,
+            submissionId: a.submission_id || null,
+            submittedFile: a.duong_dan_file || '',
+            submittedAt: a.ngay_nop ? new Date(a.ngay_nop).toLocaleString('vi-VN') : null,
+            score: a.diem !== null && a.diem !== undefined ? Number(a.diem) : null,
+            feedback: a.nhan_xet || '',
+          }));
+        } catch {
+          return [];
+        }
+      })(),
     };
   },
 
@@ -367,5 +430,42 @@ export const learningService = {
   async getMyAttendance(userId) {
     const overview = await this.getPortalOverview(userId);
     return overview.schedules;
+  },
+
+  async submitAssignment(userId, assignmentId, duongDanFile) {
+    const fileUrl = String(duongDanFile || '').trim();
+    if (!fileUrl) {
+      throw new Error('Vui lòng nhập đường dẫn hoặc nội dung bài nộp');
+    }
+    const btId = String(assignmentId || '').trim();
+    if (!btId) {
+      throw new Error('Mã bài tập không hợp lệ');
+    }
+
+    const existing = await sqlQuery(
+      `SELECT id FROM dbo.bai_tap_nop WHERE bai_tap_id = @btId AND hoc_vien_id = @userId`,
+      { btId, userId }
+    );
+
+    if (existing.rows.length > 0) {
+      await sqlQuery(
+        `UPDATE dbo.bai_tap_nop
+         SET duong_dan_file = @fileUrl, ngay_nop = GETDATE()
+         WHERE bai_tap_id = @btId AND hoc_vien_id = @userId`,
+        { btId, userId, fileUrl }
+      );
+    } else {
+      await sqlQuery(
+        `INSERT INTO dbo.bai_tap_nop (bai_tap_id, hoc_vien_id, duong_dan_file, ngay_nop)
+         VALUES (@btId, @userId, @fileUrl, GETDATE())`,
+        { btId, userId, fileUrl }
+      );
+    }
+
+    return {
+      assignmentId: btId,
+      duongDanFile: fileUrl,
+      submittedAt: new Date().toLocaleString('vi-VN'),
+    };
   },
 };

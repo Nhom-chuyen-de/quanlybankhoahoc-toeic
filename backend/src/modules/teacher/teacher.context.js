@@ -8,6 +8,10 @@
 import sql from 'mssql';
 import { ENV } from '../../config/env.js';
 
+export function sameUuid(a, b) {
+  return Boolean(a && b) && String(a).toLowerCase() === String(b).toLowerCase();
+}
+
 const FIXED_503_DB_MESSAGE = 'Dịch vụ Cơ sở dữ liệu tạm thời không khả dụng. Vui lòng thử lại sau.';
 const FIXED_503_BUSY_MESSAGE =
   'Hệ thống đang bận xử lý nhiều tác vụ đào tạo cùng lúc. Vui lòng thử lại sau giây lát.';

@@ -151,7 +151,7 @@ export async function getTeacherClassDetail(teacherId, classId) {
       throw err;
     }
 
-    if (classData.giaoVienId !== teacherId) {
+    if (String(classData.giaoVienId || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền truy cập lớp học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;

@@ -631,3 +631,28 @@ test('12. [Admin Payments Integration] Học viên checkout -> Admin xem giao d�
   const gateways = (await gatewaysRes.json()).data;
   assert.ok(gateways.length >= 2);
 });
+
+test('13. [Upload Security] Chặn upload file nguy hiểm (.html/.svg/.js) để chống Stored XSS', async () => {
+  const { signToken } = await import('../src/utils/jwt.js');
+  const teacherToken = signToken({
+    id: '22222222-2222-4222-8222-222222222222',
+    email: 'teacher@toeic.vn',
+    vaiTro: 'giang vien',
+    hoTen: 'Giảng Viên Test',
+  });
+
+  const xssUploadRes = await fetch(`${baseUrl}/api/v1/teacher/upload`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${teacherToken}`,
+    },
+    body: JSON.stringify({
+      fileName: 'xss.html',
+      base64Data: Buffer.from('<script>alert(1)</script>').toString('base64'),
+    }),
+  });
+  assert.equal(xssUploadRes.status, 400);
+  const body = await xssUploadRes.json();
+  assert.equal(body.success, false);
+});

@@ -20,5 +20,6 @@ router.post('/courses/:courseId/lessons/:lessonId/complete', learningController.
 router.get('/my-classes', learningController.getMyClasses);
 router.get('/schedules', learningController.getMySchedules);
 router.get('/attendance', learningController.getMyAttendance);
+router.post('/assignments/:id/submit', learningController.submitAssignment);
 
 export default router;

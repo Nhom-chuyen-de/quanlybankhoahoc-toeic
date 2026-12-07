@@ -47,7 +47,7 @@ export async function getAssignments(teacherId, classId, options = {}) {
       throw err;
     }
 
-    if (cls.giao_vien_id !== teacherId) {
+    if (String(cls.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền xem bài tập của lớp học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -153,7 +153,7 @@ export async function getAssignmentDetail(teacherId, assignmentId) {
       throw err;
     }
 
-    if (assignment.giaoVienId !== teacherId) {
+    if (String(assignment.giaoVienId || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền xem bài tập này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -231,7 +231,7 @@ export async function createAssignment(teacherId, classId, payload = {}) {
       throw err;
     }
 
-    if (cls.giao_vien_id !== teacherId) {
+    if (String(cls.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền tạo bài tập cho lớp học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -341,7 +341,7 @@ export async function updateAssignment(teacherId, assignmentId, payload = {}) {
       throw err;
     }
 
-    if (current.giao_vien_id !== teacherId) {
+    if (String(current.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền chỉnh sửa bài tập này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -419,7 +419,7 @@ export async function deleteAssignment(teacherId, assignmentId) {
       throw err;
     }
 
-    if (current.giao_vien_id !== teacherId) {
+    if (String(current.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền xóa bài tập này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -477,7 +477,7 @@ export async function getAssignmentSubmissions(teacherId, assignmentId, options 
       throw err;
     }
 
-    if (current.giao_vien_id !== teacherId) {
+    if (String(current.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền xem bài nộp của bài tập này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -592,7 +592,7 @@ export async function getSubmissionDetail(teacherId, submissionId) {
       throw err;
     }
 
-    if (sub.giaoVienId !== teacherId) {
+    if (String(sub.giaoVienId || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền truy cập bài nộp này.');
       err.statusCode = 403;
       err.isSafeMessage = true;

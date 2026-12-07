@@ -140,7 +140,7 @@ export async function gradeSubmission(teacherId, submissionId, payload = {}) {
       throw err;
     }
 
-    if (sub.giao_vien_id !== teacherId) {
+    if (String(sub.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền chấm bài nộp này.');
       err.statusCode = 403;
       err.isSafeMessage = true;

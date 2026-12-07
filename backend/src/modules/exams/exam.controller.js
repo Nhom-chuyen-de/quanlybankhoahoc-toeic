@@ -28,4 +28,26 @@ export const examController = {
       return apiError(res, error.message, 400);
     }
   },
+
+  async getEtsTest(req, res) {
+    try {
+      const test = await examService.getEtsTest();
+      return apiSuccess(res, test, 'Đề thi ETS từ SQL Server');
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
+  async submitEtsTest(req, res) {
+    try {
+      const result = await examService.submitEtsTest(
+        req.user.id,
+        req.body?.examId,
+        req.body?.answers || {}
+      );
+      return apiSuccess(res, result, 'Nộp bài thi ETS thành công');
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
 };

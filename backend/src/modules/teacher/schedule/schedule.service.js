@@ -109,7 +109,7 @@ export async function getScheduleDetail(teacherId, scheduleId) {
       throw err;
     }
 
-    if (schedule.giaoVienId !== teacherId) {
+    if (String(schedule.giaoVienId || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền truy cập buổi học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -187,7 +187,7 @@ export async function createSchedule(teacherId, payload = {}) {
       throw err;
     }
 
-    if (cls.giao_vien_id !== teacherId) {
+    if (String(cls.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn chỉ được tạo lịch học cho lớp do mình phụ trách.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -263,7 +263,7 @@ export async function updateSchedule(teacherId, scheduleId, payload = {}) {
       throw err;
     }
 
-    if (current.giao_vien_id !== teacherId) {
+    if (String(current.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền chỉnh sửa buổi học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -342,7 +342,7 @@ export async function deleteSchedule(teacherId, scheduleId) {
       throw err;
     }
 
-    if (current.giao_vien_id !== teacherId) {
+    if (String(current.giao_vien_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền xóa buổi học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;

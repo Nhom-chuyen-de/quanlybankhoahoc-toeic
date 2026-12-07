@@ -118,6 +118,24 @@ export const teacherService = {
 
   getCategories: () => teacherRequest('/categories'),
 
+  uploadFile: async (file) => {
+    const token = getAuthToken();
+    const response = await fetch(`${BASE_URL}/teacher/upload`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: file,
+    });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(payload?.message || `Tải file thất bại (${response.status})`);
+    }
+    return payload?.data !== undefined ? payload.data : payload;
+  },
+
   createCategory: (data) =>
     teacherRequest('/categories', {
       method: 'POST',
@@ -251,6 +269,10 @@ export const teacherService = {
     if (params.limit) qs.append('limit', params.limit);
     const query = qs.toString();
     return teacherRequest(`/grading/pending${query ? `?${query}` : ''}`);
+  },
+
+  async getExamResults() {
+    return teacherRequest('/exam-results');
   },
 
   gradeSubmission: (submissionId, data) =>

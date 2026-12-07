@@ -1,5 +1,5 @@
 // src/pages/admin/TeachersPage.jsx
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Star, Search, Phone, Mail, BookOpen, Eye, Pencil
@@ -13,7 +13,7 @@ import Input from '../../components/ui/Input';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import { useToastContext } from '../../contexts/ToastContext';
-import { mockTeachers } from '../../mock/teachers';
+import { teacherService, userService } from '../../services/adminService';
 
 // Lọc trạng thái giảng viên: Đang hoạt động / Ngừng hoạt động / Bị khóa
 const teacherStatusOptions = [
@@ -31,9 +31,31 @@ const statusConfig = {
 
 export default function TeachersPage() {
   const toast = useToastContext();
-  const [teachers, setTeachers] = useState(mockTeachers);
+  const [teachers, setTeachers] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+
+  const loadTeachers = useCallback(async () => {
+    try {
+      const data = await teacherService.list({ page: 1, limit: 100 });
+      const normalized = (Array.isArray(data) ? data : []).map((t) => ({
+        ...t,
+        phone: t.phone || '—',
+        avatar: t.avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(t.name || 'GV')}`,
+        activeClasses: t.activeClasses ?? 0,
+        totalStudents: t.totalStudents ?? 0,
+        rating: t.rating ?? 5.0,
+        classes: Array.isArray(t.classes) ? t.classes : [],
+      }));
+      setTeachers(normalized);
+    } catch (error) {
+      toast.error(error.message || 'Không tải được danh sách giảng viên.');
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    loadTeachers();
+  }, [loadTeachers]);
 
   // State xem chi tiết
   const [viewingTeacher, setViewingTeacher] = useState(null);
@@ -70,7 +92,7 @@ export default function TeachersPage() {
     });
   };
 
-  const handleSaveEdit = (e) => {
+  const handleSaveEdit = async (e) => {
     e?.preventDefault();
     if (!editFormData.name.trim()) {
       toast.error('Họ và tên giảng viên không được để trống');
@@ -81,15 +103,22 @@ export default function TeachersPage() {
       return;
     }
 
-    setTeachers((prev) =>
-      prev.map((t) =>
-        t.id === editingTeacher.id
-          ? { ...t, ...editFormData }
-          : t
-      )
-    );
-    toast.success(`Đã cập nhật thông tin giảng viên "${editFormData.name}"`);
-    setEditingTeacher(null);
+    try {
+      await userService.updateUser(editingTeacher.id, {
+        name: editFormData.name.trim(),
+        email: editFormData.email.trim(),
+        phone: editFormData.phone === '—' ? '' : editFormData.phone,
+        role: 'teacher',
+      });
+      if (editFormData.status && editFormData.status !== editingTeacher.status) {
+        await userService.updateUserStatus(editingTeacher.id, editFormData.status);
+      }
+      toast.success(`Đã cập nhật thông tin giảng viên "${editFormData.name}"`);
+      setEditingTeacher(null);
+      await loadTeachers();
+    } catch (error) {
+      toast.error(error.message || 'Không thể cập nhật thông tin giảng viên.');
+    }
   };
 
   const columns = [
