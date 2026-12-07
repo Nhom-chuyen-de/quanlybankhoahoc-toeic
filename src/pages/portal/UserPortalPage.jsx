@@ -2,7 +2,7 @@
 // GIAO DIỆN TỐI ƯU TOÀN DIỆN & RESPONSIVE CHUẨN ĐA THIẾT BỊ (MOBILE - TABLET - DESKTOP)
 // Chuẩn phong cách TOEIC Master - Hỗ trợ đầy đủ tất cả nghiệp vụ Giảng viên & Học viên
 
-import React, { useState, useEffect, useMemo, createContext, useContext, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, createContext, useContext, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   BookOpen, Award, GraduationCap, Calendar, CheckSquare, Clock, FileText,
@@ -17,6 +17,7 @@ import { useToastContext } from '../../contexts/ToastContext';
 import { ROLES } from '../../constants/roles';
 import { studentPortalService } from '../../services/studentService';
 import { teacherService } from '../../services/teacherService';
+import QrPaymentModal from '../../components/shared/QrPaymentModal';
 
 const PortalSqlContext = createContext(null);
 function usePortalSql() {
@@ -339,7 +340,9 @@ export default function UserPortalPage({ defaultRole = 'teacher' }) {
       : (location.pathname.includes('giang-vien') ? 'teacher' : (location.pathname.includes('hoc-vien') ? 'student' : defaultRole)));
 
   const [teacherTab, setTeacherTab] = useState('dashboard');
-  const [studentTab, setStudentTab] = useState('learning');
+  const [studentTab, setStudentTab] = useState(() =>
+    new URLSearchParams(location.search || '').has('payment') ? 'commerce' : 'learning'
+  );
   const [studentHomeTab, setStudentHomeTab] = useState('overview');
   const [studentCommerceTab, setStudentCommerceTab] = useState('checkout');
   const [studentPracticeTab, setStudentPracticeTab] = useState('player');
@@ -3390,7 +3393,7 @@ function StudentCommerceView({ activeTab, setActiveTab, setTab }) {
           <span>Lịch sử giao dịch</span>
         </button>
       </div>
-      {activeTab === 'history' ? <StudentHistorySupportView /> : <StudentCheckoutView setTab={setTab} />}
+      {activeTab === 'history' ? <StudentHistorySupportView setTab={setTab} /> : <StudentCheckoutView setTab={setTab} />}
     </div>
   );
 }
@@ -3827,17 +3830,23 @@ function StudentMyLearningView({ setTab }) {
 }
 
 // --- 3. Giỏ hàng & Thanh toán (Kết nối trực tiếp dbo.don_hang & dbo.ma_giam_gia trong SQL Server) ---
-function StudentCheckoutView() {
+function StudentCheckoutView({ setTab }) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const portalSql = usePortalSql();
   const toast = useToastContext();
   const [storeCourses, setStoreCourses] = useState([]);
   const [couponCode, setCouponCode] = useState('GIAM300K');
   const [discountAmount, setDiscountAmount] = useState(0);
   const [couponApplied, setCouponApplied] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('vnpay');
+  const [paymentMethod, setPaymentMethod] = useState('bank');
   const [isSuccess, setIsSuccess] = useState(false);
   const [createdInvoiceCode, setCreatedInvoiceCode] = useState('#INV-2026-9921');
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [qrOrders, setQrOrders] = useState([]);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const handledPaymentReturnRef = useRef('');
+  const refreshSqlOverview = portalSql?.refreshSqlOverview;
 
   const enrolledCourses = portalSql?.sqlOverview?.enrolledCourses || [];
   const purchasableCourse = storeCourses.find(
@@ -3855,6 +3864,64 @@ function StudentCheckoutView() {
       .catch(() => { });
     return () => { isActive = false; };
   }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search || '');
+    const paymentState = params.get('payment');
+    const orderIdParam = params.get('orderId');
+    if (!paymentState) return;
+    const returnKey = `${paymentState}:${orderIdParam || ''}`;
+    if (handledPaymentReturnRef.current === returnKey) return;
+
+    if (paymentState === 'cancel') {
+      handledPaymentReturnRef.current = returnKey;
+      toast.info('Bạn đã hủy thanh toán trên cổng SePay.');
+      navigate('/hoc-vien', { replace: true });
+      return;
+    }
+    if (paymentState === 'error') {
+      handledPaymentReturnRef.current = returnKey;
+      toast.error('Thanh toán trên cổng SePay chưa thành công. Vui lòng thử lại.');
+      navigate('/hoc-vien', { replace: true });
+      return;
+    }
+    if (paymentState === 'success' && orderIdParam) {
+      handledPaymentReturnRef.current = returnKey;
+      let active = true;
+      studentPortalService
+        .getOrderPaymentStatus(orderIdParam, { sync: true })
+        .then(async (res) => {
+          if (!active || !res?.success || !res?.data) return;
+          const data = res.data;
+          setQrOrders([
+            {
+              orderId: data.orderId,
+              courseTitle: data.courseTitle,
+              finalAmount: data.finalAmount,
+              status: data.status,
+              paid: data.paid,
+              unlocked: data.unlocked,
+              transactionCode: data.transactionCode,
+              transferContent: data.paymentInfo?.transferContent,
+              paymentInfo: data.paymentInfo,
+              sepayCheckout: data.sepayCheckout,
+            },
+          ]);
+          setIsQrModalOpen(true);
+          if (data.paid && data.unlocked) {
+            await refreshSqlOverview?.();
+            toast.success(`Thanh toán SePay thành công! Đã mở khóa "${data.courseTitle || 'khóa học'}".`);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) navigate('/hoc-vien', { replace: true });
+        });
+      return () => {
+        active = false;
+      };
+    }
+  }, [location.search, navigate, refreshSqlOverview, toast]);
 
   const handleApplyCoupon = async () => {
     try {
@@ -3881,16 +3948,20 @@ function StudentCheckoutView() {
     if (isSubmittingOrder) return;
     setIsSubmittingOrder(true);
     try {
-      const res = await studentPortalService.checkout({
+      const res = await studentPortalService.initQRPayment({
         courseId: purchasableCourse?.id,
         couponCode: couponApplied ? couponCode : null,
-        paymentMethod,
+        paymentMethod: paymentMethod.toUpperCase(),
+        returnPath: '/hoc-vien',
       });
-      if (!res?.success || !res?.data || res.data.status !== 'pending') {
+      const orderObj = res?.data?.order;
+      if (!res?.success || !orderObj || orderObj.status !== 'pending') {
         throw new Error('Máy chủ chưa xác nhận trạng thái đơn hàng.');
       }
-      setCreatedInvoiceCode(res.data.orderCode || String(res.data.orderId));
-      toast.info('Đơn hàng đang chờ xác minh thanh toán. Khóa học chưa được kích hoạt.');
+      setCreatedInvoiceCode(orderObj.transferContent || orderObj.orderCode || String(orderObj.orderId));
+      setQrOrders([orderObj]);
+      setIsQrModalOpen(true);
+      toast.info('Vui lòng quét mã QR TPBank và giữ nguyên nội dung chuyển khoản để tự động mở khóa học.');
       setIsSuccess(true);
     } catch (err) {
       toast.error(err.message || 'Không thể tạo đơn hàng. Vui lòng thử lại.');
@@ -3920,14 +3991,24 @@ function StudentCheckoutView() {
           </div>
           <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">Đơn Hàng Đang Chờ Thanh Toán</h3>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-            Mã đơn <strong className="text-slate-800 dark:text-slate-200">{createdInvoiceCode}</strong> đã được tạo. Khóa học chỉ được mở sau khi hệ thống xác minh thanh toán.
+            Mã nội dung chuyển khoản <strong className="text-slate-800 dark:text-slate-200 font-mono">{createdInvoiceCode}</strong> đã được tạo. Khóa học sẽ tự động mở ngay khi webhook xác nhận tiền vào tài khoản TPBank.
           </p>
-          <button
-            onClick={() => setIsSuccess(false)}
-            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-indigo-600/25 transition-all inline-flex items-center gap-2"
-          >
-            <span>Đóng</span>
-          </button>
+          <div className="flex flex-wrap justify-center gap-2.5">
+            {qrOrders.length > 0 && (
+              <button
+                onClick={() => setIsQrModalOpen(true)}
+                className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-lg transition-all inline-flex items-center gap-2"
+              >
+                <span>Mở Mã QR Thanh Toán</span>
+              </button>
+            )}
+            <button
+              onClick={() => setIsSuccess(false)}
+              className="px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-indigo-600/25 transition-all inline-flex items-center gap-2"
+            >
+              <span>Đóng</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
@@ -3988,11 +4069,11 @@ function StudentCheckoutView() {
             {/* Cổng thanh toán */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-3.5">
               <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Chọn phương thức thanh toán</h4>
-              <p className="text-[11px] text-amber-700 dark:text-amber-400">Đơn sẽ ở trạng thái chờ xác minh; hệ thống chưa tích hợp xác nhận tự động từ ngân hàng/cổng thanh toán.</p>
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">Hỗ trợ VietQR TPBank tự động đối soát qua Webhook — mở khóa học ngay sau khi chuyển khoản.</p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  { id: 'vnpay', name: 'VNPAY QR', desc: 'Quét mã tự động', accent: 'text-blue-600' },
-                  { id: 'bank', name: 'Ngân Hàng', desc: 'VietQR 24/7', accent: 'text-emerald-600' },
+                  { id: 'bank', name: 'TPBank VietQR', desc: 'Tự động mở khóa 24/7', accent: 'text-emerald-600' },
+                  { id: 'vnpay', name: 'VNPAY QR', desc: 'Quét mã qua cổng', accent: 'text-blue-600' },
                 ].map((item) => {
                   const selected = paymentMethod === item.id;
                   return (
@@ -4051,11 +4132,32 @@ function StudentCheckoutView() {
               className="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 disabled:opacity-60 disabled:cursor-wait text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-indigo-600/25 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
             >
               <CreditCard className="w-4 h-4" />
-              <span>{isSubmittingOrder ? 'Đang tạo đơn…' : 'Tạo Đơn & Chờ Thanh Toán'}</span>
+              <span>{isSubmittingOrder ? 'Đang tạo mã QR…' : 'Thanh Toán Qua QR TPBank'}</span>
             </button>
           </div>
         </div>
       )}
+
+      <QrPaymentModal
+        isOpen={isQrModalOpen}
+        orders={qrOrders}
+        onClose={() => setIsQrModalOpen(false)}
+        onOrderPaid={async (paidData) => {
+          setQrOrders((prev) =>
+            prev.map((o) =>
+              String(o.orderId).toLowerCase() === String(paidData.orderId).toLowerCase()
+                ? { ...o, status: 'paid', paid: true, unlocked: true, transactionCode: paidData.transactionCode }
+                : o
+            )
+          );
+          await portalSql?.refreshSqlOverview?.();
+        }}
+        onGoToLearning={() => {
+          setIsQrModalOpen(false);
+          setIsSuccess(false);
+          setTab?.('mylearning');
+        }}
+      />
     </div>
   );
 }
@@ -4686,11 +4788,47 @@ function StudentCertificatesView() {
 }
 
 // --- 8. Lịch sử Đơn hàng & Hỗ trợ (Đọc từ dbo.don_hang & dbo.hoa_don trong SQL Server) ---
-function StudentHistorySupportView() {
+function StudentHistorySupportView({ setTab }) {
   const portalSql = usePortalSql();
+  const toast = useToastContext();
   const sqlTransactions = portalSql?.sqlOverview?.transactions;
   const transactions =
     sqlTransactions?.length > 0 ? sqlTransactions : MOCK_DATA.student.transactions;
+  const [qrOrders, setQrOrders] = useState([]);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [loadingOrderId, setLoadingOrderId] = useState(null);
+
+  const handleResumeOrderPayment = async (orderId) => {
+    if (!orderId || loadingOrderId) return;
+    setLoadingOrderId(orderId);
+    try {
+      const res = await studentPortalService.getOrderPaymentStatus(orderId, { sync: true });
+      if (!res?.success || !res?.data) throw new Error('Không tải được thông tin đơn hàng');
+      const data = res.data;
+      setQrOrders([
+        {
+          orderId: data.orderId,
+          courseTitle: data.courseTitle,
+          finalAmount: data.finalAmount,
+          status: data.status,
+          paid: data.paid,
+          unlocked: data.unlocked,
+          transactionCode: data.transactionCode,
+          transferContent: data.paymentInfo?.transferContent,
+          paymentInfo: data.paymentInfo,
+          sepayCheckout: data.sepayCheckout,
+        },
+      ]);
+      setIsQrModalOpen(true);
+      if (data.paid && data.unlocked) {
+        await portalSql?.refreshSqlOverview?.();
+      }
+    } catch (err) {
+      toast.error(err.message || 'Không thể mở lại thông tin thanh toán.');
+    } finally {
+      setLoadingOrderId(null);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -4701,7 +4839,7 @@ function StudentHistorySupportView() {
         <div>
           <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">Lịch Sử Giao Dịch</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Xem các khóa học và hóa đơn đã thanh toán
+            Xem các khóa học và hóa đơn đã thanh toán hoặc đang chờ thanh toán
           </p>
         </div>
       </div>
@@ -4711,30 +4849,74 @@ function StudentHistorySupportView() {
           <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Đơn hàng đã mua</h3>
           <span className="text-[11px] font-bold text-slate-400">{transactions.length} giao dịch</span>
         </div>
-        {transactions.map((tx) => (
-          <div
-            key={tx.id}
-            className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/60 hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-all space-y-2 text-xs"
-          >
-            <div className="flex items-center justify-between font-bold">
-              <span className="font-mono text-slate-500 dark:text-slate-400">{tx.id}</span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">
-                <CheckCircle className="w-3 h-3" />
-                <span>{tx.status}</span>
-              </span>
+        {transactions.map((tx) => {
+          const rawStatus = String(tx.status || '').toLowerCase();
+          const isPaid = rawStatus === 'thành công' || rawStatus === 'da thanh toan' || rawStatus === 'paid';
+          const isPending = rawStatus === 'cho thanh toan' || rawStatus === 'pending';
+          const statusLabel = isPaid ? 'Thành công' : isPending ? 'Chờ thanh toán' : tx.status;
+          const badgeClass = isPaid
+            ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
+            : isPending
+              ? 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300'
+              : 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300';
+
+          return (
+            <div
+              key={tx.id}
+              className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/60 hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-all space-y-2 text-xs"
+            >
+              <div className="flex items-center justify-between font-bold gap-2">
+                <span className="font-mono text-slate-500 dark:text-slate-400 truncate">{tx.id}</span>
+                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${badgeClass}`}>
+                  {isPaid ? <CheckCircle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                  <span>{statusLabel}</span>
+                </span>
+              </div>
+              <h5 className="font-extrabold text-sm text-slate-900 dark:text-white truncate">{tx.course}</h5>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400 pt-1">
+                <span>
+                  {tx.date} • <strong className="text-slate-600 dark:text-slate-300">{tx.method || 'Chuyển khoản'}</strong>
+                </span>
+                <div className="flex items-center gap-3">
+                  {isPending && tx.orderId && (
+                    <button
+                      type="button"
+                      disabled={loadingOrderId === tx.orderId}
+                      onClick={() => handleResumeOrderPayment(tx.orderId)}
+                      className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-[11px] font-extrabold shadow-xs"
+                    >
+                      {loadingOrderId === tx.orderId ? 'Đang mở…' : 'Mở QR / Thanh Toán'}
+                    </button>
+                  )}
+                  <strong className="text-sm font-black text-indigo-600 dark:text-indigo-400">
+                    {Number(tx.amount || 0).toLocaleString('vi-VN')} đ
+                  </strong>
+                </div>
+              </div>
             </div>
-            <h5 className="font-extrabold text-sm text-slate-900 dark:text-white truncate">{tx.course}</h5>
-            <div className="flex items-center justify-between text-slate-400 pt-1">
-              <span>
-                {tx.date} • <strong className="text-slate-600 dark:text-slate-300">{tx.method}</strong>
-              </span>
-              <strong className="text-sm font-black text-indigo-600 dark:text-indigo-400">
-                {tx.amount.toLocaleString('vi-VN')} đ
-              </strong>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      <QrPaymentModal
+        isOpen={isQrModalOpen}
+        orders={qrOrders}
+        onClose={() => setIsQrModalOpen(false)}
+        onOrderPaid={async (paidData) => {
+          setQrOrders((prev) =>
+            prev.map((o) =>
+              String(o.orderId).toLowerCase() === String(paidData.orderId).toLowerCase()
+                ? { ...o, status: 'paid', paid: true, unlocked: true, transactionCode: paidData.transactionCode }
+                : o
+            )
+          );
+          await portalSql?.refreshSqlOverview?.();
+        }}
+        onGoToLearning={() => {
+          setIsQrModalOpen(false);
+          setTab?.('mylearning');
+        }}
+      />
     </div>
   );
 }

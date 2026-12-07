@@ -19,6 +19,7 @@
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
     "mssql": "^12.8.1",
-    "nodemailer": "^10.6.1"
+    "nodemailer": "^10.6.1",
+    "sepay-pg-node": "^1.0.0"
   }
 }

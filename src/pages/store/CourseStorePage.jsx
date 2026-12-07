@@ -1,8 +1,8 @@
 // src/pages/store/CourseStorePage.jsx
 // TRANG BÁN KHÓA HỌC TOEIC MASTER - TỐI ƯU HÓA HOÀN HẢO CHO CẢ LAPTOP & MOBILE
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Search, Filter, ShoppingCart, Star, CheckCircle, Clock, BookOpen,
   Award, Shield, Zap, ChevronRight, X, Play, Heart, Download,
@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToastContext } from '../../contexts/ToastContext';
 import { ROLES, ROLE_HOME } from '../../constants/roles';
 import { studentPortalService } from '../../services/studentService';
+import QrPaymentModal from '../../components/shared/QrPaymentModal';
 
 // ==========================================
 // DỮ LIỆU CÁC KHÓA HỌC ĐANG MỞ BÁN
@@ -196,6 +197,7 @@ const STORE_COURSES = [
 
 export default function CourseStorePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, isAuthenticated } = useAuth();
   const toast = useToastContext();
   const [teacherWarningModal, setTeacherWarningModal] = useState(false);
@@ -232,6 +234,69 @@ export default function CourseStorePage() {
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
   const [checkoutOrderCount, setCheckoutOrderCount] = useState(0);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [qrOrders, setQrOrders] = useState([]);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const handledPaymentReturnRef = useRef('');
+
+  // Xử lý callback khi quay về từ cổng SePay (success_url / error_url / cancel_url)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search || '');
+    const paymentState = params.get('payment');
+    const orderIdParam = params.get('orderId');
+    if (!paymentState) return;
+    const returnKey = `${paymentState}:${orderIdParam || ''}`;
+    if (handledPaymentReturnRef.current === returnKey) return;
+
+    if (paymentState === 'cancel') {
+      handledPaymentReturnRef.current = returnKey;
+      toast.info('Bạn đã hủy thanh toán trên cổng SePay.');
+      navigate('/store', { replace: true });
+      return;
+    }
+    if (paymentState === 'error') {
+      handledPaymentReturnRef.current = returnKey;
+      toast.error('Thanh toán trên cổng SePay chưa thành công. Vui lòng thử lại.');
+      navigate('/store', { replace: true });
+      return;
+    }
+    if (paymentState === 'success' && orderIdParam && isAuthenticated && user?.vaiTro === ROLES.STUDENT) {
+      handledPaymentReturnRef.current = returnKey;
+      let active = true;
+      studentPortalService
+        .getOrderPaymentStatus(orderIdParam, { sync: true })
+        .then((res) => {
+          if (!active || !res?.success || !res?.data) return;
+          const data = res.data;
+          setQrOrders([
+            {
+              orderId: data.orderId,
+              courseTitle: data.courseTitle,
+              finalAmount: data.finalAmount,
+              status: data.status,
+              paid: data.paid,
+              unlocked: data.unlocked,
+              transactionCode: data.transactionCode,
+              transferContent: data.paymentInfo?.transferContent,
+              paymentInfo: data.paymentInfo,
+              sepayCheckout: data.sepayCheckout,
+            },
+          ]);
+          setIsQrModalOpen(true);
+          if (data.paid && data.unlocked) {
+            toast.success(`Thanh toán SePay thành công! Đã mở khóa "${data.courseTitle || 'khóa học'}".`);
+          } else {
+            toast.info('Đang đồng bộ xác nhận thanh toán từ SePay...');
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) navigate('/store', { replace: true });
+        });
+      return () => {
+        active = false;
+      };
+    }
+  }, [location.search, isAuthenticated, user?.vaiTro, navigate, toast]);
   const [couponCode, setCouponCode] = useState('TOEICMASTER2026');
   const [couponApplied, setCouponApplied] = useState(false);
   const [couponDiscountValue, setCouponDiscountValue] = useState(0);
@@ -341,7 +406,11 @@ export default function CourseStorePage() {
     setIsCartOpen(true);
   };
 
-  const activeCourseList = sqlCourses;
+  const activeCourseList = sqlCourses.length > 0 ? sqlCourses : STORE_COURSES;
+  const flashSaleCourse =
+    activeCourseList.find((c) => c.category === 'combo') ||
+    activeCourseList[0] ||
+    STORE_COURSES[5];
   const cartContainsUnavailableCourse = cart.some(
     (item) => !sqlCourses.some((course) => String(course.id).toLowerCase() === String(item.id).toLowerCase())
   );
@@ -356,7 +425,9 @@ export default function CourseStorePage() {
       sessionStorage.removeItem('pending_store_action');
       const parsed = JSON.parse(rawPending);
       if (parsed?.courseId) {
-        const matched = activeCourseList.find((c) => c.id === parsed.courseId);
+        const matched = activeCourseList.find(
+          (c) => String(c.id).toLowerCase() === String(parsed.courseId).toLowerCase()
+        );
         if (matched) {
           setCart((prev) => (prev.some((item) => item.id === matched.id) ? prev : [...prev, matched]));
           toast.success(`Đã thêm "${matched.title}" vào giỏ hàng`);
@@ -369,12 +440,13 @@ export default function CourseStorePage() {
   }, [coursesLoaded, isAuthenticated, user, activeCourseList, toast]);
 
   const filteredCourses = useMemo(() => {
+    const query = searchQuery.toLowerCase();
     return activeCourseList.filter((course) => {
       const matchCat = selectedCategory === 'all' || course.category === selectedCategory;
       const matchQuery =
-        course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        course.teacher.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        course.level.toLowerCase().includes(searchQuery.toLowerCase());
+        String(course.title || '').toLowerCase().includes(query) ||
+        String(course.teacher || '').toLowerCase().includes(query) ||
+        String(course.level || '').toLowerCase().includes(query);
       return matchCat && matchQuery;
     }).sort((a, b) => {
       if (sortBy === 'price_asc') return a.price - b.price;
@@ -601,19 +673,25 @@ export default function CourseStorePage() {
             {/* Khóa học đề xuất */}
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-extrabold text-indigo-600 truncate">COMBO Toàn Năng Từ Mất Gốc Lên 800+</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-red-100 text-red-700 shrink-0 ml-1">-50%</span>
+                <span className="font-extrabold text-indigo-600 truncate">{flashSaleCourse.title}</span>
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-red-100 text-red-700 shrink-0 ml-1">
+                  -{flashSaleCourse.discountPercent}%
+                </span>
               </div>
               <p className="text-[10px] text-slate-500 line-clamp-1">
-                Trọn gói 3 khóa: Nền tảng + Bứt phá 750+ + 10 Đề ETS 2024. Tiết kiệm 3.710.000đ.
+                {flashSaleCourse.description}
               </p>
               <div className="flex items-center justify-between pt-1">
                 <div>
-                  <span className="text-sm font-black text-rose-600">3.690.000 đ</span>
-                  <span className="text-[10px] text-slate-400 line-through ml-1.5">7.400.000 đ</span>
+                  <span className="text-sm font-black text-rose-600">
+                    {Number(flashSaleCourse.price || 0).toLocaleString('vi-VN')} đ
+                  </span>
+                  <span className="text-[10px] text-slate-400 line-through ml-1.5">
+                    {Number(flashSaleCourse.originalPrice || 0).toLocaleString('vi-VN')} đ
+                  </span>
                 </div>
                 <button
-                  onClick={() => handleBuyNow(STORE_COURSES[5])}
+                  onClick={() => handleBuyNow(flashSaleCourse)}
                   className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs transition-colors"
                 >
                   Mua Ngay
@@ -690,7 +768,23 @@ export default function CourseStorePage() {
         {/* 4. LƯỚI KHÓA HỌC (TỐI ƯU CÂN ĐỐI TRÊN CẢ LAPTOP & MOBILE) */}
         {/* ======================================================== */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filteredCourses.map((course) => (
+          {filteredCourses.length === 0 ? (
+            <div className="col-span-full py-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+              <BookOpen className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600" />
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                Không tìm thấy khóa học phù hợp với bộ lọc hiện tại
+              </p>
+              <button
+                onClick={() => {
+                  setSelectedCategory('all');
+                  setSearchQuery('');
+                }}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors"
+              >
+                Xem tất cả khóa học
+              </button>
+            </div>
+          ) : filteredCourses.map((course) => (
             <div
               key={course.id}
               onClick={() => setSelectedCourseDetail(course)}
@@ -896,18 +990,28 @@ export default function CourseStorePage() {
                   </div>
                   <h4 className="text-lg font-black text-slate-900 dark:text-white">Đơn Hàng Đang Chờ Thanh Toán</h4>
                   <p className="text-xs text-slate-500 leading-relaxed px-2">
-                    Đã tạo {checkoutOrderCount} đơn hàng. Khóa học chỉ được mở sau khi hệ thống xác minh nhận được thanh toán.
+                    Đã tạo {checkoutOrderCount} đơn hàng. Quét mã QR TPBank và chuyển khoản đúng nội dung để hệ thống tự động mở khóa khóa học.
                   </p>
-                  <button
-                    onClick={() => {
-                      setCart([]);
-                      setIsCartOpen(false);
-                      setCheckoutSuccess(false);
-                    }}
-                    className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-xs"
-                  >
-                    Đóng
-                  </button>
+                  <div className="flex flex-wrap justify-center gap-2 pt-1">
+                    {qrOrders.length > 0 && (
+                      <button
+                        onClick={() => setIsQrModalOpen(true)}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"
+                      >
+                        Mở Mã QR Thanh Toán
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        setCart([]);
+                        setIsCartOpen(false);
+                        setCheckoutSuccess(false);
+                      }}
+                      className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-xs"
+                    >
+                      Đóng
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
@@ -997,7 +1101,7 @@ export default function CourseStorePage() {
                 </div>
 
                 <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                  Đơn sẽ chờ xác minh thanh toán. Hệ thống chưa kết nối cổng thanh toán tự động nên chưa mở khóa học.
+                  Sau khi bấm thanh toán, hệ thống sẽ hiển thị mã QR TPBank kèm nội dung chuyển khoản riêng để tự động mở khóa học ngay khi nhận tiền.
                 </p>
                 {coursesLoaded && sqlCourses.length === 0 && (
                   <p className="text-[11px] text-rose-600 dark:text-rose-400">
@@ -1012,8 +1116,7 @@ export default function CourseStorePage() {
                 <button
                   onClick={async () => {
                     if (!isAuthenticated) {
-                      toast.warning('Vui lòng đăng nhập tài khoản Học Viên để tiến hành thanh toán khóa học!');
-                      navigate('/login');
+                      redirectGuestToAuth(cart[0] || null, 'buy');
                       return;
                     }
                     if (user?.vaiTro === ROLES.TEACHER) {
@@ -1027,33 +1130,38 @@ export default function CourseStorePage() {
                     }
                     if (isCheckingOut) return;
                     setIsCheckingOut(true);
-                    let createdCount = 0;
+                    const createdOrders = [];
                     try {
-                      for (const item of cart) {
-                        const res = await studentPortalService.checkout({
+                      for (let idx = 0; idx < cart.length; idx += 1) {
+                        const item = cart[idx];
+                        const res = await studentPortalService.initQRPayment({
                           courseId: item.id,
-                          couponCode: couponApplied ? couponCode : null,
-                          paymentMethod: 'VNPAY',
+                          couponCode: couponApplied && idx === 0 ? couponCode : null,
+                          paymentMethod: 'BANK',
+                          returnPath: '/store',
                         });
-                        if (!res?.success || !res?.data || res.data.status !== 'pending') {
+                        const orderObj = res?.data?.order;
+                        if (!res?.success || !orderObj || orderObj.status !== 'pending') {
                           throw new Error('Máy chủ chưa xác nhận trạng thái đơn hàng.');
                         }
-                        createdCount += 1;
+                        createdOrders.push(orderObj);
                       }
                     } catch (err) {
-                      if (createdCount === 0) {
+                      if (createdOrders.length === 0) {
                         toast.error(err.message || 'Không thể tạo đơn hàng. Vui lòng thử lại.');
                         setIsCheckingOut(false);
                         return;
                       }
-                      setCart((current) => current.slice(createdCount));
-                      toast.warning(`Đã tạo ${createdCount} đơn chờ thanh toán; các đơn còn lại chưa được tạo.`);
+                      setCart((current) => current.slice(createdOrders.length));
+                      toast.warning(`Đã tạo ${createdOrders.length} đơn chờ thanh toán; các đơn còn lại chưa được tạo.`);
                     }
-                    setCheckoutOrderCount(createdCount);
-                    setCheckoutSuccess(createdCount > 0);
+                    setCheckoutOrderCount(createdOrders.length);
+                    setCheckoutSuccess(createdOrders.length > 0);
                     setIsCheckingOut(false);
-                    if (createdCount > 0) {
-                      toast.info('Đơn hàng đang chờ xác minh thanh toán. Khóa học chưa được kích hoạt.');
+                    if (createdOrders.length > 0) {
+                      setQrOrders(createdOrders);
+                      setIsQrModalOpen(true);
+                      toast.info('Vui lòng quét mã QR TPBank để hoàn tất thanh toán và tự động mở khóa khóa học.');
                     }
                   }}
                   disabled={isCheckingOut || !coursesLoaded || sqlCourses.length === 0 || cartContainsUnavailableCourse}
@@ -1062,12 +1170,12 @@ export default function CourseStorePage() {
                   <CreditCard className="w-4 h-4" />
                   <span>
                     {isCheckingOut
-                      ? 'Đang tạo đơn hàng…'
+                      ? 'Đang tạo mã QR thanh toán…'
                       : coursesLoaded && sqlCourses.length === 0
                         ? 'Chưa có khóa học khả dụng'
                         : cartContainsUnavailableCourse
                           ? 'Cập nhật giỏ hàng để tiếp tục'
-                          : 'Tạo Đơn & Chờ Thanh Toán'}
+                          : 'Thanh Toán Qua QR TPBank'}
                   </span>
                 </button>
               </div>
@@ -1075,6 +1183,30 @@ export default function CourseStorePage() {
           </div>
         </div>
       )}
+
+      <QrPaymentModal
+        isOpen={isQrModalOpen}
+        orders={qrOrders}
+        onClose={() => setIsQrModalOpen(false)}
+        onOrderPaid={(paidData) => {
+          setQrOrders((prev) =>
+            prev.map((o) =>
+              String(o.orderId).toLowerCase() === String(paidData.orderId).toLowerCase()
+                ? { ...o, status: 'paid', paid: true, unlocked: true, transactionCode: paidData.transactionCode }
+                : o
+            )
+          );
+          setCart((prev) =>
+            prev.filter((item) => String(item.id).toLowerCase() !== String(paidData.courseId || '').toLowerCase())
+          );
+        }}
+        onGoToLearning={() => {
+          setIsQrModalOpen(false);
+          setIsCartOpen(false);
+          setCart([]);
+          navigate(ROLE_HOME[user?.vaiTro] || '/hoc-vien');
+        }}
+      />
 
       {/* Modal cảnh báo quyền hạn đối với Giảng Viên */}
       {teacherWarningModal && (

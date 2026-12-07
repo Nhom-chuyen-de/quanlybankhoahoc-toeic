@@ -107,6 +107,26 @@ export const studentPortalService = {
     });
   },
 
+  async initQRPayment(checkoutData) {
+    return apiRequest('/orders/qr-init', {
+      method: 'POST',
+      body: JSON.stringify(checkoutData),
+    });
+  },
+
+  async getOrderPaymentStatus(orderId, { sync = false } = {}) {
+    const query = sync ? '?sync=1' : '';
+    return apiRequest(`/orders/${encodeURIComponent(orderId)}/status${query}`, {
+      method: 'GET',
+    });
+  },
+
+  async getMyOrders() {
+    return apiRequest('/orders/my-orders', {
+      method: 'GET',
+    });
+  },
+
   async completeLesson(courseId, lessonId) {
     return apiRequest(`/learning/courses/${courseId}/lessons/${lessonId}/complete`, {
       method: 'POST',

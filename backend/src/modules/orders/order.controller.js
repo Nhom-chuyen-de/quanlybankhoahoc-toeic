@@ -39,6 +39,28 @@ export const orderController = {
     }
   },
 
+  async getOrderPaymentStatus(req, res) {
+    try {
+      const sync = String(req.query?.sync || '') === '1' || req.query?.sync === 'true';
+      const result = await orderService.getOrderPaymentStatus(req.user.id, req.params.orderId, { sync });
+      return apiSuccess(res, result, 'Trạng thái thanh toán đơn hàng', 200);
+    } catch (error) {
+      return apiError(res, error.message, error.status || 400);
+    }
+  },
+
+  async handlePaymentWebhook(req, res) {
+    try {
+      const result = await orderService.processPaymentWebhook({
+        headers: req.headers,
+        body: req.body,
+      });
+      return apiSuccess(res, result, 'Đã xử lý webhook thanh toán', 200);
+    } catch (error) {
+      return apiError(res, error.message, error.status || 400);
+    }
+  },
+
   async getMyOrders(req, res) {
     try {
       const orders = await orderService.getMyOrders(req.user.id);

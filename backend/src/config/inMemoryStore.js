@@ -612,6 +612,146 @@ export function executeInMemoryQuery(sqlText, params = {}) {
     return respond(chapters);
   }
 
+  // 5.0a FIND_PENDING_ORDER_FOR_COURSE
+  if (qLower.includes('/* find_pending_order_for_course */')) {
+    const matches = store.don_hang
+      .filter(
+        (dh) =>
+          sameId(dh.ma_hoc_vien, params.userId) &&
+          ['cho thanh toan', 'pending'].includes(String(dh.trang_thai || '').toLowerCase()) &&
+          store.chi_tiet_don_hang.some(
+            (ct) => sameId(ct.ma_don_hang, dh.ma_don_hang) && sameId(ct.ma_khoa_hoc, params.courseId)
+          )
+      )
+      .sort((a, b) => new Date(b.ngay_tao) - new Date(a.ngay_tao))
+      .map((dh) => {
+        const ct = store.chi_tiet_don_hang.find((c) => sameId(c.ma_don_hang, dh.ma_don_hang));
+        const kh = store.khoa_hoc.find((k) => sameId(k.id, ct?.ma_khoa_hoc));
+        return {
+          ...dh,
+          ten_khoa_hoc: kh?.ten_khoa_hoc || null,
+        };
+      });
+    return respond(matches.slice(0, 1));
+  }
+
+  // 5.0b ORDER_PAYMENT_STATUS
+  if (qLower.includes('/* order_payment_status */')) {
+    const dh = store.don_hang.find(
+      (d) => sameId(d.ma_don_hang, params.orderId) && sameId(d.ma_hoc_vien, params.userId)
+    );
+    if (!dh) return respond([]);
+    const ct = store.chi_tiet_don_hang.find((c) => sameId(c.ma_don_hang, dh.ma_don_hang));
+    const kh = store.khoa_hoc.find((k) => sameId(k.id, ct?.ma_khoa_hoc));
+    const tt = store.thanh_toan.find((t) => sameId(t.ma_don_hang, dh.ma_don_hang));
+    const dk = store.dang_ky_khoa_hoc.find(
+      (d) =>
+        sameId(d.ma_hoc_vien, dh.ma_hoc_vien) &&
+        sameId(d.ma_khoa_hoc, ct?.ma_khoa_hoc) &&
+        ['dang hoc', 'hoan thanh'].includes(String(d.trang_thai || '').toLowerCase())
+    );
+    return respond([
+      {
+        ...dh,
+        ma_khoa_hoc: ct?.ma_khoa_hoc || null,
+        ten_khoa_hoc: kh?.ten_khoa_hoc || null,
+        ma_giao_dich_cong: tt?.ma_giao_dich_cong || null,
+        thoi_gian_xac_nhan: tt?.thoi_gian_xac_nhan || null,
+        trang_thai_dang_ky: dk?.trang_thai || null,
+      },
+    ]);
+  }
+
+  // 5.0c WEBHOOK_CONFIRM_ORDER
+  if (qLower.includes('/* webhook_confirm_order */')) {
+    const hexPrefix = String(params.hexPrefix || '').toLowerCase();
+    const gatewayTransId = String(params.gatewayTransId || '');
+    const receivedAmount = Number(params.receivedAmount || 0);
+    const matches = store.don_hang
+      .filter((d) => String(d.ma_don_hang || '').replace(/-/g, '').toLowerCase().startsWith(hexPrefix))
+      .sort((a, b) => new Date(b.ngay_tao) - new Date(a.ngay_tao));
+    const order = matches[0];
+    if (!order) {
+      return respond([{ resultStatus: 'not_found', orderId: null, expectedAmount: null }]);
+    }
+    const expectedAmount = Number(order.so_tien_phai_tra || 0);
+    const orderStatus = String(order.trang_thai || '').toLowerCase();
+    const alreadyPaidTx = store.thanh_toan.some(
+      (t) =>
+        sameId(t.ma_don_hang, order.ma_don_hang) &&
+        t.ma_giao_dich_cong === gatewayTransId &&
+        t.trang_thai === 'thanh cong'
+    );
+    if (alreadyPaidTx || ['da thanh toan', 'paid'].includes(orderStatus)) {
+      return respond([{ resultStatus: 'already_paid', orderId: order.ma_don_hang, expectedAmount }]);
+    }
+    const usedByOtherOrder = store.thanh_toan.some(
+      (t) =>
+        !sameId(t.ma_don_hang, order.ma_don_hang) &&
+        t.ma_giao_dich_cong === gatewayTransId &&
+        t.trang_thai === 'thanh cong'
+    );
+    if (usedByOtherOrder) {
+      return respond([{ resultStatus: 'duplicate_transaction_id', orderId: order.ma_don_hang, expectedAmount }]);
+    }
+    if (!['cho thanh toan', 'pending'].includes(orderStatus)) {
+      return respond([{ resultStatus: 'invalid_status', orderId: order.ma_don_hang, expectedAmount }]);
+    }
+    if (receivedAmount < expectedAmount) {
+      return respond([{ resultStatus: 'insufficient_amount', orderId: order.ma_don_hang, expectedAmount }]);
+    }
+
+    let payment = store.thanh_toan.find((t) => sameId(t.ma_don_hang, order.ma_don_hang));
+    if (payment) {
+      payment.trang_thai = 'thanh cong';
+      payment.ma_giao_dich_cong = gatewayTransId;
+      payment.thoi_gian_xac_nhan = new Date().toISOString();
+    } else {
+      const gw = store.cong_thanh_toan.find((g) => Number(g.kich_hoat) === 1);
+      if (gw) {
+        store.thanh_toan.unshift({
+          ma_thanh_toan: crypto.randomUUID(),
+          ma_don_hang: order.ma_don_hang,
+          ma_cong: gw.ma_cong,
+          so_tien: expectedAmount,
+          ma_giao_dich_cong: gatewayTransId,
+          trang_thai: 'thanh cong',
+          thoi_gian_tao: new Date().toISOString(),
+          ma_admin_xac_nhan: null,
+          thoi_gian_xac_nhan: new Date().toISOString(),
+        });
+      }
+    }
+
+    order.trang_thai = 'da thanh toan';
+    order.ngay_cap_nhat = new Date().toISOString();
+
+    const items = store.chi_tiet_don_hang.filter((c) => sameId(c.ma_don_hang, order.ma_don_hang));
+    for (const item of items) {
+      const existing = store.dang_ky_khoa_hoc.find(
+        (dk) => sameId(dk.ma_hoc_vien, order.ma_hoc_vien) && sameId(dk.ma_khoa_hoc, item.ma_khoa_hoc)
+      );
+      if (existing) {
+        if (existing.trang_thai !== 'dang hoc') {
+          existing.trang_thai = 'dang hoc';
+          existing.ma_don_hang = order.ma_don_hang;
+          existing.ngay_bat_dau = new Date().toISOString();
+        }
+      } else {
+        store.dang_ky_khoa_hoc.unshift({
+          ma_dang_ky: crypto.randomUUID(),
+          ma_hoc_vien: order.ma_hoc_vien,
+          ma_khoa_hoc: item.ma_khoa_hoc,
+          ma_don_hang: order.ma_don_hang,
+          ngay_bat_dau: new Date().toISOString(),
+          trang_thai: 'dang hoc',
+        });
+      }
+    }
+
+    return respond([{ resultStatus: 'confirmed', orderId: order.ma_don_hang, expectedAmount }], 1);
+  }
+
   // 5a. manualConfirmPayment (transaction: thanh_toan -> thanh cong, don_hang -> da thanh toan, dang_ky_khoa_hoc -> dang hoc)
   if (qLower.includes('merge dbo.dang_ky_khoa_hoc')) {
     const payment = store.thanh_toan.find((t) => sameId(t.ma_thanh_toan, params.id));

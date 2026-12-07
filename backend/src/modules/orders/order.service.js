@@ -1,7 +1,258 @@
 // backend/src/modules/orders/order.service.js
+import crypto from 'crypto';
+import { SePayPgClient } from 'sepay-pg-node';
+import { ENV } from '../../config/env.js';
 import { sqlQuery, withTransaction, isLiveSqlConnected } from '../../config/sqlServer.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function createHttpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+export function buildTransferContent(orderId) {
+  const prefix = String(ENV.PAYMENT?.memoPrefix || 'TOEIC').replace(/[^A-Z0-9]/gi, '').toUpperCase() || 'TOEIC';
+  const cleanHex = String(orderId || '').replace(/-/g, '').toUpperCase();
+  return `${prefix}${cleanHex.slice(0, 12)}`;
+}
+
+export function buildPaymentInfo(orderId, amount) {
+  const bankCode = ENV.PAYMENT?.bankCode || 'TPB';
+  const bankName = ENV.PAYMENT?.bankName || 'TPBank';
+  const accountNumberDisplay = ENV.PAYMENT?.accountNumber || '00003720908';
+  const accountNumber = accountNumberDisplay.replace(/\s+/g, '');
+  const accountName = ENV.PAYMENT?.accountName || 'NGUYEN THANH DAT';
+  const staticQrUrl = ENV.PAYMENT?.staticQrUrl || '/tpbank-qr.jpg';
+  const roundedAmount = Math.max(0, Math.round(Number(amount || 0)));
+  const transferContent = buildTransferContent(orderId);
+  const qrImageUrl = `https://img.vietqr.io/image/${encodeURIComponent(bankCode)}-${encodeURIComponent(accountNumber)}-compact2.png?amount=${roundedAmount}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(accountName)}`;
+
+  return {
+    bankCode,
+    bankName,
+    accountNumber,
+    accountNumberDisplay,
+    accountName,
+    amount: roundedAmount,
+    transferContent,
+    qrImageUrl,
+    staticQrUrl,
+  };
+}
+
+export function getSepayPgClient() {
+  const merchantId = ENV.PAYMENT?.sepayMerchantId;
+  const secretKey = ENV.PAYMENT?.sepaySecretKey;
+  if (!merchantId || !secretKey) return null;
+  return new SePayPgClient({
+    env: ENV.PAYMENT?.sepayEnv === 'production' ? 'production' : 'sandbox',
+    merchant_id: merchantId,
+    secret_key: secretKey,
+  });
+}
+
+export function buildSepayPgCheckout(orderId, { amount, courseTitle, returnPath = '/store' } = {}) {
+  const client = getSepayPgClient();
+  if (!client) return null;
+  const invoiceNumber = buildTransferContent(orderId);
+  const roundedAmount = Math.max(0, Math.round(Number(amount || 0)));
+  if (roundedAmount <= 0) return null;
+
+  const baseUrl = String(ENV.FRONTEND_URL || 'http://localhost:5173')
+    .split(',')[0]
+    .trim()
+    .replace(/\/+$/, '');
+  const safeReturnPath =
+    typeof returnPath === 'string' && /^\/(?!\/)[^\s?]*$/.test(returnPath.trim())
+      ? returnPath.trim()
+      : '/store';
+  const cleanDescription =
+    String(courseTitle || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9\s-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80) || invoiceNumber;
+
+  const checkoutUrl = client.checkout.initCheckoutUrl();
+  const fields = client.checkout.initOneTimePaymentFields({
+    operation: 'PURCHASE',
+    payment_method: 'BANK_TRANSFER',
+    order_invoice_number: invoiceNumber,
+    order_amount: roundedAmount,
+    currency: 'VND',
+    order_description: `Thanh toan ${cleanDescription}`,
+    success_url: `${baseUrl}${safeReturnPath}?payment=success&orderId=${encodeURIComponent(orderId)}`,
+    error_url: `${baseUrl}${safeReturnPath}?payment=error&orderId=${encodeURIComponent(orderId)}`,
+    cancel_url: `${baseUrl}${safeReturnPath}?payment=cancel&orderId=${encodeURIComponent(orderId)}`,
+  });
+
+  return {
+    enabled: true,
+    env: ENV.PAYMENT?.sepayEnv === 'production' ? 'production' : 'sandbox',
+    checkoutUrl,
+    fields,
+  };
+}
+
+function timingSafeSecretEqual(provided, expected) {
+  if (!provided || !expected) return false;
+  const hashA = crypto.createHash('sha256').update(String(provided), 'utf8').digest();
+  const hashB = crypto.createHash('sha256').update(String(expected), 'utf8').digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function extractIncomingWebhookSecret(headers = {}) {
+  const normalized = {};
+  for (const [k, v] of Object.entries(headers || {})) {
+    normalized[String(k).toLowerCase()] = Array.isArray(v) ? v[0] : v;
+  }
+  if (normalized['x-secret-key']) return String(normalized['x-secret-key']).trim();
+  const authHeader = String(normalized.authorization || '').trim();
+  const authMatch = authHeader.match(/^(?:Apikey|Bearer)\s+(.+)$/i);
+  if (authMatch?.[1]) return authMatch[1].trim();
+  if (normalized['x-webhook-secret']) return String(normalized['x-webhook-secret']).trim();
+  if (normalized['secure-token']) return String(normalized['secure-token']).trim();
+  return '';
+}
+
+async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmount }) {
+  const confirmRes = await withTransaction((txQuery) =>
+    txQuery(
+      `
+      /* WEBHOOK_CONFIRM_ORDER */
+      DECLARE @orderId UNIQUEIDENTIFIER;
+      DECLARE @orderStatus NVARCHAR(30);
+      DECLARE @expectedAmount DECIMAL(12,2);
+
+      SELECT TOP 1
+        @orderId = dh.ma_don_hang,
+        @orderStatus = dh.trang_thai,
+        @expectedAmount = dh.so_tien_phai_tra
+      FROM dbo.don_hang dh WITH (UPDLOCK, HOLDLOCK)
+      WHERE REPLACE(CONVERT(NVARCHAR(36), dh.ma_don_hang), '-', '') LIKE @hexPrefix + '%'
+      ORDER BY dh.ngay_tao DESC;
+
+      IF @orderId IS NULL
+      BEGIN
+        SELECT N'not_found' AS resultStatus, NULL AS orderId, NULL AS expectedAmount;
+      END
+      ELSE IF EXISTS (
+        SELECT 1 FROM dbo.thanh_toan
+        WHERE ma_giao_dich_cong = @gatewayTransId
+          AND trang_thai = N'thanh cong'
+          AND ma_don_hang = @orderId
+      ) OR @orderStatus IN (N'da thanh toan', N'paid')
+      BEGIN
+        SELECT N'already_paid' AS resultStatus, @orderId AS orderId, @expectedAmount AS expectedAmount;
+      END
+      ELSE IF EXISTS (
+        SELECT 1 FROM dbo.thanh_toan
+        WHERE ma_giao_dich_cong = @gatewayTransId
+          AND trang_thai = N'thanh cong'
+          AND ma_don_hang <> @orderId
+      )
+      BEGIN
+        SELECT N'duplicate_transaction_id' AS resultStatus, @orderId AS orderId, @expectedAmount AS expectedAmount;
+      END
+      ELSE IF @orderStatus NOT IN (N'cho thanh toan', N'pending')
+      BEGIN
+        SELECT N'invalid_status' AS resultStatus, @orderId AS orderId, @expectedAmount AS expectedAmount;
+      END
+      ELSE IF @receivedAmount < @expectedAmount
+      BEGIN
+        SELECT N'insufficient_amount' AS resultStatus, @orderId AS orderId, @expectedAmount AS expectedAmount;
+      END
+      ELSE
+      BEGIN
+        IF EXISTS (SELECT 1 FROM dbo.thanh_toan WHERE ma_don_hang = @orderId)
+        BEGIN
+          UPDATE dbo.thanh_toan
+          SET trang_thai = N'thanh cong',
+              ma_giao_dich_cong = @gatewayTransId,
+              thoi_gian_xac_nhan = SYSDATETIME()
+          WHERE ma_don_hang = @orderId;
+        END
+        ELSE
+        BEGIN
+          DECLARE @fallbackCong UNIQUEIDENTIFIER = (
+            SELECT TOP 1 ma_cong FROM dbo.cong_thanh_toan WHERE kich_hoat = 1 ORDER BY ngay_tao ASC
+          );
+          IF @fallbackCong IS NOT NULL
+          BEGIN
+            INSERT INTO dbo.thanh_toan (ma_thanh_toan, ma_don_hang, ma_cong, so_tien, ma_giao_dich_cong, trang_thai, thoi_gian_xac_nhan)
+            VALUES (NEWID(), @orderId, @fallbackCong, @expectedAmount, @gatewayTransId, N'thanh cong', SYSDATETIME());
+          END;
+        END;
+
+        UPDATE dbo.don_hang
+        SET trang_thai = N'da thanh toan',
+            ngay_cap_nhat = SYSDATETIME()
+        WHERE ma_don_hang = @orderId;
+
+        MERGE dbo.dang_ky_khoa_hoc AS target
+        USING (
+          SELECT
+            dh.ma_hoc_vien,
+            ct.ma_khoa_hoc,
+            dh.ma_don_hang,
+            CASE
+              WHEN kh.so_ngay_truy_cap IS NOT NULL THEN DATEADD(DAY, kh.so_ngay_truy_cap, SYSDATETIME())
+              ELSE NULL
+            END AS ngay_het_han
+          FROM dbo.don_hang dh
+          JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+          JOIN dbo.khoa_hoc kh ON kh.id = ct.ma_khoa_hoc
+          WHERE dh.ma_don_hang = @orderId
+        ) AS source
+        ON (target.ma_hoc_vien = source.ma_hoc_vien AND target.ma_khoa_hoc = source.ma_khoa_hoc)
+        WHEN MATCHED AND target.trang_thai <> N'dang hoc' THEN
+          UPDATE SET
+            target.trang_thai = N'dang hoc',
+            target.ma_don_hang = source.ma_don_hang,
+            target.ngay_bat_dau = SYSDATETIME(),
+            target.ngay_het_han = source.ngay_het_han
+        WHEN NOT MATCHED THEN
+          INSERT (ma_dang_ky, ma_hoc_vien, ma_khoa_hoc, ma_don_hang, ngay_bat_dau, ngay_het_han, trang_thai)
+          VALUES (NEWID(), source.ma_hoc_vien, source.ma_khoa_hoc, source.ma_don_hang, SYSDATETIME(), source.ngay_het_han, N'dang hoc');
+
+        SELECT N'confirmed' AS resultStatus, @orderId AS orderId, @expectedAmount AS expectedAmount;
+      END;
+      `,
+      { hexPrefix, gatewayTransId, receivedAmount }
+    )
+  );
+  return confirmRes.rows[0] || null;
+}
+
+function normalizeBankDigits(account) {
+  return String(account || '').replace(/\D/g, '').replace(/^0+/, '');
+}
+
+function extractOrderHexPrefix(text) {
+  const raw = String(text || '');
+  const prefix = String(ENV.PAYMENT?.memoPrefix || 'TOEIC').replace(/[^A-Z0-9]/gi, '').toUpperCase() || 'TOEIC';
+  const memoRegex = new RegExp(`${prefix}[\\s\\-_:]*([0-9a-f]{12,32})`, 'i');
+  const memoMatch = raw.match(memoRegex);
+  if (memoMatch?.[1]) {
+    return memoMatch[1].slice(0, 12).toLowerCase();
+  }
+  const uuidMatch = raw.match(UUID_PATTERN);
+  if (uuidMatch?.[0]) {
+    return uuidMatch[0].replace(/-/g, '').toLowerCase();
+  }
+  return null;
+}
+
+function normalizeWebhookTransactions(body) {
+  if (!body || typeof body !== 'object') return [];
+  if (Array.isArray(body.data)) return body.data;
+  if (body.data && typeof body.data === 'object') return [body.data];
+  return [body];
+}
 
 export const orderService = {
   // 1. Kiểm tra mã giảm giá trực tiếp trong bảng dbo.ma_giam_gia (SQL Server)
@@ -53,7 +304,7 @@ export const orderService = {
   },
 
   // 2. Tạo đơn hàng thanh toán trong Transaction chuẩn (dbo.don_hang, dbo.chi_tiet_don_hang, dbo.hoa_don & dbo.dang_ky_khoa_hoc)
-  async checkout(userId, { courseId, couponCode, paymentMethod = 'VNPAY' }) {
+  async checkout(userId, { courseId, couponCode, paymentMethod = 'VNPAY', returnPath = '/store' } = {}) {
     const normalizedPaymentMethod = String(paymentMethod || '').trim().toUpperCase();
     if (!['VNPAY', 'BANK'].includes(normalizedPaymentMethod)) {
       throw new Error('Phương thức thanh toán không được hỗ trợ');
@@ -93,6 +344,12 @@ export const orderService = {
     }
 
     const finalAmount = Math.max(0, price - discountAmount);
+    if (finalAmount <= 0) {
+      throw createHttpError(
+        400,
+        'Số tiền thanh toán phải lớn hơn 0đ. Vui lòng chọn mã giảm giá có mức giảm nhỏ hơn học phí.'
+      );
+    }
     const insertRes = await withTransaction(async (txQuery) => {
       return txQuery(
         `
@@ -181,6 +438,13 @@ export const orderService = {
     const orderId = insertRes.rows[0]?.orderId;
     if (!orderId) throw new Error('Không thể tạo đơn hàng');
 
+    const paymentInfo = buildPaymentInfo(orderId, finalAmount);
+    const sepayCheckout = buildSepayPgCheckout(orderId, {
+      amount: finalAmount,
+      courseTitle: course.ten_khoa_hoc,
+      returnPath,
+    });
+
     return {
       orderId,
       orderCode: orderId,
@@ -189,21 +453,380 @@ export const orderService = {
       discountAmount,
       finalAmount,
       status: 'pending',
+      paid: false,
       paymentMethod: normalizedPaymentMethod,
       paymentVerified: false,
+      transferContent: paymentInfo.transferContent,
+      paymentInfo,
+      sepayCheckout,
       sqlServerSynced: isLiveSqlConnected(),
     };
   },
 
-  async initQRPayment(userId, payload) {
-    const order = await this.checkout(userId, payload);
-    return { order };
+  async initQRPayment(userId, payload = {}) {
+    const targetCourseId = payload?.courseId;
+    if (!targetCourseId || typeof targetCourseId !== 'string' || !UUID_PATTERN.test(targetCourseId)) {
+      throw createHttpError(400, 'Mã khóa học không hợp lệ. Vui lòng chọn khóa học từ danh sách đang mở bán.');
+    }
+
+    const existingEnrollment = await sqlQuery(
+      `SELECT TOP 1 ma_dang_ky FROM dbo.dang_ky_khoa_hoc
+       WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId AND trang_thai IN (N'dang hoc', N'hoan thanh')`,
+      { userId, courseId: targetCourseId }
+    );
+    if (existingEnrollment.rows.length > 0) {
+      throw createHttpError(400, 'Bạn đã đăng ký khóa học này');
+    }
+
+    const pendingRes = await sqlQuery(
+      `
+      /* FIND_PENDING_ORDER_FOR_COURSE */
+      SELECT TOP 1
+        dh.ma_don_hang,
+        dh.tong_tien,
+        dh.so_tien_giam,
+        dh.so_tien_phai_tra,
+        dh.trang_thai,
+        kh.ten_khoa_hoc
+      FROM dbo.don_hang dh
+      JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_don_hang = dh.ma_don_hang
+      JOIN dbo.khoa_hoc kh ON kh.id = ctdh.ma_khoa_hoc
+      WHERE dh.ma_hoc_vien = @userId
+        AND ctdh.ma_khoa_hoc = @courseId
+        AND dh.trang_thai IN (N'cho thanh toan', N'pending')
+      ORDER BY dh.ngay_tao DESC
+      `,
+      { userId, courseId: targetCourseId }
+    );
+
+    const existingOrder = pendingRes.rows[0];
+    if (existingOrder) {
+      const finalAmount = Number(existingOrder.so_tien_phai_tra || 0);
+      const paymentInfo = buildPaymentInfo(existingOrder.ma_don_hang, finalAmount);
+      const sepayCheckout = buildSepayPgCheckout(existingOrder.ma_don_hang, {
+        amount: finalAmount,
+        courseTitle: existingOrder.ten_khoa_hoc,
+        returnPath: payload?.returnPath,
+      });
+      return {
+        reused: true,
+        order: {
+          orderId: existingOrder.ma_don_hang,
+          orderCode: existingOrder.ma_don_hang,
+          courseTitle: existingOrder.ten_khoa_hoc,
+          amount: Number(existingOrder.tong_tien || 0),
+          discountAmount: Number(existingOrder.so_tien_giam || 0),
+          finalAmount,
+          status: 'pending',
+          paid: false,
+          paymentMethod: String(payload?.paymentMethod || 'BANK').toUpperCase(),
+          paymentVerified: false,
+          transferContent: paymentInfo.transferContent,
+          paymentInfo,
+          sepayCheckout,
+          sqlServerSynced: isLiveSqlConnected(),
+        },
+      };
+    }
+
+    const order = await this.checkout(userId, {
+      ...payload,
+      paymentMethod: payload?.paymentMethod || 'BANK',
+    });
+    return { reused: false, order };
   },
 
-  async confirmQRPayment(_userId, _orderId) {
-    const error = new Error('Chưa có tích hợp xác minh giao dịch từ cổng thanh toán; đơn hàng vẫn đang chờ thanh toán.');
-    error.status = 503;
-    throw error;
+  async syncOrderWithSepayPg(orderId, expectedAmount) {
+    const client = getSepayPgClient();
+    if (!client) return false;
+    try {
+      const invoiceNumber = buildTransferContent(orderId);
+      const resp = await client.order.retrieve(invoiceNumber);
+      const orderData = resp?.data?.data || resp?.data || {};
+      const orderStatus = String(orderData.order_status || '').toUpperCase();
+      const currency = String(orderData.order_currency || 'VND').toUpperCase();
+      const paidAmount = Number(orderData.order_amount ?? 0);
+
+      if (orderStatus !== 'CAPTURED' || currency !== 'VND' || paidAmount < Number(expectedAmount || 0)) {
+        return false;
+      }
+
+      const outcome = await confirmOrderByHexPrefix({
+        hexPrefix: String(orderId).replace(/-/g, '').toLowerCase(),
+        gatewayTransId: String(orderData.order_id || orderData.id || `SEPAYPG-${invoiceNumber}`),
+        receivedAmount: paidAmount,
+      });
+      return Boolean(outcome && ['confirmed', 'already_paid'].includes(outcome.resultStatus));
+    } catch {
+      return false;
+    }
+  },
+
+  async getOrderPaymentStatus(userId, orderId, { sync = false } = {}) {
+    if (!orderId || typeof orderId !== 'string' || !UUID_PATTERN.test(orderId)) {
+      throw createHttpError(400, 'Mã đơn hàng không hợp lệ');
+    }
+
+    const fetchStatusRow = async () => {
+      const res = await sqlQuery(
+        `
+        /* ORDER_PAYMENT_STATUS */
+        SELECT TOP 1
+          dh.ma_don_hang,
+          dh.tong_tien,
+          dh.so_tien_giam,
+          dh.so_tien_phai_tra,
+          dh.trang_thai,
+          dh.ngay_tao,
+          ctdh.ma_khoa_hoc,
+          kh.ten_khoa_hoc,
+          tt.ma_giao_dich_cong,
+          tt.thoi_gian_xac_nhan,
+          dk.trang_thai AS trang_thai_dang_ky
+        FROM dbo.don_hang dh
+        LEFT JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_don_hang = dh.ma_don_hang
+        LEFT JOIN dbo.khoa_hoc kh ON kh.id = ctdh.ma_khoa_hoc
+        LEFT JOIN dbo.thanh_toan tt ON tt.ma_don_hang = dh.ma_don_hang
+        LEFT JOIN dbo.dang_ky_khoa_hoc dk
+          ON dk.ma_hoc_vien = dh.ma_hoc_vien
+         AND dk.ma_khoa_hoc = ctdh.ma_khoa_hoc
+         AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
+        WHERE dh.ma_don_hang = @orderId
+          AND dh.ma_hoc_vien = @userId
+        `,
+        { orderId, userId }
+      );
+      return res.rows[0] || null;
+    };
+
+    let row = await fetchStatusRow();
+    if (!row) {
+      throw createHttpError(404, 'Không tìm thấy đơn hàng');
+    }
+
+    if (
+      sync &&
+      ['cho thanh toan', 'pending'].includes(String(row.trang_thai || '').toLowerCase())
+    ) {
+      const synced = await this.syncOrderWithSepayPg(row.ma_don_hang, row.so_tien_phai_tra);
+      if (synced) {
+        row = (await fetchStatusRow()) || row;
+      }
+    }
+
+    const rawStatus = String(row.trang_thai || '').toLowerCase();
+    const paid = ['da thanh toan', 'paid'].includes(rawStatus);
+    const unlocked = ['dang hoc', 'hoan thanh'].includes(String(row.trang_thai_dang_ky || '').toLowerCase());
+    const finalAmount = Number(row.so_tien_phai_tra || 0);
+    const status = paid
+      ? 'paid'
+      : rawStatus === 'da huy'
+        ? 'cancelled'
+        : rawStatus === 'that bai'
+          ? 'failed'
+          : 'pending';
+
+    return {
+      orderId: row.ma_don_hang,
+      courseId: row.ma_khoa_hoc,
+      courseTitle: row.ten_khoa_hoc || null,
+      amount: Number(row.tong_tien || 0),
+      discountAmount: Number(row.so_tien_giam || 0),
+      finalAmount,
+      status,
+      rawStatus: row.trang_thai,
+      paid,
+      unlocked,
+      transactionCode: row.ma_giao_dich_cong || null,
+      paidAt: row.thoi_gian_xac_nhan || null,
+      paymentInfo: buildPaymentInfo(row.ma_don_hang, finalAmount),
+      sepayCheckout: buildSepayPgCheckout(row.ma_don_hang, {
+        amount: finalAmount,
+        courseTitle: row.ten_khoa_hoc,
+      }),
+    };
+  },
+
+  async confirmQRPayment(userId, orderId) {
+    const statusInfo = await this.getOrderPaymentStatus(userId, orderId, { sync: true });
+    if (statusInfo.paid && statusInfo.unlocked) {
+      return statusInfo;
+    }
+    throw createHttpError(
+      409,
+      'Hệ thống chưa nhận được xác nhận chuyển khoản từ ngân hàng/cổng SePay; đơn hàng vẫn đang chờ thanh toán.'
+    );
+  },
+
+  async processPaymentWebhook({ headers = {}, body = {} } = {}) {
+    const candidateSecrets = [ENV.PAYMENT?.webhookSecret, ENV.PAYMENT?.sepaySecretKey].filter(Boolean);
+    if (candidateSecrets.length === 0) {
+      throw createHttpError(
+        503,
+        'Webhook thanh toán chưa được cấu hình PAYMENT_WEBHOOK_SECRET hoặc SEPAY_SECRET_KEY trên máy chủ.'
+      );
+    }
+
+    const providedSecret = extractIncomingWebhookSecret(headers);
+    const secretMatched = candidateSecrets.some((sec) => timingSafeSecretEqual(providedSecret, sec));
+    if (!secretMatched) {
+      throw createHttpError(401, 'Webhook signature/secret không hợp lệ.');
+    }
+
+    const matched = [];
+    const skipped = [];
+
+    // 1. Hỗ trợ IPN chính thức của SePay Payment Gateway (sepay-pg-node)
+    if (body && typeof body === 'object' && body.notification_type) {
+      const notificationType = String(body.notification_type || '').toUpperCase();
+      const orderStatus = String(body.order?.order_status || '').toUpperCase();
+      const currency = String(body.order?.order_currency || 'VND').toUpperCase();
+
+      if (notificationType !== 'ORDER_PAID' || orderStatus !== 'CAPTURED') {
+        skipped.push({
+          reason: 'ignored_pg_notification',
+          notificationType,
+          orderStatus,
+        });
+        return { success: true, processed: 0, matched, skipped };
+      }
+
+      if (currency !== 'VND') {
+        skipped.push({ reason: 'invalid_currency', currency });
+        return { success: true, processed: 0, matched, skipped };
+      }
+
+      const receivedAmount = Number(body.transaction?.transaction_amount ?? body.order?.order_amount ?? 0);
+      if (!Number.isFinite(receivedAmount) || receivedAmount <= 0) {
+        skipped.push({ reason: 'invalid_amount' });
+        return { success: true, processed: 0, matched, skipped };
+      }
+
+      const hexPrefix = extractOrderHexPrefix(
+        body.order?.order_invoice_number || body.order?.order_description || ''
+      );
+      if (!hexPrefix) {
+        skipped.push({ reason: 'no_order_reference' });
+        return { success: true, processed: 0, matched, skipped };
+      }
+
+      const gatewayTransId =
+        String(
+          body.transaction?.transaction_id ||
+            body.transaction?.id ||
+            body.order?.order_id ||
+            body.order?.id ||
+            ''
+        ).trim() || `SEPAYPG-${Date.now()}`;
+
+      const outcome = await confirmOrderByHexPrefix({
+        hexPrefix,
+        gatewayTransId,
+        receivedAmount,
+      });
+      if (!outcome || outcome.resultStatus === 'not_found') {
+        skipped.push({ reason: 'order_not_found', hexPrefix, gatewayTransId });
+      } else if (outcome.resultStatus === 'already_paid') {
+        matched.push({ orderId: outcome.orderId, status: 'already_paid', transactionCode: gatewayTransId });
+      } else if (outcome.resultStatus === 'confirmed') {
+        matched.push({
+          orderId: outcome.orderId,
+          status: 'confirmed',
+          unlocked: true,
+          transactionCode: gatewayTransId,
+          receivedAmount,
+        });
+      } else {
+        skipped.push({
+          reason: outcome.resultStatus,
+          orderId: outcome.orderId,
+          expectedAmount: Number(outcome.expectedAmount || 0),
+          receivedAmount,
+        });
+      }
+
+      return { success: true, processed: matched.length, matched, skipped };
+    }
+
+    // 2. Hỗ trợ Webhook biến động số dư (SePay Bank Webhook / Casso)
+    const transactions = normalizeWebhookTransactions(body);
+    if (transactions.length === 0) {
+      return { success: true, processed: 0, matched: [], skipped: [] };
+    }
+
+    const expectedAccountDigits = normalizeBankDigits(ENV.PAYMENT?.accountNumber);
+
+    for (const tx of transactions) {
+      if (!tx || typeof tx !== 'object') {
+        skipped.push({ reason: 'invalid_item' });
+        continue;
+      }
+
+      if (tx.transferType !== undefined && String(tx.transferType).trim().toLowerCase() !== 'in') {
+        skipped.push({ reason: 'outgoing_transfer', id: tx.id ?? null });
+        continue;
+      }
+
+      const receivedAmount = Number(tx.transferAmount ?? tx.amount ?? 0);
+      if (!Number.isFinite(receivedAmount) || receivedAmount <= 0) {
+        skipped.push({ reason: 'invalid_amount', id: tx.id ?? null });
+        continue;
+      }
+
+      const txAccount = tx.accountNumber ?? tx.bankSubAccId ?? tx.subAccId ?? '';
+      if (txAccount && expectedAccountDigits && normalizeBankDigits(txAccount) !== expectedAccountDigits) {
+        skipped.push({ reason: 'account_mismatch', id: tx.id ?? null });
+        continue;
+      }
+
+      const memoText = [tx.code, tx.content, tx.description, tx.transferContent].filter(Boolean).join(' ');
+      const hexPrefix = extractOrderHexPrefix(memoText);
+      if (!hexPrefix) {
+        skipped.push({ reason: 'no_order_reference', id: tx.id ?? null });
+        continue;
+      }
+
+      const gatewayTransId =
+        String(tx.referenceCode || tx.tid || tx.reference || tx.id || '').trim() ||
+        `WEBHOOK-${Date.now()}`;
+
+      const outcome = await confirmOrderByHexPrefix({
+        hexPrefix,
+        gatewayTransId,
+        receivedAmount,
+      });
+      if (!outcome || outcome.resultStatus === 'not_found') {
+        skipped.push({ reason: 'order_not_found', hexPrefix, gatewayTransId });
+      } else if (outcome.resultStatus === 'already_paid') {
+        matched.push({
+          orderId: outcome.orderId,
+          status: 'already_paid',
+          transactionCode: gatewayTransId,
+        });
+      } else if (outcome.resultStatus === 'confirmed') {
+        matched.push({
+          orderId: outcome.orderId,
+          status: 'confirmed',
+          unlocked: true,
+          transactionCode: gatewayTransId,
+          receivedAmount,
+        });
+      } else {
+        skipped.push({
+          reason: outcome.resultStatus,
+          orderId: outcome.orderId,
+          expectedAmount: Number(outcome.expectedAmount || 0),
+          receivedAmount,
+        });
+      }
+    }
+
+    return {
+      success: true,
+      processed: matched.length,
+      matched,
+      skipped,
+    };
   },
 
   // 5. Lịch sử đơn hàng của học viên từ dbo.don_hang (SQL Server)
@@ -234,21 +857,26 @@ export const orderService = {
       { userId }
     );
 
-    return res.rows.map((o) => ({
-      id: o.ma_don_hang,
-      maDonHang: o.so_hoa_don || o.ma_don_hang,
-      khoaHoc: {
-        id: o.ma_khoa_hoc,
-        tieuDe: o.ten_khoa_hoc || null,
-        hinhAnh: o.anh_dai_dien,
-      },
-      tongTien: Number(o.tong_tien),
-      giamGia: Number(o.so_tien_giam),
-      thanhTien: Number(o.so_tien_phai_tra),
-      phuongThucThanhToan: o.ten_cong || null,
-      trangThai: o.trang_thai,
-      ngayTao: o.ngay_tao,
-    }));
+    return res.rows.map((o) => {
+      const finalAmount = Number(o.so_tien_phai_tra);
+      return {
+        id: o.ma_don_hang,
+        maDonHang: o.so_hoa_don || o.ma_don_hang,
+        khoaHoc: {
+          id: o.ma_khoa_hoc,
+          tieuDe: o.ten_khoa_hoc || null,
+          hinhAnh: o.anh_dai_dien,
+        },
+        tongTien: Number(o.tong_tien),
+        giamGia: Number(o.so_tien_giam),
+        thanhTien: finalAmount,
+        phuongThucThanhToan: o.ten_cong || null,
+        trangThai: o.trang_thai,
+        ngayTao: o.ngay_tao,
+        transferContent: buildTransferContent(o.ma_don_hang),
+        paymentInfo: buildPaymentInfo(o.ma_don_hang, finalAmount),
+      };
+    });
   },
 
   async requestRefund(userId, orderId, { reason, lyDo } = {}) {
