@@ -7,6 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { fileURLToPath } from 'url';
 import * as dashboardService from './dashboard/dashboard.service.js';
 import * as profileService from './profile/profile.service.js';
 import * as courseService from './courses/course.service.js';
@@ -637,11 +638,17 @@ export async function replySupportTicket(req, res, next) {
   }
 }
 
+const ALLOWED_UPLOAD_EXTS = new Set([
+  '.mp3', '.mp4', '.wav', '.m4a', '.ogg', '.webm',
+  '.jpg', '.jpeg', '.png', '.webp',
+  '.pdf', '.doc', '.docx', '.ppt', '.pptx',
+]);
+const UPLOADS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../uploads');
+
 export async function uploadMedia(req, res, next) {
   try {
-    const uploadsDir = path.join(process.cwd(), 'uploads');
-    if (!fs.existsSync(uploadsDir)) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
+    if (!fs.existsSync(UPLOADS_DIR)) {
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
     }
 
     let fileName = req.headers['x-file-name'] ? decodeURIComponent(String(req.headers['x-file-name'])) : req.body?.fileName;
@@ -658,9 +665,13 @@ export async function uploadMedia(req, res, next) {
       return res.status(400).json({ success: false, message: 'Thiếu dữ liệu file tải lên.' });
     }
 
-    const ext = path.extname(String(fileName)) || '.mp4';
+    const ext = path.extname(path.basename(String(fileName))).toLowerCase();
+    if (!ALLOWED_UPLOAD_EXTS.has(ext)) {
+      return res.status(400).json({ success: false, message: 'Định dạng file không được phép tải lên.' });
+    }
+
     const safeName = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
-    fs.writeFileSync(path.join(uploadsDir, safeName), fileBuffer);
+    fs.writeFileSync(path.join(UPLOADS_DIR, safeName), fileBuffer);
     const hostUrl = `${req.protocol}://${req.get('host')}`;
     return apiSuccess(res, { url: `${hostUrl}/uploads/${safeName}`, fileName: safeName }, 'Tải file lên thành công', 201);
   } catch (err) {

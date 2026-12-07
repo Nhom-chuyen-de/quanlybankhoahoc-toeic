@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -51,9 +52,18 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: '100mb' }));
-app.use(express.raw({ type: 'application/octet-stream', limit: '500mb' }));
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+const UPLOADS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../uploads');
+
+app.use('/api/v1/teacher/upload', express.json({ limit: '100mb' }), express.raw({ type: 'application/octet-stream', limit: '500mb' }));
+app.use(express.json({ limit: '2mb' }));
+app.use(
+  '/uploads',
+  express.static(UPLOADS_DIR, {
+    setHeaders: (res) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(morgan('dev'));
 

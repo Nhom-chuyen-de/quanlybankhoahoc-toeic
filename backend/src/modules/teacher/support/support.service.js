@@ -118,7 +118,7 @@ export async function getSupportTicketDetail(teacherId, ticketId) {
       throw err;
     }
 
-    if (ticket.nguoiDungId !== teacherId) {
+    if (String(ticket.nguoiDungId || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền truy cập yêu cầu hỗ trợ này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
@@ -262,7 +262,7 @@ export async function replySupportTicket(teacherId, ticketId, payload = {}) {
       throw err;
     }
 
-    if (ticket.nguoi_dung_id !== teacherId) {
+    if (String(ticket.nguoi_dung_id || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền phản hồi yêu cầu hỗ trợ này.');
       err.statusCode = 403;
       err.isSafeMessage = true;

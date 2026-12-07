@@ -153,7 +153,7 @@ export async function getClassPerformanceReport(teacherId, classId) {
       throw err;
     }
 
-    if (cls.giaoVienId !== teacherId) {
+    if (String(cls.giaoVienId || "").toLowerCase() !== String(teacherId || "").toLowerCase()) {
       const err = new Error('Bạn không có quyền truy cập báo cáo của lớp học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
