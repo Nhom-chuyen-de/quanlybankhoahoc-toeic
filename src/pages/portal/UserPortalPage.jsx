@@ -4209,7 +4209,11 @@ function StudentCheckoutView({ setTab }) {
 // --- 4. Trình phát Bài học (Đọc chương & bài học từ dbo.chuong_khoa_hoc & dbo.noi_dung_khoa_hoc trong SQL Server) ---
 function StudentCoursePlayerView() {
   const portalSql = usePortalSql();
-  const sqlChapters = portalSql?.sqlOverview?.curriculumChapters;
+  const enrolledCourses = portalSql?.sqlOverview?.enrolledCourses || [];
+  const sqlChapters = portalSql?.sqlOverview?.curriculumChapters || [];
+  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const activeCourseId = selectedCourseId || enrolledCourses[0]?.id || '';
+  const activeCourse = enrolledCourses.find((c) => String(c.id).toLowerCase() === String(activeCourseId).toLowerCase()) || enrolledCourses[0];
 
   const defaultChapters = [
     {
@@ -4230,7 +4234,10 @@ function StudentCoursePlayerView() {
     }
   ];
 
-  const chapters = sqlChapters?.length > 0 ? sqlChapters : defaultChapters;
+  const filteredSqlChapters = activeCourseId
+    ? sqlChapters.filter((ch) => String(ch.courseId).toLowerCase() === String(activeCourseId).toLowerCase())
+    : sqlChapters;
+  const chapters = sqlChapters.length > 0 ? filteredSqlChapters : defaultChapters;
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentLesson, setCurrentLesson] = useState(
     chapters[0]?.lessons?.[0]?.title || 'Bài 1: Bí quyết xử lý tranh tả người & tả vật'
@@ -4242,13 +4249,36 @@ function StudentCoursePlayerView() {
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400">
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Khóa TOEIC Bứt Phá 750+</span>
+            {enrolledCourses.length > 1 ? (
+              <select
+                value={activeCourseId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setSelectedCourseId(nextId);
+                  const nextChapters = sqlChapters.filter(
+                    (ch) => String(ch.courseId).toLowerCase() === String(nextId).toLowerCase()
+                  );
+                  if (nextChapters[0]?.lessons?.[0]?.title) {
+                    setCurrentLesson(nextChapters[0].lessons[0].title);
+                  }
+                }}
+                className="bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded-lg px-2 py-0.5 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 focus:outline-none"
+              >
+                {enrolledCourses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span>{activeCourse?.title || 'Khóa TOEIC Bứt Phá 750+'}</span>
+            )}
           </div>
           <h2 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white line-clamp-1">{currentLesson}</h2>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <span className="text-xs px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60 font-extrabold">
-            Tiến độ: 75%
+            Tiến độ: {activeCourse?.progress ?? 0}%
           </span>
         </div>
       </div>
