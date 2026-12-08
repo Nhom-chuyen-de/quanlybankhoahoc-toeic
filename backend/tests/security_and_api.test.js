@@ -656,3 +656,493 @@ test('13. [Upload Security] Chặn upload file nguy hiểm (.html/.svg/.js) đ�
   const body = await xssUploadRes.json();
   assert.equal(body.success, false);
 });
+
+test('14. [QR Payment & Webhook] Tạo mã QR MBBank, chặn mở khóa trái phép, xác thực Webhook SePay/Casso và tự động mở khóa khóa học', async () => {
+  const { ENV } = await import('../src/config/env.js');
+  const { store } = await import('../src/config/inMemoryStore.js');
+
+  const studentEmail = `qr_buyer_${Date.now()}@toeic.vn`;
+  const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      hoTen: 'Học Viên QR',
+      email: studentEmail,
+      soDienThoai: '0912000111',
+      matKhau: 'QrBuyer123!',
+      dongYDieuKhoan: true,
+    }),
+  });
+  assert.equal(regRes.status, 201);
+  const { token, user } = (await regRes.json()).data;
+  const authHeaders = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+
+  // 14.1. Khởi tạo thanh toán QR MBBank
+  const courseId = 'BBBB1111-1111-4111-8111-111111111111';
+  const initRes = await fetch(`${baseUrl}/api/v1/orders/qr-init`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ courseId, paymentMethod: 'BANK' }),
+  });
+  assert.equal(initRes.status, 201);
+  const initBody = (await initRes.json()).data;
+  const order = initBody.order;
+  assert.ok(order.orderId);
+  assert.equal(order.status, 'pending');
+  assert.equal(order.paymentInfo.bankCode, 'MB');
+  assert.equal(order.paymentInfo.bankName, 'MBBank');
+  assert.equal(order.paymentInfo.accountNumber, '0000000001');
+  assert.equal(order.paymentInfo.accountName, 'NGUYEN THANH DAT');
+  assert.equal(order.paymentInfo.staticQrUrl, '/mb-qr.png');
+  assert.ok(order.transferContent.startsWith('TOEIC'));
+  assert.ok(order.paymentInfo.qrImageUrl.includes(encodeURIComponent(order.transferContent)));
+
+  // 14.2. Gọi lại qr-init khi đơn đang chờ -> tái sử dụng đúng đơn đang chờ
+  const reuseRes = await fetch(`${baseUrl}/api/v1/orders/qr-init`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ courseId }),
+  });
+  assert.equal(reuseRes.status, 201);
+  const reuseBody = (await reuseRes.json()).data;
+  assert.equal(reuseBody.reused, true);
+  assert.equal(reuseBody.order.orderId, order.orderId);
+
+  // 14.3. Trước khi thanh toán: chưa mở khóa, student không thể tự confirm
+  const statusBeforeRes = await fetch(`${baseUrl}/api/v1/orders/${order.orderId}/status`, {
+    headers: authHeaders,
+  });
+  assert.equal(statusBeforeRes.status, 200);
+  const statusBefore = (await statusBeforeRes.json()).data;
+  assert.equal(statusBefore.paid, false);
+  assert.equal(statusBefore.unlocked, false);
+
+  const selfConfirmRes = await fetch(`${baseUrl}/api/v1/orders/${order.orderId}/qr-confirm`, {
+    method: 'POST',
+    headers: authHeaders,
+  });
+  assert.equal(selfConfirmRes.status, 409);
+
+  // 14.4. Webhook chưa cấu hình secret -> 503; secret sai -> 401
+  const prevSecret = ENV.PAYMENT.webhookSecret;
+  const prevSepaySecret = ENV.PAYMENT.sepaySecretKey;
+  try {
+    ENV.PAYMENT.webhookSecret = '';
+    ENV.PAYMENT.sepaySecretKey = '';
+    const unconfRes = await fetch(`${baseUrl}/api/v1/orders/webhook/payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(unconfRes.status, 503);
+
+    ENV.PAYMENT.webhookSecret = 'super_secret_sepay_webhook_key_2026';
+    const badSecretRes = await fetch(`${baseUrl}/api/v1/orders/webhook/payment`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Apikey wrong_secret',
+      },
+      body: JSON.stringify({
+        transferType: 'in',
+        accountNumber: '0000000001',
+        transferAmount: order.finalAmount,
+        content: order.transferContent,
+      }),
+    });
+    assert.equal(badSecretRes.status, 401);
+
+    // 14.5. Chuyển khoản thiếu tiền -> không được mở khóa
+    const underpayRes = await fetch(`${baseUrl}/api/v1/orders/webhook/payment`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Apikey ${ENV.PAYMENT.webhookSecret}`,
+      },
+      body: JSON.stringify({
+        id: 1001,
+        transferType: 'in',
+        accountNumber: '0000000001',
+        transferAmount: 10000,
+        content: `CK ${order.transferContent}`,
+        referenceCode: 'FT_UNDERPAY',
+      }),
+    });
+    assert.equal(underpayRes.status, 200);
+    const underpayBody = (await underpayRes.json()).data;
+    assert.equal(underpayBody.processed, 0);
+    assert.equal(underpayBody.skipped[0].reason, 'insufficient_amount');
+
+    // 14.6. Webhook SePay hợp lệ -> xác minh và tự động mở khóa khóa học
+    const okWebhookRes = await fetch(`${baseUrl}/api/v1/orders/webhook/sepay`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Apikey ${ENV.PAYMENT.webhookSecret}`,
+      },
+      body: JSON.stringify({
+        id: 1002,
+        gateway: 'MBBank',
+        transferType: 'in',
+        accountNumber: '0000000001',
+        transferAmount: order.finalAmount,
+        content: `MBVCB.9988.${order.transferContent}.CT`,
+        referenceCode: 'FT261208MB001',
+      }),
+    });
+    assert.equal(okWebhookRes.status, 200);
+    const okWebhookBody = (await okWebhookRes.json()).data;
+    assert.equal(okWebhookBody.processed, 1);
+    assert.equal(okWebhookBody.matched[0].status, 'confirmed');
+    assert.equal(okWebhookBody.matched[0].unlocked, true);
+
+    // Kiểm tra polling status trả về paid + unlocked
+    const statusAfterRes = await fetch(`${baseUrl}/api/v1/orders/${order.orderId}/status`, {
+      headers: authHeaders,
+    });
+    assert.equal(statusAfterRes.status, 200);
+    const statusAfter = (await statusAfterRes.json()).data;
+    assert.equal(statusAfter.paid, true);
+    assert.equal(statusAfter.unlocked, true);
+    assert.equal(statusAfter.status, 'paid');
+    assert.equal(statusAfter.transactionCode, 'FT261208MB001');
+
+    // Kiểm tra bản ghi dang_ky_khoa_hoc đã kích hoạt
+    const unlocked = store.dang_ky_khoa_hoc.some(
+      (dk) =>
+        dk.ma_hoc_vien.toLowerCase() === user.id.toLowerCase() &&
+        dk.ma_khoa_hoc.toLowerCase() === courseId.toLowerCase() &&
+        dk.trang_thai === 'dang hoc'
+    );
+    assert.ok(unlocked, 'Khóa học phải tự động mở khóa sau webhook hợp lệ');
+
+    // 14.7. Gửi lại webhook trùng (idempotency) & Casso format array
+    const replayRes = await fetch(`${baseUrl}/api/v1/orders/webhook/payment`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'secure-token': ENV.PAYMENT.webhookSecret,
+      },
+      body: JSON.stringify({
+        error: 0,
+        data: [
+          {
+            id: 1002,
+            tid: 'FT261208MB001',
+            bankSubAccId: '0000000001',
+            amount: order.finalAmount,
+            description: order.transferContent,
+          },
+        ],
+      }),
+    });
+    assert.equal(replayRes.status, 200);
+    const replayBody = (await replayRes.json()).data;
+    assert.equal(replayBody.matched[0].status, 'already_paid');
+  } finally {
+    ENV.PAYMENT.webhookSecret = prevSecret;
+    ENV.PAYMENT.sepaySecretKey = prevSepaySecret;
+  }
+});
+
+test('15. [SePay PG SDK] Tạo form checkout ký chữ ký sepay-pg-node và xử lý IPN ORDER_PAID tự động mở khóa', async () => {
+  const { ENV } = await import('../src/config/env.js');
+  const { store } = await import('../src/config/inMemoryStore.js');
+
+  const prevMerchant = ENV.PAYMENT.sepayMerchantId;
+  const prevSecret = ENV.PAYMENT.sepaySecretKey;
+  const prevEnv = ENV.PAYMENT.sepayEnv;
+  const prevWebhook = ENV.PAYMENT.webhookSecret;
+
+  try {
+    ENV.PAYMENT.sepayEnv = 'sandbox';
+    ENV.PAYMENT.sepayMerchantId = 'SP-TEST-MERCHANT-01';
+    ENV.PAYMENT.sepaySecretKey = 'spsk_test_secret_key_for_hmac_2026';
+    ENV.PAYMENT.webhookSecret = '';
+
+    const email = `sepay_pg_${Date.now()}@toeic.vn`;
+    const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        hoTen: 'Học Viên SePay PG',
+        email,
+        soDienThoai: '0901234567',
+        matKhau: 'SepayPg123!',
+        dongYDieuKhoan: true,
+      }),
+    });
+    assert.equal(regRes.status, 201);
+    const { token, user } = (await regRes.json()).data;
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    };
+
+    const courseId = 'BBBB2222-2222-4222-8222-222222222222';
+    const initRes = await fetch(`${baseUrl}/api/v1/orders/qr-init`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ courseId, paymentMethod: 'BANK', returnPath: '/hoc-vien' }),
+    });
+    assert.equal(initRes.status, 201);
+    const order = (await initRes.json()).data.order;
+    assert.equal(order.sepayCheckout?.enabled, true);
+    assert.equal(order.sepayCheckout?.env, 'sandbox');
+    assert.equal(order.sepayCheckout?.checkoutUrl, 'https://pay-sandbox.sepay.vn/v1/checkout/init');
+    assert.equal(order.sepayCheckout?.fields?.merchant, 'SP-TEST-MERCHANT-01');
+    assert.equal(order.sepayCheckout?.fields?.payment_method, 'BANK_TRANSFER');
+    assert.equal(order.sepayCheckout?.fields?.order_invoice_number, order.transferContent);
+    assert.equal(order.sepayCheckout?.fields?.currency, 'VND');
+    assert.ok(order.sepayCheckout?.fields?.success_url.includes('/hoc-vien?payment=success'));
+    assert.ok(order.sepayCheckout?.fields?.signature);
+
+    // IPN không phải ORDER_PAID -> bỏ qua, chưa mở khóa
+    const ignoredIpnRes = await fetch(`${baseUrl}/api/v1/orders/webhook/sepay`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Secret-Key': ENV.PAYMENT.sepaySecretKey,
+      },
+      body: JSON.stringify({
+        notification_type: 'TRANSACTION_VOID',
+        order: {
+          order_status: 'VOIDED',
+          order_currency: 'VND',
+          order_amount: String(order.finalAmount),
+          order_invoice_number: order.transferContent,
+        },
+      }),
+    });
+    assert.equal(ignoredIpnRes.status, 200);
+    assert.equal((await ignoredIpnRes.json()).data.processed, 0);
+
+    // IPN ORDER_PAID + CAPTURED -> tự động mở khóa khóa học
+    const paidIpnRes = await fetch(`${baseUrl}/api/v1/orders/webhook/sepay`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Secret-Key': ENV.PAYMENT.sepaySecretKey,
+      },
+      body: JSON.stringify({
+        timestamp: 1757058220,
+        notification_type: 'ORDER_PAID',
+        order: {
+          id: 'e2c195be-c721-47eb-b323-99ab24e52d85',
+          order_id: 'SPG_ORDER_001',
+          order_status: 'CAPTURED',
+          order_currency: 'VND',
+          order_amount: `${order.finalAmount}.00`,
+          order_invoice_number: order.transferContent,
+        },
+        transaction: {
+          id: '384c66dd-41e6-4316-a544-b4141682595c',
+          transaction_id: 'SPG_TX_998877',
+          transaction_status: 'APPROVED',
+          transaction_amount: String(order.finalAmount),
+        },
+      }),
+    });
+    assert.equal(paidIpnRes.status, 200);
+    const paidIpnData = (await paidIpnRes.json()).data;
+    assert.equal(paidIpnData.processed, 1);
+    assert.equal(paidIpnData.matched[0].status, 'confirmed');
+    assert.equal(paidIpnData.matched[0].unlocked, true);
+
+    const unlocked = store.dang_ky_khoa_hoc.some(
+      (dk) =>
+        dk.ma_hoc_vien.toLowerCase() === user.id.toLowerCase() &&
+        dk.ma_khoa_hoc.toLowerCase() === courseId.toLowerCase() &&
+        dk.trang_thai === 'dang hoc'
+    );
+    assert.ok(unlocked, 'Khóa học phải tự động mở khóa sau IPN ORDER_PAID từ SePay PG');
+
+    // Chống dùng lại mã giao dịch đã thành công cho một đơn hàng khác
+    const secondInitRes = await fetch(`${baseUrl}/api/v1/orders/qr-init`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ courseId: 'BBBB3333-3333-4333-8333-333333333333', paymentMethod: 'BANK' }),
+    });
+    assert.equal(secondInitRes.status, 201);
+    const secondOrder = (await secondInitRes.json()).data.order;
+
+    const crossReplayRes = await fetch(`${baseUrl}/api/v1/orders/webhook/sepay`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Secret-Key': ENV.PAYMENT.sepaySecretKey,
+      },
+      body: JSON.stringify({
+        notification_type: 'ORDER_PAID',
+        order: {
+          order_status: 'CAPTURED',
+          order_currency: 'VND',
+          order_amount: `${secondOrder.finalAmount}.00`,
+          order_invoice_number: secondOrder.transferContent,
+        },
+        transaction: {
+          transaction_id: 'SPG_TX_998877',
+          transaction_status: 'APPROVED',
+          transaction_amount: String(secondOrder.finalAmount),
+        },
+      }),
+    });
+    assert.equal(crossReplayRes.status, 200);
+    const crossReplayData = (await crossReplayRes.json()).data;
+    assert.equal(crossReplayData.processed, 0);
+    assert.equal(crossReplayData.skipped[0].reason, 'duplicate_transaction_id');
+  } finally {
+    ENV.PAYMENT.sepayMerchantId = prevMerchant;
+    ENV.PAYMENT.sepaySecretKey = prevSecret;
+    ENV.PAYMENT.sepayEnv = prevEnv;
+    ENV.PAYMENT.webhookSecret = prevWebhook;
+  }
+});
+
+test('16. [Payment Edge Cases] Coupon theo khóa học, hủy đơn chờ thanh toán, không đếm trùng lượt coupon và yêu cầu hoàn tiền chuẩn schema', async () => {
+  const { store } = await import('../src/config/inMemoryStore.js');
+  const { ENV } = await import('../src/config/env.js');
+
+  const course1 = 'bbbb1111-1111-4111-8111-111111111111';
+  const course2 = 'bbbb2222-2222-4222-8222-222222222222';
+  const couponId = '66669999-9999-4999-8999-999999999999';
+  store.ma_giam_gia.push({
+    ma_giam_gia: couponId,
+    ma_code: 'ONLYCOURSE2',
+    loai_giam: 'tien mat',
+    gia_tri_giam: 200000,
+    ma_khoa_hoc: course2,
+    ngay_bat_dau: new Date('2025-01-01T00:00:00Z').toISOString(),
+    ngay_ket_thuc: new Date('2027-12-31T23:59:59Z').toISOString(),
+    kich_hoat: 1,
+    so_luong_toi_da: 1,
+    so_luot_da_dung: 0,
+  });
+
+  const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      hoTen: 'Học Viên Edge Case',
+      email: `edge_${Date.now()}@toeic.vn`,
+      soDienThoai: '0909998887',
+      matKhau: 'EdgeCase123!',
+      dongYDieuKhoan: true,
+    }),
+  });
+  assert.equal(regRes.status, 201);
+  const { token, user } = (await regRes.json()).data;
+  const authHeaders = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+
+  // 16.1. Coupon chỉ dành cho course2 bị từ chối khi kiểm tra cho course1, nhưng hợp lệ khi giỏ hàng có course2
+  const wrongCourseRes = await fetch(`${baseUrl}/api/v1/orders/validate-coupon`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ code: 'ONLYCOURSE2', amount: 2490000, courseId: course1 }),
+  });
+  assert.equal(wrongCourseRes.status, 400);
+
+  const cartCouponRes = await fetch(`${baseUrl}/api/v1/orders/validate-coupon`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({
+      code: 'ONLYCOURSE2',
+      amount: 3880000,
+      courses: [
+        { id: course1, price: 2490000 },
+        { id: course2, price: 1390000 },
+      ],
+    }),
+  });
+  assert.equal(cartCouponRes.status, 200);
+  const cartCouponData = (await cartCouponRes.json()).data;
+  assert.equal(cartCouponData.discountAmount, 200000);
+  assert.equal(cartCouponData.targetCourseId, course2);
+
+  // 16.2. Tạo đơn chờ không coupon -> hủy đơn -> tạo lại có coupon & không đếm trùng lượt coupon
+  const firstInitRes = await fetch(`${baseUrl}/api/v1/orders/qr-init`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ courseId: course2, paymentMethod: 'BANK' }),
+  });
+  assert.equal(firstInitRes.status, 201);
+  const firstOrder = (await firstInitRes.json()).data.order;
+
+  const cancelRes = await fetch(`${baseUrl}/api/v1/orders/${firstOrder.orderId}/cancel`, {
+    method: 'POST',
+    headers: authHeaders,
+  });
+  assert.equal(cancelRes.status, 200);
+  assert.equal((await cancelRes.json()).data.status, 'cancelled');
+
+  const secondInitRes = await fetch(`${baseUrl}/api/v1/orders/qr-init`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ courseId: course2, couponCode: 'ONLYCOURSE2', paymentMethod: 'BANK' }),
+  });
+  assert.equal(secondInitRes.status, 201);
+  const secondOrder = (await secondInitRes.json()).data.order;
+  assert.equal(secondOrder.discountAmount, 200000);
+  assert.equal(secondOrder.finalAmount, 1190000);
+
+  // Khi đơn đang chờ thanh toán, coupon chưa bị trừ lượt
+  const couponRecordBefore = store.ma_giam_gia.find((c) => c.ma_code === 'ONLYCOURSE2');
+  assert.equal(couponRecordBefore.so_luot_da_dung, 0);
+
+  // 16.3. Xác nhận webhook -> coupon tăng đúng 1 lượt (không tăng đúp), không thể hủy đơn đã thanh toán
+  const prevSecret = ENV.PAYMENT.webhookSecret;
+  try {
+    ENV.PAYMENT.webhookSecret = 'edge_test_secret_2026';
+    const webhookRes = await fetch(`${baseUrl}/api/v1/orders/webhook/sepay`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Apikey ${ENV.PAYMENT.webhookSecret}`,
+      },
+      body: JSON.stringify({
+        id: 2001,
+        transferType: 'in',
+        accountNumber: '0000000001',
+        transferAmount: secondOrder.finalAmount,
+        content: secondOrder.transferContent,
+        referenceCode: 'FT_EDGE_001',
+      }),
+    });
+    assert.equal(webhookRes.status, 200);
+    assert.equal((await webhookRes.json()).data.processed, 1);
+    assert.equal(couponRecordBefore.so_luot_da_dung, 1);
+
+    const cancelPaidRes = await fetch(`${baseUrl}/api/v1/orders/${secondOrder.orderId}/cancel`, {
+      method: 'POST',
+      headers: authHeaders,
+    });
+    assert.equal(cancelPaidRes.status, 400);
+
+    // 16.4. Yêu cầu hoàn tiền lưu chuẩn schema (ma_thanh_toan, ma_hoc_vien, so_tien_hoan, cho xu ly)
+    const refundRes = await fetch(`${baseUrl}/api/v1/orders/${secondOrder.orderId}/refund`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ reason: 'Em chọn nhầm khóa học, nhờ trung tâm hỗ trợ hoàn tiền.' }),
+    });
+    assert.equal(refundRes.status, 200);
+    const refundData = (await refundRes.json()).data;
+    assert.equal(refundData.trang_thai, 'cho xu ly');
+    assert.equal(refundData.so_tien_hoan, 1190000);
+    assert.equal(refundData.ma_hoc_vien.toLowerCase(), user.id.toLowerCase());
+
+    const dupRefundRes = await fetch(`${baseUrl}/api/v1/orders/${secondOrder.orderId}/refund`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ reason: 'Gửi lại lần hai' }),
+    });
+    assert.equal(dupRefundRes.status, 400);
+  } finally {
+    ENV.PAYMENT.webhookSecret = prevSecret;
+  }
+});

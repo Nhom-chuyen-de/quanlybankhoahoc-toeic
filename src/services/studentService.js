@@ -93,10 +93,10 @@ export const studentPortalService = {
     });
   },
 
-  async validateCoupon({ code, amount }) {
+  async validateCoupon({ code, amount, courseId, courses }) {
     return apiRequest('/orders/validate-coupon', {
       method: 'POST',
-      body: JSON.stringify({ code, amount }),
+      body: JSON.stringify({ code, amount, courseId, courses }),
     });
   },
 
@@ -104,6 +104,39 @@ export const studentPortalService = {
     return apiRequest('/orders/checkout', {
       method: 'POST',
       body: JSON.stringify(checkoutData),
+    });
+  },
+
+  async initQRPayment(checkoutData) {
+    return apiRequest('/orders/qr-init', {
+      method: 'POST',
+      body: JSON.stringify(checkoutData),
+    });
+  },
+
+  async getOrderPaymentStatus(orderId, { sync = false } = {}) {
+    const query = sync ? '?sync=1' : '';
+    return apiRequest(`/orders/${encodeURIComponent(orderId)}/status${query}`, {
+      method: 'GET',
+    });
+  },
+
+  async cancelOrder(orderId) {
+    return apiRequest(`/orders/${encodeURIComponent(orderId)}/cancel`, {
+      method: 'POST',
+    });
+  },
+
+  async requestRefund(orderId, reason) {
+    return apiRequest(`/orders/${encodeURIComponent(orderId)}/refund`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  async getMyOrders() {
+    return apiRequest('/orders/my-orders', {
+      method: 'GET',
     });
   },
 

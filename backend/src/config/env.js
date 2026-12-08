@@ -39,4 +39,16 @@ export const ENV = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.SMTP_FROM || '"TOEIC Master Hệ Thống Đào Tạo" <no-reply@toeicmaster.vn>',
   },
+  PAYMENT: {
+    webhookSecret: (process.env.PAYMENT_WEBHOOK_SECRET || '').trim(),
+    sepayEnv: (process.env.SEPAY_ENV || 'sandbox').trim() === 'production' ? 'production' : 'sandbox',
+    sepayMerchantId: (process.env.SEPAY_MERCHANT_ID || '').trim(),
+    sepaySecretKey: (process.env.SEPAY_SECRET_KEY || '').trim(),
+    bankCode: (process.env.PAYMENT_BANK_CODE || 'MB').trim(),
+    bankName: (process.env.PAYMENT_BANK_NAME || 'MBBank').trim(),
+    accountNumber: (process.env.PAYMENT_ACCOUNT_NUMBER || '0000000001').trim(),
+    accountName: (process.env.PAYMENT_ACCOUNT_NAME || 'NGUYEN THANH DAT').trim(),
+    staticQrUrl: (process.env.PAYMENT_STATIC_QR_URL || '/mb-qr.png').trim(),
+    memoPrefix: (process.env.PAYMENT_MEMO_PREFIX || 'TOEIC').trim().toUpperCase(),
+  },
 };
