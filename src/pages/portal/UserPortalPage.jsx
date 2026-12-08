@@ -4239,6 +4239,9 @@ function StudentCoursePlayerView() {
     : sqlChapters;
   const chapters = sqlChapters.length > 0 ? filteredSqlChapters : defaultChapters;
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentLessonId, setCurrentLessonId] = useState(
+    chapters[0]?.lessons?.[0]?.id || ''
+  );
   const [currentLesson, setCurrentLesson] = useState(
     chapters[0]?.lessons?.[0]?.title || 'Bài 1: Bí quyết xử lý tranh tả người & tả vật'
   );
@@ -4258,7 +4261,8 @@ function StudentCoursePlayerView() {
                   const nextChapters = sqlChapters.filter(
                     (ch) => String(ch.courseId).toLowerCase() === String(nextId).toLowerCase()
                   );
-                  if (nextChapters[0]?.lessons?.[0]?.title) {
+                  if (nextChapters[0]?.lessons?.[0]) {
+                    setCurrentLessonId(nextChapters[0].lessons[0].id);
                     setCurrentLesson(nextChapters[0].lessons[0].title);
                   }
                 }}
@@ -4291,11 +4295,14 @@ function StudentCoursePlayerView() {
 
             {(() => {
               const allLessons = chapters.flatMap((c) => c.lessons || []);
-              const activeLessonObj = allLessons.find((l) => l.title === currentLesson) || allLessons[0];
+              const activeLessonObj =
+                allLessons.find((l) => String(l.id) === String(currentLessonId)) ||
+                allLessons.find((l) => l.title === currentLesson) ||
+                allLessons[0];
               if (activeLessonObj?.videoUrl) {
                 return (
                   <video
-                    key={activeLessonObj.videoUrl}
+                    key={`${activeLessonObj.id}_${activeLessonObj.videoUrl}`}
                     controls
                     className="w-full h-full object-contain bg-black relative z-10"
                     src={activeLessonObj.videoUrl}
@@ -4367,11 +4374,12 @@ function StudentCoursePlayerView() {
                   {chap.title}
                 </h5>
                 {chap.lessons.map((les) => {
-                  const isCurrent = currentLesson === les.title;
+                  const isCurrent = currentLessonId ? String(currentLessonId) === String(les.id) : currentLesson === les.title;
                   return (
                     <div
                       key={les.id}
                       onClick={async () => {
+                        setCurrentLessonId(les.id);
                         setCurrentLesson(les.title);
                         try {
                           await studentPortalService.completeLesson(chap.courseId || 'default', les.id);
