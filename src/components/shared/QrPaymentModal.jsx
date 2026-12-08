@@ -48,6 +48,8 @@ function QrPaymentModalContent({
   const activeOrder = orders[activeIndex] || orders[0] || null;
   const activeState = activeOrder?.orderId ? orderStatusMap[activeOrder.orderId] : null;
   const isActivePaid = Boolean(activeState?.paid && activeState?.unlocked);
+  const isActiveStopped =
+    isActivePaid || ['cancelled', 'failed'].includes(String(activeState?.status || '').toLowerCase());
 
   const allPaid = useMemo(
     () =>
@@ -97,23 +99,23 @@ function QrPaymentModalContent({
   );
 
   useEffect(() => {
-    if (!activeOrder?.orderId || isActivePaid) return undefined;
+    if (!activeOrder?.orderId || isActiveStopped) return undefined;
     const timer = setInterval(() => {
       checkOrderStatus(activeOrder.orderId, { manual: false });
     }, POLL_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [activeOrder?.orderId, isActivePaid, checkOrderStatus]);
+  }, [activeOrder?.orderId, isActiveStopped, checkOrderStatus]);
 
   if (!activeOrder) return null;
 
   const paymentInfo = activeOrder.paymentInfo || {};
   const sepayCheckout = activeOrder.sepayCheckout || null;
-  const bankName = paymentInfo.bankName || 'TPBank';
-  const accountNumber = paymentInfo.accountNumber || '00003720908';
+  const bankName = paymentInfo.bankName || 'MBBank';
+  const accountNumber = paymentInfo.accountNumber || '0000000001';
   const accountName = paymentInfo.accountName || 'NGUYEN THANH DAT';
   const amount = Number(paymentInfo.amount ?? activeOrder.finalAmount ?? 0);
   const transferContent = paymentInfo.transferContent || activeOrder.transferContent || '';
-  const staticQrUrl = paymentInfo.staticQrUrl || '/tpbank-qr.jpg';
+  const staticQrUrl = paymentInfo.staticQrUrl || '/mb-qr.png';
   const dynamicFailed = Boolean(imgErrorMap[activeOrder.orderId]);
   const displayQrSrc =
     qrMode === 'static' || dynamicFailed || !paymentInfo.qrImageUrl
@@ -257,7 +259,7 @@ function QrPaymentModalContent({
                         : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    Ảnh QR TPBank Gốc
+                    Ảnh QR {bankName} Gốc
                   </button>
                 </div>
               </div>
@@ -326,12 +328,20 @@ function QrPaymentModalContent({
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
                   <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                    <span className="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping" />
-                    <span>Đang chờ hệ thống xác nhận giao dịch tự động…</span>
+                    {activeState?.status === 'cancelled' || activeState?.status === 'failed' ? (
+                      <span className="font-semibold text-rose-600 dark:text-rose-400">
+                        Đơn hàng này đã {activeState.status === 'cancelled' ? 'bị hủy' : 'thất bại'}.
+                      </span>
+                    ) : (
+                      <>
+                        <span className="inline-block w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                        <span>Đang chờ hệ thống xác nhận giao dịch tự động…</span>
+                      </>
+                    )}
                   </div>
                   <button
                     type="button"
-                    disabled={isChecking}
+                    disabled={isChecking || activeState?.status === 'cancelled'}
                     onClick={() => checkOrderStatus(activeOrder.orderId, { manual: true })}
                     className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs"
                   >

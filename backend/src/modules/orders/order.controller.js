@@ -4,8 +4,8 @@ import { apiSuccess, apiError } from '../../utils/response.js';
 export const orderController = {
   async validateCoupon(req, res) {
     try {
-      const { code, amount } = req.body;
-      const result = await orderService.validateCoupon(code, amount);
+      const { code, amount, courseId, courses } = req.body;
+      const result = await orderService.validateCouponForCart({ code, amount, courseId, courses });
       return apiSuccess(res, result, 'Mã giảm giá hợp lệ');
     } catch (error) {
       return apiError(res, error.message, error.status || 400);
@@ -65,6 +65,15 @@ export const orderController = {
     try {
       const orders = await orderService.getMyOrders(req.user.id);
       return apiSuccess(res, orders, 'Lịch sử mua hàng');
+    } catch (error) {
+      return apiError(res, error.message, error.status || 400);
+    }
+  },
+
+  async cancelOrder(req, res) {
+    try {
+      const result = await orderService.cancelOrder(req.user.id, req.params.orderId);
+      return apiSuccess(res, result, 'Đã hủy đơn hàng chờ thanh toán');
     } catch (error) {
       return apiError(res, error.message, error.status || 400);
     }

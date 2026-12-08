@@ -19,12 +19,12 @@ export function buildTransferContent(orderId) {
 }
 
 export function buildPaymentInfo(orderId, amount) {
-  const bankCode = ENV.PAYMENT?.bankCode || 'TPB';
-  const bankName = ENV.PAYMENT?.bankName || 'TPBank';
-  const accountNumberDisplay = ENV.PAYMENT?.accountNumber || '00003720908';
+  const bankCode = ENV.PAYMENT?.bankCode || 'MB';
+  const bankName = ENV.PAYMENT?.bankName || 'MBBank';
+  const accountNumberDisplay = ENV.PAYMENT?.accountNumber || '0000000001';
   const accountNumber = accountNumberDisplay.replace(/\s+/g, '');
   const accountName = ENV.PAYMENT?.accountName || 'NGUYEN THANH DAT';
-  const staticQrUrl = ENV.PAYMENT?.staticQrUrl || '/tpbank-qr.jpg';
+  const staticQrUrl = ENV.PAYMENT?.staticQrUrl || '/mb-qr.png';
   const roundedAmount = Math.max(0, Math.round(Number(amount || 0)));
   const transferContent = buildTransferContent(orderId);
   const qrImageUrl = `https://img.vietqr.io/image/${encodeURIComponent(bankCode)}-${encodeURIComponent(accountNumber)}-compact2.png?amount=${roundedAmount}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(accountName)}`;
@@ -229,7 +229,7 @@ async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmou
 }
 
 function normalizeBankDigits(account) {
-  return String(account || '').replace(/\D/g, '').replace(/^0+/, '');
+  return String(account || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
 }
 
 function extractOrderHexPrefix(text) {
@@ -256,13 +256,14 @@ function normalizeWebhookTransactions(body) {
 
 export const orderService = {
   // 1. Kiểm tra mã giảm giá trực tiếp trong bảng dbo.ma_giam_gia (SQL Server)
-  async validateCoupon(code, amount) {
+  async validateCoupon(code, amount, courseId = null) {
     if (!code) throw new Error('Vui lòng nhập mã giảm giá');
     const cleanCode = String(code).trim().toUpperCase();
     const numericAmount = Number(amount);
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
       throw new Error('Giá trị đơn hàng không hợp lệ');
     }
+    const targetCourseId = courseId && UUID_PATTERN.test(String(courseId)) ? String(courseId) : null;
 
     const res = await sqlQuery(
       `SELECT TOP 1 * FROM dbo.ma_giam_gia
@@ -270,12 +271,18 @@ export const orderService = {
          AND (ngay_bat_dau IS NULL OR ngay_bat_dau <= SYSDATETIME())
          AND (ngay_ket_thuc IS NULL OR ngay_ket_thuc >= SYSDATETIME())
          AND (so_luong_toi_da IS NULL OR ISNULL(so_luot_da_dung, 0) < so_luong_toi_da)`,
-      { code: cleanCode }
+      { code: cleanCode, courseId: targetCourseId }
     );
 
     const coupon = res.rows[0];
     if (!coupon) {
       throw new Error('Mã giảm giá không tồn tại hoặc đã hết hạn');
+    }
+    if (
+      coupon.ma_khoa_hoc &&
+      (!targetCourseId || String(coupon.ma_khoa_hoc).toLowerCase() !== targetCourseId.toLowerCase())
+    ) {
+      throw new Error('Mã giảm giá này chỉ áp dụng cho khóa học khác');
     }
 
     let discountAmount = 0;
@@ -298,8 +305,42 @@ export const orderService = {
     return {
       couponId: coupon.ma_giam_gia,
       code: coupon.ma_code,
+      applicableCourseId: coupon.ma_khoa_hoc || targetCourseId,
       discountAmount,
       finalAmount: Math.max(0, numericAmount - discountAmount),
+    };
+  },
+
+  async validateCouponForCart({ code, amount, courseId = null, courses = null } = {}) {
+    if (Array.isArray(courses) && courses.length > 0) {
+      const validItems = courses
+        .filter((item) => item && typeof item.id === 'string' && UUID_PATTERN.test(item.id) && Number(item.price) > 0)
+        .sort((a, b) => Number(b.price) - Number(a.price));
+      if (validItems.length === 0) {
+        throw new Error('Giỏ hàng không có khóa học hợp lệ để áp dụng mã giảm giá');
+      }
+      let lastCourseMismatchErr = null;
+      for (const item of validItems) {
+        try {
+          const result = await this.validateCoupon(code, Number(item.price), item.id);
+          return {
+            ...result,
+            targetCourseId: item.id,
+          };
+        } catch (err) {
+          if (String(err.message || '').includes('khóa học khác')) {
+            lastCourseMismatchErr = err;
+            continue;
+          }
+          throw err;
+        }
+      }
+      throw lastCourseMismatchErr || new Error('Mã giảm giá không áp dụng cho các khóa học trong giỏ hàng');
+    }
+    const result = await this.validateCoupon(code, amount, courseId);
+    return {
+      ...result,
+      targetCourseId: courseId || result.applicableCourseId || null,
     };
   },
 
@@ -338,7 +379,7 @@ export const orderService = {
     let maGiamGiaId = null;
 
     if (couponCode) {
-      const couponCheck = await this.validateCoupon(couponCode, price);
+      const couponCheck = await this.validateCoupon(couponCode, price, targetCourseId);
       discountAmount = couponCheck.discountAmount;
       maGiamGiaId = couponCheck.couponId;
     }
@@ -376,15 +417,15 @@ export const orderService = {
 
         IF @maGiamGiaId IS NOT NULL
         BEGIN
-          UPDATE dbo.ma_giam_gia WITH (UPDLOCK, HOLDLOCK)
-          SET so_luot_da_dung = ISNULL(so_luot_da_dung, 0) + 1
-          WHERE ma_giam_gia = @maGiamGiaId
-            AND kich_hoat = 1
-            AND (ngay_bat_dau IS NULL OR ngay_bat_dau <= SYSDATETIME())
-            AND (ngay_ket_thuc IS NULL OR ngay_ket_thuc >= SYSDATETIME())
-            AND (so_luong_toi_da IS NULL OR ISNULL(so_luot_da_dung, 0) < so_luong_toi_da);
-
-          IF @@ROWCOUNT <> 1
+          IF NOT EXISTS (
+            SELECT 1 FROM dbo.ma_giam_gia WITH (UPDLOCK, HOLDLOCK)
+            WHERE ma_giam_gia = @maGiamGiaId
+              AND kich_hoat = 1
+              AND (ngay_bat_dau IS NULL OR ngay_bat_dau <= SYSDATETIME())
+              AND (ngay_ket_thuc IS NULL OR ngay_ket_thuc >= SYSDATETIME())
+              AND (so_luong_toi_da IS NULL OR ISNULL(so_luot_da_dung, 0) < so_luong_toi_da)
+              AND (ma_khoa_hoc IS NULL OR ma_khoa_hoc = @courseId)
+          )
           BEGIN
             ;THROW 50005, 'Mã giảm giá đã hết lượt sử dụng hoặc không còn hiệu lực', 1;
           END;
@@ -403,7 +444,18 @@ export const orderService = {
           WHERE kich_hoat = 1
             AND (
               (@paymentMethod = N'VNPAY' AND UPPER(ten_cong) LIKE N'%VNPAY%')
-              OR (@paymentMethod = N'BANK' AND (UPPER(ten_cong) LIKE N'%NGAN HANG%' OR UPPER(ten_cong) LIKE N'%BANK%' OR ten_cong LIKE N'%Chuyển khoản%'))
+              OR (
+                @paymentMethod = N'BANK'
+                AND (
+                  UPPER(ten_cong) LIKE N'%NGAN HANG%'
+                  OR UPPER(ten_cong) LIKE N'%NGÂN HÀNG%'
+                  OR UPPER(ten_cong) LIKE N'%BANK%'
+                  OR UPPER(ten_cong) LIKE N'%CHUYỂN KHOẢN%'
+                  OR UPPER(ten_cong) LIKE N'%SEPAY%'
+                  OR UPPER(ten_cong) LIKE N'%VIETQR%'
+                  OR ten_cong LIKE N'%Chuyển khoản%'
+                )
+              )
             )
           ORDER BY ngay_tao ASC
         );
@@ -483,14 +535,17 @@ export const orderService = {
       /* FIND_PENDING_ORDER_FOR_COURSE */
       SELECT TOP 1
         dh.ma_don_hang,
+        dh.ma_giam_gia,
         dh.tong_tien,
         dh.so_tien_giam,
         dh.so_tien_phai_tra,
         dh.trang_thai,
-        kh.ten_khoa_hoc
+        kh.ten_khoa_hoc,
+        mg.ma_code
       FROM dbo.don_hang dh
       JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_don_hang = dh.ma_don_hang
       JOIN dbo.khoa_hoc kh ON kh.id = ctdh.ma_khoa_hoc
+      LEFT JOIN dbo.ma_giam_gia mg ON mg.ma_giam_gia = dh.ma_giam_gia
       WHERE dh.ma_hoc_vien = @userId
         AND ctdh.ma_khoa_hoc = @courseId
         AND dh.trang_thai IN (N'cho thanh toan', N'pending')
@@ -499,34 +554,42 @@ export const orderService = {
       { userId, courseId: targetCourseId }
     );
 
+    const requestedCoupon = payload?.couponCode ? String(payload.couponCode).trim().toUpperCase() : '';
     const existingOrder = pendingRes.rows[0];
     if (existingOrder) {
-      const finalAmount = Number(existingOrder.so_tien_phai_tra || 0);
-      const paymentInfo = buildPaymentInfo(existingOrder.ma_don_hang, finalAmount);
-      const sepayCheckout = buildSepayPgCheckout(existingOrder.ma_don_hang, {
-        amount: finalAmount,
-        courseTitle: existingOrder.ten_khoa_hoc,
-        returnPath: payload?.returnPath,
-      });
-      return {
-        reused: true,
-        order: {
-          orderId: existingOrder.ma_don_hang,
-          orderCode: existingOrder.ma_don_hang,
+      const existingCoupon = String(existingOrder.ma_code || '').trim().toUpperCase();
+      if (requestedCoupon && requestedCoupon !== existingCoupon) {
+        // Kiểm tra mã mới hợp lệ trước khi hủy đơn chờ cũ
+        await this.validateCoupon(requestedCoupon, Number(existingOrder.tong_tien || 0), targetCourseId);
+        await this.cancelOrder(userId, existingOrder.ma_don_hang);
+      } else {
+        const finalAmount = Number(existingOrder.so_tien_phai_tra || 0);
+        const paymentInfo = buildPaymentInfo(existingOrder.ma_don_hang, finalAmount);
+        const sepayCheckout = buildSepayPgCheckout(existingOrder.ma_don_hang, {
+          amount: finalAmount,
           courseTitle: existingOrder.ten_khoa_hoc,
-          amount: Number(existingOrder.tong_tien || 0),
-          discountAmount: Number(existingOrder.so_tien_giam || 0),
-          finalAmount,
-          status: 'pending',
-          paid: false,
-          paymentMethod: String(payload?.paymentMethod || 'BANK').toUpperCase(),
-          paymentVerified: false,
-          transferContent: paymentInfo.transferContent,
-          paymentInfo,
-          sepayCheckout,
-          sqlServerSynced: isLiveSqlConnected(),
-        },
-      };
+          returnPath: payload?.returnPath,
+        });
+        return {
+          reused: true,
+          order: {
+            orderId: existingOrder.ma_don_hang,
+            orderCode: existingOrder.ma_don_hang,
+            courseTitle: existingOrder.ten_khoa_hoc,
+            amount: Number(existingOrder.tong_tien || 0),
+            discountAmount: Number(existingOrder.so_tien_giam || 0),
+            finalAmount,
+            status: 'pending',
+            paid: false,
+            paymentMethod: String(payload?.paymentMethod || 'BANK').toUpperCase(),
+            paymentVerified: false,
+            transferContent: paymentInfo.transferContent,
+            paymentInfo,
+            sepayCheckout,
+            sqlServerSynced: isLiveSqlConnected(),
+          },
+        };
+      }
     }
 
     const order = await this.checkout(userId, {
@@ -539,9 +602,15 @@ export const orderService = {
   async syncOrderWithSepayPg(orderId, expectedAmount) {
     const client = getSepayPgClient();
     if (!client) return false;
+    let timer;
     try {
       const invoiceNumber = buildTransferContent(orderId);
-      const resp = await client.order.retrieve(invoiceNumber);
+      const resp = await Promise.race([
+        client.order.retrieve(invoiceNumber),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('SEPAY_SYNC_TIMEOUT')), 3500);
+        }),
+      ]);
       const orderData = resp?.data?.data || resp?.data || {};
       const orderStatus = String(orderData.order_status || '').toUpperCase();
       const currency = String(orderData.order_currency || 'VND').toUpperCase();
@@ -559,6 +628,8 @@ export const orderService = {
       return Boolean(outcome && ['confirmed', 'already_paid'].includes(outcome.resultStatus));
     } catch {
       return false;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   },
 
@@ -879,36 +950,94 @@ export const orderService = {
     });
   },
 
+  async cancelOrder(userId, orderId) {
+    if (!orderId || typeof orderId !== 'string' || !UUID_PATTERN.test(orderId)) {
+      throw createHttpError(400, 'Mã đơn hàng không hợp lệ');
+    }
+    const res = await withTransaction((txQuery) =>
+      txQuery(
+        `
+        /* CANCEL_PENDING_ORDER */
+        DECLARE @orderStatus NVARCHAR(30);
+        SELECT TOP 1 @orderStatus = trang_thai
+        FROM dbo.don_hang WITH (UPDLOCK, HOLDLOCK)
+        WHERE ma_don_hang = @orderId AND ma_hoc_vien = @userId;
+
+        IF @orderStatus IS NULL
+          THROW 50011, 'Không tìm thấy đơn hàng', 1;
+
+        IF @orderStatus NOT IN (N'cho thanh toan', N'pending')
+          THROW 50012, 'Chỉ có thể hủy đơn hàng đang ở trạng thái chờ thanh toán', 1;
+
+        UPDATE dbo.don_hang
+        SET trang_thai = N'da huy',
+            ngay_cap_nhat = SYSDATETIME()
+        WHERE ma_don_hang = @orderId AND ma_hoc_vien = @userId;
+
+        UPDATE dbo.thanh_toan
+        SET trang_thai = N'huy'
+        WHERE ma_don_hang = @orderId AND trang_thai = N'cho xu ly';
+
+        SELECT @orderId AS orderId, N'cancelled' AS status;
+        `,
+        { orderId, userId }
+      )
+    );
+    return {
+      orderId: res.rows[0]?.orderId || orderId,
+      status: 'cancelled',
+      sqlServerSynced: isLiveSqlConnected(),
+    };
+  },
+
   async requestRefund(userId, orderId, { reason, lyDo } = {}) {
+    if (!orderId || typeof orderId !== 'string' || !UUID_PATTERN.test(orderId)) {
+      throw createHttpError(400, 'Mã đơn hàng không hợp lệ');
+    }
     const rawReason = reason ?? lyDo;
     if (typeof rawReason !== 'string') throw new Error('Vui lòng nhập lý do hoàn tiền');
     const finalReason = rawReason.trim();
-    if (finalReason.length < 5 || finalReason.length > 2000) {
-      throw new Error('Lý do hoàn tiền phải từ 5 đến 2.000 ký tự');
+    if (finalReason.length < 5 || finalReason.length > 1000) {
+      throw new Error('Lý do hoàn tiền phải từ 5 đến 1.000 ký tự');
     }
 
     const request = await withTransaction((txQuery) => txQuery(
       `
-      IF NOT EXISTS (
-        SELECT 1 FROM dbo.don_hang WITH (UPDLOCK, HOLDLOCK)
-        WHERE ma_don_hang = @orderId AND ma_hoc_vien = @userId
-          AND trang_thai IN (N'paid', N'da thanh toan')
-      )
+      /* REQUEST_REFUND */
+      DECLARE @paymentId UNIQUEIDENTIFIER;
+      DECLARE @refundAmount DECIMAL(12,2);
+
+      SELECT TOP 1
+        @paymentId = tt.ma_thanh_toan,
+        @refundAmount = dh.so_tien_phai_tra
+      FROM dbo.don_hang dh WITH (UPDLOCK, HOLDLOCK)
+      JOIN dbo.thanh_toan tt WITH (UPDLOCK, HOLDLOCK) ON tt.ma_don_hang = dh.ma_don_hang
+      WHERE dh.ma_don_hang = @orderId
+        AND dh.ma_hoc_vien = @userId
+        AND dh.trang_thai IN (N'paid', N'da thanh toan')
+        AND tt.trang_thai = N'thanh cong'
+      ORDER BY tt.thoi_gian_tao DESC;
+
+      IF @paymentId IS NULL
         THROW 50001, 'Chỉ đơn đã thanh toán của bạn mới đủ điều kiện yêu cầu hoàn tiền', 1;
 
-      IF EXISTS (SELECT 1 FROM dbo.yeu_cau_hoan_tien WITH (UPDLOCK, HOLDLOCK) WHERE ma_don_hang = @orderId)
+      IF EXISTS (
+        SELECT 1 FROM dbo.yeu_cau_hoan_tien WITH (UPDLOCK, HOLDLOCK)
+        WHERE ma_thanh_toan = @paymentId
+      )
         THROW 50002, 'Đơn hàng này đã có yêu cầu hoàn tiền', 1;
 
-      INSERT INTO dbo.yeu_cau_hoan_tien (ma_yeu_cau, ma_don_hang, nguoi_dung_id, ly_do, trang_thai)
-      VALUES (NEWID(), @orderId, @userId, @reason, N'pending');
+      DECLARE @refundId UNIQUEIDENTIFIER = NEWID();
+      INSERT INTO dbo.yeu_cau_hoan_tien (ma_yeu_cau, ma_thanh_toan, ma_hoc_vien, ly_do, so_tien_hoan, trang_thai)
+      VALUES (@refundId, @paymentId, @userId, @reason, @refundAmount, N'cho xu ly');
 
-      SELECT TOP 1 ma_yeu_cau, ma_don_hang, ly_do, trang_thai, ngay_tao
+      SELECT TOP 1 ma_yeu_cau, ma_thanh_toan, ma_hoc_vien, ly_do, so_tien_hoan, trang_thai, ngay_yeu_cau
       FROM dbo.yeu_cau_hoan_tien
-      WHERE ma_don_hang = @orderId AND nguoi_dung_id = @userId;
+      WHERE ma_yeu_cau = @refundId;
       `,
       { orderId, userId, reason: finalReason }
     ));
     if (!request.rows[0]) throw new Error('Không thể lưu yêu cầu hoàn tiền');
-    return { ...request.rows[0], sqlServerSynced: isLiveSqlConnected() };
+    return { ...request.rows[0], orderId, sqlServerSynced: isLiveSqlConnected() };
   },
 };

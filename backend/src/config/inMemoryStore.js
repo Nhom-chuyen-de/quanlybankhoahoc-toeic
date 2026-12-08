@@ -627,12 +627,37 @@ export function executeInMemoryQuery(sqlText, params = {}) {
       .map((dh) => {
         const ct = store.chi_tiet_don_hang.find((c) => sameId(c.ma_don_hang, dh.ma_don_hang));
         const kh = store.khoa_hoc.find((k) => sameId(k.id, ct?.ma_khoa_hoc));
+        const mg = dh.ma_giam_gia
+          ? store.ma_giam_gia.find((m) => sameId(m.ma_giam_gia, dh.ma_giam_gia))
+          : null;
         return {
           ...dh,
           ten_khoa_hoc: kh?.ten_khoa_hoc || null,
+          ma_code: mg?.ma_code || null,
         };
       });
     return respond(matches.slice(0, 1));
+  }
+
+  // 5.0a2 CANCEL_PENDING_ORDER
+  if (qLower.includes('/* cancel_pending_order */')) {
+    const order = store.don_hang.find(
+      (d) => sameId(d.ma_don_hang, params.orderId) && sameId(d.ma_hoc_vien, params.userId)
+    );
+    if (!order) {
+      throw new Error('Không tìm thấy đơn hàng');
+    }
+    if (!['cho thanh toan', 'pending'].includes(String(order.trang_thai || '').toLowerCase())) {
+      throw new Error('Chỉ có thể hủy đơn hàng đang ở trạng thái chờ thanh toán');
+    }
+    order.trang_thai = 'da huy';
+    order.ngay_cap_nhat = new Date().toISOString();
+    for (const t of store.thanh_toan) {
+      if (sameId(t.ma_don_hang, order.ma_don_hang) && t.trang_thai === 'cho xu ly') {
+        t.trang_thai = 'huy';
+      }
+    }
+    return respond([{ orderId: order.ma_don_hang, status: 'cancelled' }], 1);
   }
 
   // 5.0b ORDER_PAYMENT_STATUS
@@ -725,6 +750,18 @@ export function executeInMemoryQuery(sqlText, params = {}) {
 
     order.trang_thai = 'da thanh toan';
     order.ngay_cap_nhat = new Date().toISOString();
+    if (order.ma_giam_gia) {
+      const coupon = store.ma_giam_gia.find((c) => sameId(c.ma_giam_gia, order.ma_giam_gia));
+      if (coupon) {
+        if (
+          coupon.so_luong_toi_da != null &&
+          Number(coupon.so_luot_da_dung || 0) >= Number(coupon.so_luong_toi_da)
+        ) {
+          throw new Error('Ma giam gia da het luot su dung.');
+        }
+        coupon.so_luot_da_dung = Number(coupon.so_luot_da_dung || 0) + 1;
+      }
+    }
 
     const items = store.chi_tiet_don_hang.filter((c) => sameId(c.ma_don_hang, order.ma_don_hang));
     for (const item of items) {
@@ -769,6 +806,18 @@ export function executeInMemoryQuery(sqlText, params = {}) {
     payment.thoi_gian_xac_nhan = new Date().toISOString();
     order.trang_thai = 'da thanh toan';
     order.ngay_cap_nhat = new Date().toISOString();
+    if (order.ma_giam_gia) {
+      const coupon = store.ma_giam_gia.find((c) => sameId(c.ma_giam_gia, order.ma_giam_gia));
+      if (coupon) {
+        if (
+          coupon.so_luong_toi_da != null &&
+          Number(coupon.so_luot_da_dung || 0) >= Number(coupon.so_luong_toi_da)
+        ) {
+          throw new Error('Ma giam gia da het luot su dung.');
+        }
+        coupon.so_luot_da_dung = Number(coupon.so_luot_da_dung || 0) + 1;
+      }
+    }
 
     const items = store.chi_tiet_don_hang.filter((c) => sameId(c.ma_don_hang, order.ma_don_hang));
     for (const item of items) {
@@ -836,7 +885,8 @@ export function executeInMemoryQuery(sqlText, params = {}) {
         sameId(item.ma_giam_gia, params.maGiamGiaId) && Number(item.kich_hoat) === 1 &&
         (!item.ngay_bat_dau || new Date(item.ngay_bat_dau).getTime() <= now) &&
         (!item.ngay_ket_thuc || new Date(item.ngay_ket_thuc).getTime() >= now) &&
-        (item.so_luong_toi_da == null || Number(item.so_luot_da_dung || 0) < Number(item.so_luong_toi_da))
+        (item.so_luong_toi_da == null || Number(item.so_luot_da_dung || 0) < Number(item.so_luong_toi_da)) &&
+        (!item.ma_khoa_hoc || sameId(item.ma_khoa_hoc, params.courseId))
       );
       if (!coupon) throw new Error('Mã giảm giá đã hết lượt sử dụng hoặc không còn hiệu lực');
     }
@@ -858,17 +908,16 @@ export function executeInMemoryQuery(sqlText, params = {}) {
       ma_khoa_hoc: params.courseId,
       don_gia: Number(params.tongTien || 0),
     });
-    if (params.maGiamGiaId) {
-      const coupon = store.ma_giam_gia.find((item) => sameId(item.ma_giam_gia, params.maGiamGiaId));
-      coupon.so_luot_da_dung = Number(coupon.so_luot_da_dung || 0) + 1;
-    }
     const methodUpper = String(params.paymentMethod || 'VNPAY').toUpperCase();
     const gateway =
       store.cong_thanh_toan.find(
         (g) =>
           Number(g.kich_hoat) === 1 &&
           ((methodUpper === 'VNPAY' && g.ten_cong.toUpperCase().includes('VNPAY')) ||
-            (methodUpper === 'BANK' && g.ten_cong.toLowerCase().includes('chuyển khoản')))
+            (methodUpper === 'BANK' &&
+              ['chuyển khoản', 'ngân hàng', 'ngan hang', 'bank', 'sepay', 'vietqr'].some((kw) =>
+                g.ten_cong.toLowerCase().includes(kw)
+              )))
       ) || store.cong_thanh_toan.find((g) => Number(g.kich_hoat) === 1);
     if (gateway) {
       store.thanh_toan.unshift({
@@ -1005,21 +1054,29 @@ export function executeInMemoryQuery(sqlText, params = {}) {
         sameId(row.ma_hoc_vien, params.userId) &&
         ['paid', 'da thanh toan'].includes(row.trang_thai)
       );
-      if (!order || store.yeu_cau_hoan_tien.some((r) => sameId(r.ma_don_hang, params.orderId))) {
-        return respond([]);
+      const payment = order && store.thanh_toan.find(
+        (t) => sameId(t.ma_don_hang, order.ma_don_hang) && t.trang_thai === 'thanh cong'
+      );
+      if (!order || !payment) {
+        throw new Error('Chỉ đơn đã thanh toán của bạn mới đủ điều kiện yêu cầu hoàn tiền');
+      }
+      if (store.yeu_cau_hoan_tien.some((r) => sameId(r.ma_thanh_toan, payment.ma_thanh_toan))) {
+        throw new Error('Đơn hàng này đã có yêu cầu hoàn tiền');
       }
       const request = {
         ma_yeu_cau: crypto.randomUUID(),
-        ma_don_hang: params.orderId,
-        nguoi_dung_id: params.userId,
+        ma_thanh_toan: payment.ma_thanh_toan,
+        ma_hoc_vien: params.userId,
         ly_do: params.reason,
-        trang_thai: 'pending',
-        ngay_tao: new Date().toISOString(),
+        so_tien_hoan: Number(order.so_tien_phai_tra || payment.so_tien || 0),
+        trang_thai: 'cho xu ly',
+        ngay_yeu_cau: new Date().toISOString(),
+        ngay_xu_ly: null,
       };
       store.yeu_cau_hoan_tien.push(request);
       return respond([request], 1);
     }
-    return respond(store.yeu_cau_hoan_tien.filter((r) => sameId(r.nguoi_dung_id, params.userId)));
+    return respond(store.yeu_cau_hoan_tien.filter((r) => sameId(r.ma_hoc_vien, params.userId)));
   }
 
   if (qLower.includes('from dbo.chi_tiet_don_hang')) {

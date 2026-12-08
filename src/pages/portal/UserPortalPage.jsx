@@ -3836,12 +3836,13 @@ function StudentCheckoutView({ setTab }) {
   const portalSql = usePortalSql();
   const toast = useToastContext();
   const [storeCourses, setStoreCourses] = useState([]);
-  const [couponCode, setCouponCode] = useState('GIAM300K');
+  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [couponCode, setCouponCode] = useState('');
   const [discountAmount, setDiscountAmount] = useState(0);
   const [couponApplied, setCouponApplied] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('bank');
   const [isSuccess, setIsSuccess] = useState(false);
-  const [createdInvoiceCode, setCreatedInvoiceCode] = useState('#INV-2026-9921');
+  const [createdInvoiceCode, setCreatedInvoiceCode] = useState('');
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [qrOrders, setQrOrders] = useState([]);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
@@ -3849,9 +3850,13 @@ function StudentCheckoutView({ setTab }) {
   const refreshSqlOverview = portalSql?.refreshSqlOverview;
 
   const enrolledCourses = portalSql?.sqlOverview?.enrolledCourses || [];
-  const purchasableCourse = storeCourses.find(
+  const availableCourses = storeCourses.filter(
     (course) => !enrolledCourses.some((enrolled) => String(enrolled.id).toLowerCase() === String(course.id).toLowerCase())
   );
+  const purchasableCourse =
+    availableCourses.find((course) => String(course.id).toLowerCase() === String(selectedCourseId).toLowerCase()) ||
+    availableCourses[0] ||
+    null;
   const originalTotal = Number(purchasableCourse?.price || 0);
   const finalTotal = Math.max(0, originalTotal - discountAmount);
 
@@ -3924,12 +3929,27 @@ function StudentCheckoutView({ setTab }) {
   }, [location.search, navigate, refreshSqlOverview, toast]);
 
   const handleApplyCoupon = async () => {
+    if (!purchasableCourse?.id) {
+      toast.warning('Vui lòng chọn khóa học cần thanh toán');
+      return;
+    }
+    if (!couponCode.trim()) {
+      toast.warning('Vui lòng nhập mã giảm giá');
+      return;
+    }
     try {
       const res = await studentPortalService.validateCoupon({
-        code: couponCode,
+        code: couponCode.trim(),
         amount: originalTotal,
+        courseId: purchasableCourse.id,
       });
       if (res?.success && res?.data) {
+        if (Number(res.data.finalAmount ?? 0) <= 0) {
+          setDiscountAmount(0);
+          setCouponApplied(false);
+          toast.warning('Mã giảm giá này làm số tiền thanh toán về 0đ, chưa hỗ trợ qua QR.');
+          return;
+        }
         const disc = Number(res.data.discountAmount ?? 0);
         setDiscountAmount(disc);
         setCouponApplied(true);
@@ -3945,12 +3965,12 @@ function StudentCheckoutView({ setTab }) {
   };
 
   const handleCheckoutNow = async () => {
-    if (isSubmittingOrder) return;
+    if (isSubmittingOrder || !purchasableCourse?.id) return;
     setIsSubmittingOrder(true);
     try {
       const res = await studentPortalService.initQRPayment({
-        courseId: purchasableCourse?.id,
-        couponCode: couponApplied ? couponCode : null,
+        courseId: purchasableCourse.id,
+        couponCode: couponApplied ? couponCode.trim() : null,
         paymentMethod: paymentMethod.toUpperCase(),
         returnPath: '/hoc-vien',
       });
@@ -3961,7 +3981,7 @@ function StudentCheckoutView({ setTab }) {
       setCreatedInvoiceCode(orderObj.transferContent || orderObj.orderCode || String(orderObj.orderId));
       setQrOrders([orderObj]);
       setIsQrModalOpen(true);
-      toast.info('Vui lòng quét mã QR TPBank và giữ nguyên nội dung chuyển khoản để tự động mở khóa học.');
+      toast.info('Vui lòng quét mã QR MBBank và giữ nguyên nội dung chuyển khoản để tự động mở khóa học.');
       setIsSuccess(true);
     } catch (err) {
       toast.error(err.message || 'Không thể tạo đơn hàng. Vui lòng thử lại.');
@@ -3991,7 +4011,7 @@ function StudentCheckoutView({ setTab }) {
           </div>
           <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">Đơn Hàng Đang Chờ Thanh Toán</h3>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-            Mã nội dung chuyển khoản <strong className="text-slate-800 dark:text-slate-200 font-mono">{createdInvoiceCode}</strong> đã được tạo. Khóa học sẽ tự động mở ngay khi webhook xác nhận tiền vào tài khoản TPBank.
+            Mã nội dung chuyển khoản <strong className="text-slate-800 dark:text-slate-200 font-mono">{createdInvoiceCode}</strong> đã được tạo. Khóa học sẽ tự động mở ngay khi webhook xác nhận tiền vào tài khoản MBBank.
           </p>
           <div className="flex flex-wrap justify-center gap-2.5">
             {qrOrders.length > 0 && (
@@ -4018,9 +4038,32 @@ function StudentCheckoutView({ setTab }) {
               <div className="flex items-center justify-between">
                 <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Khóa học mới</h4>
                 <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
-                  {purchasableCourse ? '1 khóa học' : 'Đã đăng ký hết'}
+                  {availableCourses.length > 0 ? `${availableCourses.length} khóa khả dụng` : 'Đã đăng ký hết'}
                 </span>
               </div>
+
+              {availableCourses.length > 1 && (
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
+                    Chọn khóa học muốn đăng ký
+                  </label>
+                  <select
+                    value={purchasableCourse?.id || ''}
+                    onChange={(e) => {
+                      setSelectedCourseId(e.target.value);
+                      setCouponApplied(false);
+                      setDiscountAmount(0);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    {availableCourses.map((course) => (
+                      <option key={course.id} value={course.id}>
+                        {course.title} — {Number(course.price || 0).toLocaleString('vi-VN')} đ
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -4049,6 +4092,7 @@ function StudentCheckoutView({ setTab }) {
                   <input
                     type="text"
                     value={couponCode}
+                    placeholder="Nhập mã giảm giá (VD: TOEICMASTER2026)"
                     onChange={(e) => {
                       setCouponCode(e.target.value);
                       setCouponApplied(false);
@@ -4069,10 +4113,10 @@ function StudentCheckoutView({ setTab }) {
             {/* Cổng thanh toán */}
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-3.5">
               <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">Chọn phương thức thanh toán</h4>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">Hỗ trợ VietQR TPBank tự động đối soát qua Webhook — mở khóa học ngay sau khi chuyển khoản.</p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <p className="text-[11px] text-emerald-700 dark:text-emerald-400">Hỗ trợ VietQR MBBank tự động đối soát qua Webhook — mở khóa học ngay sau khi chuyển khoản.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
-                  { id: 'bank', name: 'TPBank VietQR', desc: 'Tự động mở khóa 24/7', accent: 'text-emerald-600' },
+                  { id: 'bank', name: 'MBBank VietQR', desc: 'Tự động mở khóa 24/7', accent: 'text-emerald-600' },
                   { id: 'vnpay', name: 'VNPAY QR', desc: 'Quét mã qua cổng', accent: 'text-blue-600' },
                 ].map((item) => {
                   const selected = paymentMethod === item.id;
@@ -4132,7 +4176,7 @@ function StudentCheckoutView({ setTab }) {
               className="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 disabled:opacity-60 disabled:cursor-wait text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-indigo-600/25 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
             >
               <CreditCard className="w-4 h-4" />
-              <span>{isSubmittingOrder ? 'Đang tạo mã QR…' : 'Thanh Toán Qua QR TPBank'}</span>
+              <span>{isSubmittingOrder ? 'Đang tạo mã QR…' : 'Thanh Toán Qua QR MBBank'}</span>
             </button>
           </div>
         </div>
@@ -4797,6 +4841,46 @@ function StudentHistorySupportView({ setTab }) {
   const [qrOrders, setQrOrders] = useState([]);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [loadingOrderId, setLoadingOrderId] = useState(null);
+  const [cancellingOrderId, setCancellingOrderId] = useState(null);
+  const [refundOrder, setRefundOrder] = useState(null);
+  const [refundReason, setRefundReason] = useState('');
+  const [submittingRefund, setSubmittingRefund] = useState(false);
+
+  const handleCancelPendingOrder = async (orderId) => {
+    if (!orderId || cancellingOrderId) return;
+    setCancellingOrderId(orderId);
+    try {
+      await studentPortalService.cancelOrder(orderId);
+      toast.success('Đã hủy đơn hàng chờ thanh toán.');
+      await portalSql?.refreshSqlOverview?.();
+    } catch (err) {
+      toast.error(err.message || 'Không thể hủy đơn hàng.');
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
+
+  const handleSubmitRefund = async (e) => {
+    e.preventDefault();
+    if (!refundOrder?.orderId || submittingRefund) return;
+    const trimmed = refundReason.trim();
+    if (trimmed.length < 5) {
+      toast.warning('Vui lòng nhập lý do hoàn tiền ít nhất 5 ký tự.');
+      return;
+    }
+    setSubmittingRefund(true);
+    try {
+      await studentPortalService.requestRefund(refundOrder.orderId, trimmed);
+      toast.success('Đã gửi yêu cầu hoàn tiền tới quản trị viên.');
+      setRefundOrder(null);
+      setRefundReason('');
+      await portalSql?.refreshSqlOverview?.();
+    } catch (err) {
+      toast.error(err.message || 'Không thể gửi yêu cầu hoàn tiền.');
+    } finally {
+      setSubmittingRefund(false);
+    }
+  };
 
   const handleResumeOrderPayment = async (orderId) => {
     if (!orderId || loadingOrderId) return;
@@ -4850,25 +4934,43 @@ function StudentHistorySupportView({ setTab }) {
           <span className="text-[11px] font-bold text-slate-400">{transactions.length} giao dịch</span>
         </div>
         {transactions.map((tx) => {
-          const rawStatus = String(tx.status || '').toLowerCase();
+          const rawStatus = String(tx.rawStatus || tx.status || '').toLowerCase();
           const isPaid = rawStatus === 'thành công' || rawStatus === 'da thanh toan' || rawStatus === 'paid';
-          const isPending = rawStatus === 'cho thanh toan' || rawStatus === 'pending';
-          const statusLabel = isPaid ? 'Thành công' : isPending ? 'Chờ thanh toán' : tx.status;
+          const isPending = rawStatus === 'cho thanh toan' || rawStatus === 'pending' || rawStatus === 'chờ thanh toán';
+          const isCancelled = rawStatus === 'da huy' || rawStatus === 'cancelled' || rawStatus === 'đã hủy';
+          const isRefunded = rawStatus === 'da hoan tien' || rawStatus === 'hoan tien mot phan' || rawStatus.includes('hoàn tiền');
+          const statusLabel = isPaid
+            ? 'Thành công'
+            : isPending
+              ? 'Chờ thanh toán'
+              : isCancelled
+                ? 'Đã hủy'
+                : rawStatus === 'that bai'
+                  ? 'Thất bại'
+                  : rawStatus === 'da hoan tien'
+                    ? 'Đã hoàn tiền'
+                    : rawStatus === 'hoan tien mot phan'
+                      ? 'Hoàn tiền một phần'
+                      : tx.status;
           const badgeClass = isPaid
             ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
             : isPending
               ? 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300'
-              : 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300';
+              : isCancelled
+                ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                : isRefunded
+                  ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300'
+                  : 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300';
 
           return (
             <div
-              key={tx.id}
+              key={tx.orderId || tx.id}
               className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/60 hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-all space-y-2 text-xs"
             >
               <div className="flex items-center justify-between font-bold gap-2">
                 <span className="font-mono text-slate-500 dark:text-slate-400 truncate">{tx.id}</span>
                 <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${badgeClass}`}>
-                  {isPaid ? <CheckCircle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                  {isPaid ? <CheckCircle className="w-3 h-3" /> : isCancelled ? <XCircle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
                   <span>{statusLabel}</span>
                 </span>
               </div>
@@ -4877,15 +4979,37 @@ function StudentHistorySupportView({ setTab }) {
                 <span>
                   {tx.date} • <strong className="text-slate-600 dark:text-slate-300">{tx.method || 'Chuyển khoản'}</strong>
                 </span>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   {isPending && tx.orderId && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={loadingOrderId === tx.orderId}
+                        onClick={() => handleResumeOrderPayment(tx.orderId)}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-[11px] font-extrabold shadow-xs"
+                      >
+                        {loadingOrderId === tx.orderId ? 'Đang mở…' : 'Mở QR / Thanh Toán'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={cancellingOrderId === tx.orderId}
+                        onClick={() => handleCancelPendingOrder(tx.orderId)}
+                        className="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-60 text-[11px] font-bold"
+                      >
+                        {cancellingOrderId === tx.orderId ? 'Đang hủy…' : 'Hủy đơn'}
+                      </button>
+                    </>
+                  )}
+                  {isPaid && tx.canRefund && tx.orderId && (
                     <button
                       type="button"
-                      disabled={loadingOrderId === tx.orderId}
-                      onClick={() => handleResumeOrderPayment(tx.orderId)}
-                      className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-[11px] font-extrabold shadow-xs"
+                      onClick={() => {
+                        setRefundOrder(tx);
+                        setRefundReason('');
+                      }}
+                      className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-bold"
                     >
-                      {loadingOrderId === tx.orderId ? 'Đang mở…' : 'Mở QR / Thanh Toán'}
+                      Yêu cầu hoàn tiền
                     </button>
                   )}
                   <strong className="text-sm font-black text-indigo-600 dark:text-indigo-400">
@@ -4897,6 +5021,56 @@ function StudentHistorySupportView({ setTab }) {
           );
         })}
       </div>
+
+      {refundOrder && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSubmitRefund}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="font-black text-sm text-slate-900 dark:text-white">
+                Yêu cầu hoàn tiền đơn hàng
+              </h4>
+              <button
+                type="button"
+                onClick={() => setRefundOrder(null)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="text-xs text-slate-500 dark:text-slate-400 space-y-1">
+              <p>Khóa học: <strong className="text-slate-800 dark:text-slate-200">{refundOrder.course}</strong></p>
+              <p>Số tiền: <strong className="text-indigo-600">{Number(refundOrder.amount || 0).toLocaleString('vi-VN')} đ</strong></p>
+            </div>
+            <textarea
+              rows={3}
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+              placeholder="Nhập lý do hoàn tiền (tối thiểu 5 ký tự)..."
+              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              required
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRefundOrder(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold"
+              >
+                Đóng
+              </button>
+              <button
+                type="submit"
+                disabled={submittingRefund}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-bold"
+              >
+                {submittingRefund ? 'Đang gửi…' : 'Gửi yêu cầu'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       <QrPaymentModal
         isOpen={isQrModalOpen}

@@ -261,16 +261,35 @@ export const learningService = {
       };
     });
 
-    const transactions = ordersRes.rows.map((o) => ({
-      id: o.so_hoa_don || o.ma_don_hang,
-      orderId: o.ma_don_hang,
-      date: o.ngay_tao ? new Date(o.ngay_tao).toLocaleDateString('vi-VN') : null,
-      course: o.ten_khoa_hoc || null,
-      amount: Number(o.so_tien_phai_tra || 0),
-      method: o.ten_cong || null,
-      status: ['da thanh toan', 'paid'].includes(String(o.trang_thai || '').toLowerCase()) ? 'Thành công' : o.trang_thai,
-      canRefund: ['da thanh toan', 'paid'].includes(String(o.trang_thai || '').toLowerCase()),
-    }));
+    const transactions = ordersRes.rows.map((o) => {
+      const raw = String(o.trang_thai || '').toLowerCase();
+      const isPaid = ['da thanh toan', 'paid'].includes(raw);
+      const isPending = ['cho thanh toan', 'pending'].includes(raw);
+      const statusLabel = isPaid
+        ? 'Thành công'
+        : isPending
+          ? 'Chờ thanh toán'
+          : raw === 'da huy'
+            ? 'Đã hủy'
+            : raw === 'that bai'
+              ? 'Thất bại'
+              : raw === 'da hoan tien'
+                ? 'Đã hoàn tiền'
+                : raw === 'hoan tien mot phan'
+                  ? 'Hoàn tiền một phần'
+                  : o.trang_thai;
+      return {
+        id: o.so_hoa_don || o.ma_don_hang,
+        orderId: o.ma_don_hang,
+        date: o.ngay_tao ? new Date(o.ngay_tao).toLocaleDateString('vi-VN') : null,
+        course: o.ten_khoa_hoc || null,
+        amount: Number(o.so_tien_phai_tra || 0),
+        method: o.ten_cong || null,
+        status: statusLabel,
+        rawStatus: o.trang_thai,
+        canRefund: isPaid,
+      };
+    });
 
     return {
       source: 'SQL_SERVER_QUANLYDAOTAO_HOPNHAT',

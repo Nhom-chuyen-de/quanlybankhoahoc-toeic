@@ -300,6 +300,7 @@ export default function CourseStorePage() {
   const [couponCode, setCouponCode] = useState('TOEICMASTER2026');
   const [couponApplied, setCouponApplied] = useState(false);
   const [couponDiscountValue, setCouponDiscountValue] = useState(0);
+  const [couponTargetCourseId, setCouponTargetCourseId] = useState(null);
   const [sqlCourses, setSqlCourses] = useState([]);
   const [coursesLoaded, setCoursesLoaded] = useState(false);
 
@@ -394,7 +395,10 @@ export default function CourseStorePage() {
   };
 
   const handleRemoveFromCart = (courseId) => {
-    setCart(cart.filter((item) => item.id !== courseId));
+    setCart((prev) => prev.filter((item) => item.id !== courseId));
+    setCouponApplied(false);
+    setCouponDiscountValue(0);
+    setCouponTargetCourseId(null);
   };
 
   const handleBuyNow = (course, e) => {
@@ -990,7 +994,7 @@ export default function CourseStorePage() {
                   </div>
                   <h4 className="text-lg font-black text-slate-900 dark:text-white">Đơn Hàng Đang Chờ Thanh Toán</h4>
                   <p className="text-xs text-slate-500 leading-relaxed px-2">
-                    Đã tạo {checkoutOrderCount} đơn hàng. Quét mã QR TPBank và chuyển khoản đúng nội dung để hệ thống tự động mở khóa khóa học.
+                    Đã tạo {checkoutOrderCount} đơn hàng. Quét mã QR MBBank và chuyển khoản đúng nội dung để hệ thống tự động mở khóa khóa học.
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 pt-1">
                     {qrOrders.length > 0 && (
@@ -1003,7 +1007,6 @@ export default function CourseStorePage() {
                     )}
                     <button
                       onClick={() => {
-                        setCart([]);
                         setIsCartOpen(false);
                         setCheckoutSuccess(false);
                       }}
@@ -1051,6 +1054,7 @@ export default function CourseStorePage() {
                       setCouponCode(e.target.value);
                       setCouponApplied(false);
                       setCouponDiscountValue(0);
+                      setCouponTargetCourseId(null);
                     }}
                     className="flex-1 px-3 py-1 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono font-bold uppercase"
                   />
@@ -1064,16 +1068,27 @@ export default function CourseStorePage() {
                         const res = await studentPortalService.validateCoupon({
                           code: couponCode.trim(),
                           amount: cartSubtotal,
+                          courses: cart.map((item) => ({ id: item.id, price: item.price })),
                         });
                         if (res?.success && res?.data) {
+                          if (Number(res.data.finalAmount ?? 0) <= 0) {
+                            setCouponApplied(false);
+                            setCouponDiscountValue(0);
+                            setCouponTargetCourseId(null);
+                            toast.warning('Mã giảm giá này làm số tiền thanh toán về 0đ, chưa hỗ trợ qua QR.');
+                            return;
+                          }
                           const disc = Number(res.data.discountAmount ?? 0);
                           setCouponDiscountValue(disc);
+                          setCouponTargetCourseId(res.data.targetCourseId || cart[0]?.id || null);
                           setCouponApplied(true);
                           toast.success(`Đã áp dụng mã ${res.data.code} (-${disc.toLocaleString('vi-VN')}đ)`);
                           return;
                         }
                       } catch (err) {
                         setCouponApplied(false);
+                        setCouponDiscountValue(0);
+                        setCouponTargetCourseId(null);
                         toast.error(err.message || 'Mã giảm giá không hợp lệ hoặc đã hết hạn');
                       }
                     }}
@@ -1101,7 +1116,7 @@ export default function CourseStorePage() {
                 </div>
 
                 <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                  Sau khi bấm thanh toán, hệ thống sẽ hiển thị mã QR TPBank kèm nội dung chuyển khoản riêng để tự động mở khóa học ngay khi nhận tiền.
+                  Sau khi bấm thanh toán, hệ thống sẽ hiển thị mã QR MBBank kèm nội dung chuyển khoản riêng để tự động mở khóa học ngay khi nhận tiền.
                 </p>
                 {coursesLoaded && sqlCourses.length === 0 && (
                   <p className="text-[11px] text-rose-600 dark:text-rose-400">
@@ -1134,9 +1149,14 @@ export default function CourseStorePage() {
                     try {
                       for (let idx = 0; idx < cart.length; idx += 1) {
                         const item = cart[idx];
+                        const useCouponForItem =
+                          couponApplied &&
+                          (couponTargetCourseId
+                            ? String(item.id).toLowerCase() === String(couponTargetCourseId).toLowerCase()
+                            : idx === 0);
                         const res = await studentPortalService.initQRPayment({
                           courseId: item.id,
-                          couponCode: couponApplied && idx === 0 ? couponCode : null,
+                          couponCode: useCouponForItem ? couponCode.trim() : null,
                           paymentMethod: 'BANK',
                           returnPath: '/store',
                         });
@@ -1161,7 +1181,7 @@ export default function CourseStorePage() {
                     if (createdOrders.length > 0) {
                       setQrOrders(createdOrders);
                       setIsQrModalOpen(true);
-                      toast.info('Vui lòng quét mã QR TPBank để hoàn tất thanh toán và tự động mở khóa khóa học.');
+                      toast.info('Vui lòng quét mã QR MBBank để hoàn tất thanh toán và tự động mở khóa khóa học.');
                     }
                   }}
                   disabled={isCheckingOut || !coursesLoaded || sqlCourses.length === 0 || cartContainsUnavailableCourse}
@@ -1175,7 +1195,7 @@ export default function CourseStorePage() {
                         ? 'Chưa có khóa học khả dụng'
                         : cartContainsUnavailableCourse
                           ? 'Cập nhật giỏ hàng để tiếp tục'
-                          : 'Thanh Toán Qua QR TPBank'}
+                          : 'Thanh Toán Qua QR MBBank'}
                   </span>
                 </button>
               </div>
@@ -1189,13 +1209,17 @@ export default function CourseStorePage() {
         orders={qrOrders}
         onClose={() => setIsQrModalOpen(false)}
         onOrderPaid={(paidData) => {
-          setQrOrders((prev) =>
-            prev.map((o) =>
+          setQrOrders((prev) => {
+            const next = prev.map((o) =>
               String(o.orderId).toLowerCase() === String(paidData.orderId).toLowerCase()
                 ? { ...o, status: 'paid', paid: true, unlocked: true, transactionCode: paidData.transactionCode }
                 : o
-            )
-          );
+            );
+            if (next.length > 0 && next.every((o) => o.paid && o.unlocked)) {
+              setCheckoutSuccess(false);
+            }
+            return next;
+          });
           setCart((prev) =>
             prev.filter((item) => String(item.id).toLowerCase() !== String(paidData.courseId || '').toLowerCase())
           );

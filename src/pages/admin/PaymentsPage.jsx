@@ -26,6 +26,14 @@ const formatVnd = (value) => {
   return `${value.toLocaleString('vi-VN')} ₫`;
 };
 
+const formatDateTime = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.valueOf())) return String(value);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 const statusOptions = [
   { value: '', label: 'Tất cả trạng thái' },
   { value: 'pending', label: 'Chờ xử lý' },
@@ -152,24 +160,27 @@ export default function PaymentsPage() {
     {
       title: 'Cổng thanh toán',
       key: 'gatewayName',
-      render: (val, row) => (
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-md bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-xs text-gray-600 dark:text-gray-300 font-bold shrink-0">
-            {row.gatewayCode === 'momo' ? (
-              <span className="text-pink-600 font-extrabold text-[10px]">MO</span>
-            ) : row.gatewayCode === 'vnpay' ? (
-              <span className="text-blue-600 font-extrabold text-[10px]">VN</span>
-            ) : row.gatewayCode === 'vietqr' ? (
-              <span className="text-emerald-600 font-extrabold text-[10px]">QR</span>
-            ) : (
-              <CreditCard className="w-3.5 h-3.5 text-gray-500" />
-            )}
+      render: (val, row) => {
+        const code = String(row.gatewayCode || val || '').toLowerCase();
+        return (
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-md bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-xs text-gray-600 dark:text-gray-300 font-bold shrink-0">
+              {code.includes('momo') ? (
+                <span className="text-pink-600 font-extrabold text-[10px]">MO</span>
+              ) : code.includes('vnpay') ? (
+                <span className="text-blue-600 font-extrabold text-[10px]">VN</span>
+              ) : code.includes('vietqr') || code.includes('sepay') || code.includes('chuyển khoản') || code.includes('ngân hàng') || code.includes('bank') ? (
+                <span className="text-emerald-600 font-extrabold text-[10px]">QR</span>
+              ) : (
+                <CreditCard className="w-3.5 h-3.5 text-gray-500" />
+              )}
+            </div>
+            <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+              {val}
+            </span>
           </div>
-          <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-            {val}
-          </span>
-        </div>
-      ),
+        );
+      },
     },
     {
       title: 'Số tiền',
@@ -199,7 +210,7 @@ export default function PaymentsPage() {
       key: 'createdAt',
       render: (val) => (
         <span className="text-xs text-gray-500 dark:text-gray-400 font-mono whitespace-nowrap">
-          {val}
+          {formatDateTime(val)}
         </span>
       ),
     },
@@ -207,7 +218,10 @@ export default function PaymentsPage() {
       // Yêu cầu: Cột "Admin xác nhận" chỉ hiện họ tên admin hoặc "Tự động"
       title: 'Admin xác nhận',
       key: 'confirmedBy',
-      render: (val) => {
+      render: (val, row) => {
+        if ((!val || val === '—') && row.status === 'success') {
+          return <span className="text-xs text-gray-600 dark:text-gray-300 font-medium">Tự động</span>;
+        }
         if (!val || val === '—') return <span className="text-gray-400 text-xs">—</span>;
         if (val.toLowerCase().includes('tự động')) {
           return <span className="text-xs text-gray-600 dark:text-gray-300 font-medium">Tự động</span>;

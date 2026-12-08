@@ -348,15 +348,20 @@ export const adminService = {
         unitPrice: Number(y.don_gia || 0),
         amount: Number(y.don_gia || 0),
       })),
-      payments: paymentsRes.rows.map((y) => ({
-        id: y.ma_thanh_toan,
-        amount: Number(y.so_tien || 0),
-        status: PAYMENT_STATUS_OUT[y.trang_thai] || 'pending',
-        transactionCode: y.ma_giao_dich_cong || '—',
-        method: y.ten_cong,
-        createdAt: y.thoi_gian_tao,
-        confirmedBy: y.confirmed_by || null,
-      })),
+      payments: paymentsRes.rows.map((y) => {
+        const mappedStatus = PAYMENT_STATUS_OUT[y.trang_thai] || 'pending';
+        return {
+          id: y.ma_thanh_toan,
+          amount: Number(y.so_tien || 0),
+          status: mappedStatus,
+          transactionCode: y.ma_giao_dich_cong || '—',
+          method: y.ten_cong,
+          gateway: y.ten_cong,
+          createdAt: y.thoi_gian_tao,
+          time: y.thoi_gian_tao,
+          confirmedBy: y.confirmed_by || (mappedStatus === 'success' ? 'Tự động' : null),
+        };
+      }),
     };
   },
 
@@ -400,20 +405,23 @@ export const adminService = {
       ORDER BY t.thoi_gian_tao DESC
       `
     );
-    return res.rows.map((x) => ({
-      id: x.ma_thanh_toan,
-      orderId: x.ma_don_hang,
-      user: x.ho_ten,
-      amount: Number(x.so_tien || 0),
-      gatewayTransId: x.ma_giao_dich_cong || '—',
-      transactionId: x.ma_giao_dich_cong || null,
-      method: x.ten_cong,
-      gatewayName: x.ten_cong,
-      gatewayCode: x.ten_cong,
-      status: PAYMENT_STATUS_OUT[x.trang_thai] || 'pending',
-      createdAt: x.thoi_gian_tao,
-      confirmedBy: x.confirmed_by || null,
-    }));
+    return res.rows.map((x) => {
+      const mappedStatus = PAYMENT_STATUS_OUT[x.trang_thai] || 'pending';
+      return {
+        id: x.ma_thanh_toan,
+        orderId: x.ma_don_hang,
+        user: x.ho_ten,
+        amount: Number(x.so_tien || 0),
+        gatewayTransId: x.ma_giao_dich_cong || '—',
+        transactionId: x.ma_giao_dich_cong || null,
+        method: x.ten_cong,
+        gatewayName: x.ten_cong,
+        gatewayCode: x.ten_cong,
+        status: mappedStatus,
+        createdAt: x.thoi_gian_tao,
+        confirmedBy: x.confirmed_by || (mappedStatus === 'success' ? 'Tự động' : null),
+      };
+    });
   },
 
   async manualConfirmPayment(paymentId, adminId) {

@@ -24,6 +24,14 @@ const formatVnd = (value) => {
   return `${value.toLocaleString('vi-VN')} ₫`;
 };
 
+const formatDateTime = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.valueOf())) return String(value);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 // Đổi nhãn trạng thái "Chờ xử lý" thành "Chờ thanh toán"
 const statusOptions = [
   { value: '', label: 'Tất cả trạng thái' },
@@ -126,7 +134,14 @@ export default function OrdersPage() {
     setExportLoading(true);
 
     orderService.createInvoice(selectedOrder.id).then((data) => {
-      const updatedOrder = { ...selectedOrder, invoice: { number: data.invoiceNumber } };
+      const updatedOrder = {
+        ...selectedOrder,
+        invoice: {
+          number: data.invoiceNumber,
+          issuedAt: data.issuedAt || new Date().toISOString(),
+          issuer: data.issuer || 'Quản trị viên',
+        },
+      };
       setSelectedOrder(updatedOrder);
       setOrders((prev) => prev.map((o) => (o.id === selectedOrder.id ? updatedOrder : o)));
       setExportLoading(false);
@@ -242,7 +257,7 @@ export default function OrdersPage() {
       title: 'Ngày tạo',
       render: (v) => (
         <span className="text-xs text-gray-500 dark:text-gray-400 font-mono whitespace-nowrap">
-          {v}
+          {formatDateTime(v)}
         </span>
       ),
     },
@@ -417,7 +432,7 @@ export default function OrdersPage() {
                 </div>
                 <div className="col-span-2">
                   <span className="text-gray-400 block text-[11px]">Thời gian đặt hàng:</span>
-                  <span className="font-mono text-gray-600 dark:text-gray-400">{selectedOrder.createdAt}</span>
+                  <span className="font-mono text-gray-600 dark:text-gray-400">{formatDateTime(selectedOrder.createdAt)}</span>
                 </div>
               </div>
             </div>
@@ -524,7 +539,7 @@ export default function OrdersPage() {
                               </span>
                               <span className="text-gray-300 dark:text-gray-600">•</span>
                               <span className="font-medium text-gray-800 dark:text-gray-200">
-                                {p.gateway}
+                                {p.gateway || p.method || '—'}
                               </span>
                             </div>
 
@@ -556,13 +571,15 @@ export default function OrdersPage() {
 
                           {/* Dòng 3: Thời gian tạo & Xác nhận bởi */}
                           <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-gray-100 dark:border-gray-700 text-[11px] text-gray-500 dark:text-gray-400">
-                            <span className="font-mono">{p.time}</span>
+                            <span className="font-mono">{formatDateTime(p.time || p.createdAt)}</span>
                             {p.confirmedBy ? (
                               <span className="text-gray-700 dark:text-gray-300 font-medium">
                                 {p.confirmedBy.toLowerCase().includes('tự động')
                                   ? 'Tự động'
                                   : `Xác nhận bởi: ${p.confirmedBy.replace(/^Admin\s+/i, '')}`}
                               </span>
+                            ) : p.status === 'success' ? (
+                              <span className="text-gray-700 dark:text-gray-300 font-medium">Tự động</span>
                             ) : (
                               <span>—</span>
                             )}
@@ -611,13 +628,13 @@ export default function OrdersPage() {
                       <div>
                         <span className="text-gray-400 block text-[11px]">Ngày xuất:</span>
                         <span className="font-mono text-gray-800 dark:text-gray-200">
-                          {selectedOrder.invoice.issuedAt}
+                          {formatDateTime(selectedOrder.invoice.issuedAt)}
                         </span>
                       </div>
                       <div className="col-span-2">
                         <span className="text-gray-400 block text-[11px]">Người xuất:</span>
                         <span className="font-medium text-gray-900 dark:text-gray-100">
-                          {selectedOrder.invoice.issuer}
+                          {selectedOrder.invoice.issuer || 'Quản trị viên'}
                         </span>
                       </div>
                     </div>
@@ -778,7 +795,7 @@ export default function OrdersPage() {
                 <div>
                   <span className="text-gray-500">Ngày xuất: </span>
                   <span className="font-mono font-semibold text-gray-900">
-                    {selectedOrder.invoice.issuedAt}
+                    {formatDateTime(selectedOrder.invoice.issuedAt)}
                   </span>
                 </div>
               </div>
@@ -871,7 +888,7 @@ export default function OrdersPage() {
                 <p className="text-[11px] text-gray-400 mt-0.5">(Ký điện tử)</p>
                 <div className="h-14 flex flex-col items-center justify-end">
                   <span className="text-[11px] text-emerald-600 font-medium">✓ Đã ký điện tử</span>
-                  <span className="font-semibold text-gray-800">{selectedOrder.invoice.issuer}</span>
+                  <span className="font-semibold text-gray-800">{selectedOrder.invoice.issuer || 'Quản trị viên'}</span>
                 </div>
               </div>
             </div>
