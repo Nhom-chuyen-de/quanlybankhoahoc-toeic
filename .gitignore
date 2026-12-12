@@ -26,6 +26,7 @@ backend/.env.*
 backend/db/
 backend/prisma/
 *.sql
+!QuanLyDaoTao_HopNhat_FIXED_DEMO.sql
 !backend/migrations/
 !backend/migrations/*.sql
 *.sqlite
