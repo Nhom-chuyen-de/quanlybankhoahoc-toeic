@@ -729,6 +729,58 @@ export const orderService = {
     );
   },
 
+  async notifyOrderPaid(userId, orderId) {
+    if (!orderId || typeof orderId !== 'string' || !UUID_PATTERN.test(orderId)) {
+      throw createHttpError(400, 'Mã đơn hàng không hợp lệ');
+    }
+
+    const orderRes = await sqlQuery(
+      `
+      SELECT TOP 1
+        dh.ma_don_hang,
+        dh.so_tien_phai_tra,
+        dh.trang_thai,
+        nd.ho_ten,
+        nd.email,
+        kh.ten_khoa_hoc
+      FROM dbo.don_hang dh
+      JOIN dbo.nguoi_dung nd ON nd.id = dh.ma_hoc_vien
+      LEFT JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_don_hang = dh.ma_don_hang
+      LEFT JOIN dbo.khoa_hoc kh ON kh.id = ctdh.ma_khoa_hoc
+      WHERE dh.ma_don_hang = @orderId AND dh.ma_hoc_vien = @userId
+      `,
+      { orderId, userId }
+    );
+    const order = orderRes.rows[0];
+    if (!order) {
+      throw createHttpError(404, 'Không tìm thấy đơn hàng');
+    }
+    const rawStatus = String(order.trang_thai || '').toLowerCase();
+    if (['da thanh toan', 'paid'].includes(rawStatus)) {
+      return { notified: false, alreadyPaid: true, orderId };
+    }
+    if (!['cho thanh toan', 'pending'].includes(rawStatus)) {
+      throw createHttpError(400, 'Đơn hàng không còn ở trạng thái chờ thanh toán');
+    }
+
+    const transferContent = buildTransferContent(orderId);
+    const amountFormatted = `${Math.round(Number(order.so_tien_phai_tra || 0)).toLocaleString('vi-VN')} ₫`;
+    const title = `Yêu cầu duyệt thanh toán: ${transferContent}`;
+    const content = `Học viên ${order.ho_ten || 'Học viên'} (${order.email || ''}) đã bấm "Tôi đã thanh toán" ${amountFormatted} cho khóa học "${order.ten_khoa_hoc || 'Khóa học'}". Nội dung CK: ${transferContent}. Vui lòng kiểm tra và xác nhận tại /admin/thanh-toan.`;
+
+    await sqlQuery(
+      `
+      INSERT INTO dbo.thong_bao (nguoi_dung_id, tieu_de, noi_dung)
+      SELECT id, @title, @content
+      FROM dbo.nguoi_dung
+      WHERE vai_tro = N'quan tri vien' AND trang_thai = N'dang hoat dong'
+      `,
+      { title, content }
+    );
+
+    return { notified: true, alreadyPaid: false, orderId, transferContent };
+  },
+
   async processPaymentWebhook({ headers = {}, body = {} } = {}) {
     const candidateSecrets = [ENV.PAYMENT?.webhookSecret, ENV.PAYMENT?.sepaySecretKey].filter(Boolean);
     if (candidateSecrets.length === 0) {

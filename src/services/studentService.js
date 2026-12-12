@@ -121,6 +121,12 @@ export const studentPortalService = {
     });
   },
 
+  async notifyOrderPaid(orderId) {
+    return apiRequest(`/orders/${encodeURIComponent(orderId)}/notify-paid`, {
+      method: 'POST',
+    });
+  },
+
   async cancelOrder(orderId) {
     return apiRequest(`/orders/${encodeURIComponent(orderId)}/cancel`, {
       method: 'POST',

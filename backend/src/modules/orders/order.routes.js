@@ -16,6 +16,7 @@ router.post('/validate-coupon', orderController.validateCoupon);
 router.post('/checkout', orderController.checkout);
 router.post('/qr-init', orderController.initQRPayment);
 router.get('/:orderId/status', orderController.getOrderPaymentStatus);
+router.post('/:orderId/notify-paid', orderController.notifyPaid);
 router.post('/:orderId/qr-confirm', orderController.confirmQRPayment);
 router.post('/:orderId/cancel', orderController.cancelOrder);
 router.get('/my-orders', orderController.getMyOrders);

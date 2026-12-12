@@ -42,6 +42,7 @@ function QrPaymentModalContent({
   const [qrMode, setQrMode] = useState('dynamic');
   const [imgErrorMap, setImgErrorMap] = useState({});
   const [orderStatusMap, setOrderStatusMap] = useState(() => buildInitialOrderStatusMap(orders));
+  const [notifiedMap, setNotifiedMap] = useState({});
   const [isChecking, setIsChecking] = useState(false);
   const notifiedPaidRef = useRef(new Set());
 
@@ -97,6 +98,24 @@ function QrPaymentModalContent({
     },
     [onOrderPaid, toast]
   );
+
+  const handleNotifyPaid = async (orderId) => {
+    if (!orderId || isChecking || notifiedMap[orderId]) return;
+    setIsChecking(true);
+    try {
+      const res = await studentPortalService.notifyOrderPaid(orderId);
+      if (res?.data?.alreadyPaid) {
+        await checkOrderStatus(orderId, { manual: false });
+      } else {
+        setNotifiedMap((prev) => ({ ...prev, [orderId]: true }));
+        toast.success('Đã gửi thông báo tới Quản trị viên! Hệ thống sẽ tự mở khóa ngay khi Admin duyệt.');
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Không gửi được thông báo tới Admin, vui lòng thử lại.');
+    } finally {
+      setIsChecking(false);
+    }
+  };
 
   useEffect(() => {
     if (!activeOrder?.orderId || isActiveStopped) return undefined;
@@ -339,15 +358,29 @@ function QrPaymentModalContent({
                       </>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    disabled={isChecking || activeState?.status === 'cancelled'}
-                    onClick={() => checkOrderStatus(activeOrder.orderId, { manual: true })}
-                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
-                    <span>{isChecking ? 'Đang kiểm tra…' : 'Tôi Đã Chuyển Khoản'}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isChecking || activeState?.status === 'cancelled' || Boolean(notifiedMap[activeOrder.orderId])}
+                      onClick={() => handleNotifyPaid(activeOrder.orderId)}
+                      className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
+                      <span>
+                        {notifiedMap[activeOrder.orderId]
+                          ? 'Đã báo Admin — Chờ duyệt'
+                          : isChecking
+                            ? 'Đang gửi…'
+                            : 'Tôi Đã Thanh Toán'}
+                      </span>
+                    </button>
+                    <a
+                      href="/ho-tro"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center transition-colors"
+                    >
+                      Liên hệ Admin
+                    </a>
+                  </div>
                 </div>
 
                 {sepayCheckout?.enabled && sepayCheckout?.checkoutUrl && sepayCheckout?.fields && (

@@ -39,6 +39,15 @@ export const orderController = {
     }
   },
 
+  async notifyPaid(req, res) {
+    try {
+      const result = await orderService.notifyOrderPaid(req.user.id, req.params.orderId);
+      return apiSuccess(res, result, 'Đã gửi thông báo xác nhận thanh toán tới Quản trị viên', 200);
+    } catch (error) {
+      return apiError(res, error.message, error.status || 400);
+    }
+  },
+
   async getOrderPaymentStatus(req, res) {
     try {
       const sync = String(req.query?.sync || '') === '1' || req.query?.sync === 'true';
