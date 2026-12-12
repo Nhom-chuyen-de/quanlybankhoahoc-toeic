@@ -185,6 +185,10 @@ router.post('/payments/:id/manual-confirm',async(req,res)=>{
         WHEN NOT MATCHED THEN
           INSERT (ma_hoc_vien, ma_khoa_hoc, ma_don_hang, ngay_bat_dau, ngay_het_han, trang_thai)
           VALUES (source.ma_hoc_vien, source.ma_khoa_hoc, source.ma_don_hang, SYSDATETIME(), source.ngay_het_han, N'dang hoc');
+        INSERT INTO dbo.thong_bao (nguoi_dung_id, tieu_de, noi_dung)
+        SELECT dh.ma_hoc_vien, N'Thanh toán đã được xác nhận', N'Đơn hàng của bạn đã được Quản trị viên xác nhận và kích hoạt khóa học thành công. Chúc bạn học tốt!'
+        FROM dbo.don_hang dh
+        WHERE dh.ma_don_hang = @order;
         SELECT @order orderId;`);
     await tx.commit();res.json({data:{id:paymentId,orderId:result.recordset[0].orderId,status:'success'}});
   } catch(error) { await tx.rollback();if(error.number===51002)throw fail(409,'INVALID_STATE','Giao dịch không còn ở trạng thái chờ xác nhận.');throw error; }
