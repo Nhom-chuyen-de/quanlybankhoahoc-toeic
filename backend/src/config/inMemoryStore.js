@@ -1176,9 +1176,11 @@ export function executeInMemoryQuery(sqlText, params = {}) {
         id: crypto.randomUUID(),
         quiz_id: params.quizId,
         hoc_vien_id: params.userId,
+        diem: Number(params.score),
         diem_so: Number(params.score),
         so_cau_dung: Number(params.correctCount),
         tong_so_cau: Number(params.questionCount),
+        lan_lam_thu: store.ket_qua_quiz.filter((r) => sameId(r.quiz_id, params.quizId) && sameId(r.hoc_vien_id, params.userId)).length + 1,
         ngay_nop: new Date().toISOString(),
       };
       store.ket_qua_quiz.push(row);

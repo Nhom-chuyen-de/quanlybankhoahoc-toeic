@@ -102,9 +102,10 @@ export const examService = {
     const score = Math.round((correctCount / questionCount) * 10000) / 100;
     const result = await sqlQuery(
       `
-      INSERT INTO dbo.ket_qua_quiz (quiz_id, hoc_vien_id, diem_so, so_cau_dung, tong_so_cau)
-      VALUES (@quizId, @userId, @score, @correctCount, @questionCount);
-      SELECT TOP 1 id, quiz_id, hoc_vien_id, diem_so, so_cau_dung, tong_so_cau, ngay_nop
+      DECLARE @attempt INT = ISNULL((SELECT MAX(lan_lam_thu) FROM dbo.ket_qua_quiz WHERE quiz_id = @quizId AND hoc_vien_id = @userId), 0) + 1;
+      INSERT INTO dbo.ket_qua_quiz (quiz_id, hoc_vien_id, diem, lan_lam_thu)
+      VALUES (@quizId, @userId, @score, @attempt);
+      SELECT TOP 1 id, quiz_id, hoc_vien_id, diem AS diem_so, @correctCount AS so_cau_dung, @questionCount AS tong_so_cau, lan_lam_thu, ngay_nop
       FROM dbo.ket_qua_quiz
       WHERE quiz_id = @quizId AND hoc_vien_id = @userId
       ORDER BY ngay_nop DESC;
@@ -120,7 +121,7 @@ export const examService = {
   async getMySubmissions(userId) {
     const res = await sqlQuery(
       `
-      SELECT kq.id, kq.diem_so, kq.so_cau_dung, kq.tong_so_cau, kq.ngay_nop, q.tieu_de
+      SELECT kq.id, kq.diem AS diem_so, kq.lan_lam_thu, kq.ngay_nop, q.tieu_de
       FROM dbo.ket_qua_quiz kq
       JOIN dbo.quiz q ON q.id = kq.quiz_id
       WHERE kq.hoc_vien_id = @userId
