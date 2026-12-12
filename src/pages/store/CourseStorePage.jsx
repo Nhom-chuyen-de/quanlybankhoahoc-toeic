@@ -1003,7 +1003,7 @@ export default function CourseStorePage() {
                   </div>
                   <h4 className="text-lg font-black text-slate-900 dark:text-white">Đơn Hàng Đang Chờ Thanh Toán</h4>
                   <p className="text-xs text-slate-500 leading-relaxed px-2">
-                    Đã tạo {checkoutOrderCount} đơn hàng. Quét mã QR MBBank và chuyển khoản đúng nội dung để hệ thống tự động mở khóa khóa học.
+                    Đã tạo {checkoutOrderCount} đơn hàng. Quét mã QR Ngân hàng và chuyển khoản đúng nội dung để hệ thống tự động mở khóa khóa học.
                   </p>
                   <div className="flex flex-wrap justify-center gap-2 pt-1">
                     {qrOrders.length > 0 && (
@@ -1125,7 +1125,7 @@ export default function CourseStorePage() {
                 </div>
 
                 <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                  Sau khi bấm thanh toán, hệ thống sẽ hiển thị mã QR MBBank kèm nội dung chuyển khoản riêng để tự động mở khóa học ngay khi nhận tiền.
+                  Sau khi bấm thanh toán, hệ thống sẽ hiển thị mã QR Ngân hàng kèm nội dung chuyển khoản riêng để tự động mở khóa học ngay khi nhận tiền.
                 </p>
                 {coursesLoaded && sqlCourses.length === 0 && (
                   <p className="text-[11px] text-rose-600 dark:text-rose-400">
@@ -1190,7 +1190,7 @@ export default function CourseStorePage() {
                     if (createdOrders.length > 0) {
                       setQrOrders(createdOrders);
                       setIsQrModalOpen(true);
-                      toast.info('Vui lòng quét mã QR MBBank để hoàn tất thanh toán và tự động mở khóa khóa học.');
+                      toast.info('Vui lòng quét mã QR Ngân hàng để hoàn tất thanh toán và tự động mở khóa khóa học.');
                     }
                   }}
                   disabled={isCheckingOut || !coursesLoaded || sqlCourses.length === 0 || cartContainsUnavailableCourse}
@@ -1204,7 +1204,7 @@ export default function CourseStorePage() {
                         ? 'Chưa có khóa học khả dụng'
                         : cartContainsUnavailableCourse
                           ? 'Cập nhật giỏ hàng để tiếp tục'
-                          : 'Thanh Toán Qua QR MBBank'}
+                          : 'Thanh Toán Qua QR Ngân Hàng'}
                   </span>
                 </button>
               </div>
