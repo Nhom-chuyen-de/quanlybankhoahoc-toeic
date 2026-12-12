@@ -19,11 +19,11 @@ export function buildTransferContent(orderId) {
 }
 
 export function buildPaymentInfo(orderId, amount) {
-  const bankCode = ENV.PAYMENT?.bankCode || 'MB';
-  const bankName = ENV.PAYMENT?.bankName || 'MBBank';
-  const accountNumberDisplay = ENV.PAYMENT?.accountNumber || '0000000001';
+  const bankCode = ENV.PAYMENT?.bankCode || 'VCB';
+  const bankName = ENV.PAYMENT?.bankName || 'Vietcombank';
+  const accountNumberDisplay = ENV.PAYMENT?.accountNumber || '1021478100';
   const accountNumber = accountNumberDisplay.replace(/\s+/g, '');
-  const accountName = ENV.PAYMENT?.accountName || 'NGUYEN THANH DAT';
+  const accountName = ENV.PAYMENT?.accountName || 'NGUYEN AI NHU';
   const staticQrUrl = ENV.PAYMENT?.staticQrUrl || '/mb-qr.png';
   const roundedAmount = Math.max(0, Math.round(Number(amount || 0)));
   const transferContent = buildTransferContent(orderId);

@@ -692,11 +692,11 @@ test('14. [QR Payment & Webhook] Tạo mã QR MBBank, chặn mở khóa trái ph
   const order = initBody.order;
   assert.ok(order.orderId);
   assert.equal(order.status, 'pending');
-  assert.equal(order.paymentInfo.bankCode, 'MB');
-  assert.equal(order.paymentInfo.bankName, 'MBBank');
-  assert.equal(order.paymentInfo.accountNumber, '0000000001');
-  assert.equal(order.paymentInfo.accountName, 'NGUYEN THANH DAT');
-  assert.equal(order.paymentInfo.staticQrUrl, '/mb-qr.png');
+  assert.equal(order.paymentInfo.bankCode, ENV.PAYMENT.bankCode);
+  assert.equal(order.paymentInfo.bankName, ENV.PAYMENT.bankName);
+  assert.equal(order.paymentInfo.accountNumber, ENV.PAYMENT.accountNumber);
+  assert.equal(order.paymentInfo.accountName, ENV.PAYMENT.accountName);
+  assert.equal(order.paymentInfo.staticQrUrl, ENV.PAYMENT.staticQrUrl);
   assert.ok(order.transferContent.startsWith('TOEIC'));
   assert.ok(order.paymentInfo.qrImageUrl.includes(encodeURIComponent(order.transferContent)));
 
@@ -748,7 +748,7 @@ test('14. [QR Payment & Webhook] Tạo mã QR MBBank, chặn mở khóa trái ph
       },
       body: JSON.stringify({
         transferType: 'in',
-        accountNumber: '0000000001',
+        accountNumber: ENV.PAYMENT.accountNumber,
         transferAmount: order.finalAmount,
         content: order.transferContent,
       }),
@@ -765,7 +765,7 @@ test('14. [QR Payment & Webhook] Tạo mã QR MBBank, chặn mở khóa trái ph
       body: JSON.stringify({
         id: 1001,
         transferType: 'in',
-        accountNumber: '0000000001',
+        accountNumber: ENV.PAYMENT.accountNumber,
         transferAmount: 10000,
         content: `CK ${order.transferContent}`,
         referenceCode: 'FT_UNDERPAY',
@@ -787,7 +787,7 @@ test('14. [QR Payment & Webhook] Tạo mã QR MBBank, chặn mở khóa trái ph
         id: 1002,
         gateway: 'MBBank',
         transferType: 'in',
-        accountNumber: '0000000001',
+        accountNumber: ENV.PAYMENT.accountNumber,
         transferAmount: order.finalAmount,
         content: `MBVCB.9988.${order.transferContent}.CT`,
         referenceCode: 'FT261208MB001',
@@ -832,7 +832,7 @@ test('14. [QR Payment & Webhook] Tạo mã QR MBBank, chặn mở khóa trái ph
           {
             id: 1002,
             tid: 'FT261208MB001',
-            bankSubAccId: '0000000001',
+            bankSubAccId: ENV.PAYMENT.accountNumber,
             amount: order.finalAmount,
             description: order.transferContent,
           },
@@ -1108,7 +1108,7 @@ test('16. [Payment Edge Cases] Coupon theo khóa học, hủy đơn chờ thanh 
       body: JSON.stringify({
         id: 2001,
         transferType: 'in',
-        accountNumber: '0000000001',
+        accountNumber: ENV.PAYMENT.accountNumber,
         transferAmount: secondOrder.finalAmount,
         content: secondOrder.transferContent,
         referenceCode: 'FT_EDGE_001',

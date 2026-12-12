@@ -110,9 +110,9 @@ function QrPaymentModalContent({
 
   const paymentInfo = activeOrder.paymentInfo || {};
   const sepayCheckout = activeOrder.sepayCheckout || null;
-  const bankName = paymentInfo.bankName || 'MBBank';
-  const accountNumber = paymentInfo.accountNumber || '0000000001';
-  const accountName = paymentInfo.accountName || 'NGUYEN THANH DAT';
+  const bankName = paymentInfo.bankName || 'Vietcombank';
+  const accountNumber = paymentInfo.accountNumber || '1021478100';
+  const accountName = paymentInfo.accountName || 'NGUYEN AI NHU';
   const amount = Number(paymentInfo.amount ?? activeOrder.finalAmount ?? 0);
   const transferContent = paymentInfo.transferContent || activeOrder.transferContent || '';
   const staticQrUrl = paymentInfo.staticQrUrl || '/mb-qr.png';
