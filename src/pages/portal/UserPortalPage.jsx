@@ -3550,17 +3550,28 @@ function StudentMyLearningView({ setTab }) {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setTab('player')}
-                className="group px-5 py-3 rounded-2xl bg-white text-indigo-950 text-xs sm:text-sm font-extrabold hover:bg-indigo-50 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-lg shadow-black/20 flex items-center justify-center gap-2"
-              >
-                <div className="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
-                </div>
-                <span>Tiếp tục học bài gần nhất</span>
-                <ArrowRight className="w-4 h-4 text-indigo-600 group-hover:translate-x-1 transition-transform" />
-              </button>
+              {student.enrolledCourses.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setTab('player')}
+                  className="group px-5 py-3 rounded-2xl bg-white text-indigo-950 text-xs sm:text-sm font-extrabold hover:bg-indigo-50 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-lg shadow-black/20 flex items-center justify-center gap-2"
+                >
+                  <div className="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+                  </div>
+                  <span>Tiếp tục học bài gần nhất</span>
+                  <ArrowRight className="w-4 h-4 text-indigo-600 group-hover:translate-x-1 transition-transform" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate('/store')}
+                  className="group px-5 py-3 rounded-2xl bg-white text-indigo-950 text-xs sm:text-sm font-extrabold hover:bg-indigo-50 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-lg shadow-black/20 flex items-center justify-center gap-2"
+                >
+                  <span>Khám phá khóa học tại Cửa hàng</span>
+                  <ArrowRight className="w-4 h-4 text-indigo-600 group-hover:translate-x-1 transition-transform" />
+                </button>
+              )}
 
               <button
                 type="button"
