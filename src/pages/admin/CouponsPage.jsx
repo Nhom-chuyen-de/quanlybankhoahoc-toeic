@@ -188,8 +188,8 @@ export default function CouponsPage() {
       key: 'code',
       render: (val) => (
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-mono font-bold text-xs">
-            <Tag className="w-3.5 h-3.5 text-indigo-500" />
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-mono font-semibold text-xs">
+            <Tag className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
             <span>{val}</span>
           </div>
           <button
@@ -208,11 +208,11 @@ export default function CouponsPage() {
       key: 'type',
       render: (val) =>
         val === 'percentage' ? (
-          <Badge variant="blue" className="text-xs">
+          <Badge color="blue" size="xs">
             Phần trăm (%)
           </Badge>
         ) : (
-          <Badge variant="purple" className="text-xs">
+          <Badge color="slate" size="xs">
             Tiền mặt (₫)
           </Badge>
         ),
@@ -267,10 +267,10 @@ export default function CouponsPage() {
                 <div
                   className={`h-full rounded-full transition-all duration-300 ${
                     isFull
-                      ? 'bg-red-500'
+                      ? 'bg-rose-500'
                       : percent > 75
                       ? 'bg-amber-500'
-                      : 'bg-indigo-600'
+                      : 'bg-blue-700'
                   }`}
                   style={{ width: `${percent}%` }}
                 />
@@ -286,12 +286,12 @@ export default function CouponsPage() {
       render: (val) => (
         <div className="max-w-[180px]">
           {val === 'Tất cả khóa học' || !val ? (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md">
               Tất cả khóa học
             </span>
           ) : (
             <span
-              className="text-xs text-gray-800 dark:text-gray-200 font-medium truncate block"
+              className="text-xs text-slate-800 dark:text-slate-200 font-medium truncate block"
               title={val}
             >
               {val}
@@ -311,7 +311,7 @@ export default function CouponsPage() {
             checked={val}
             onChange={() => handleToggleActive(row.id, val)}
           />
-          <div className="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
+          <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-slate-600 peer-checked:bg-blue-700"></div>
         </label>
       ),
     },
@@ -324,7 +324,7 @@ export default function CouponsPage() {
             size="sm"
             variant="ghost"
             onClick={() => handleOpenEdit(row)}
-            className="p-1.5 text-gray-500 hover:text-indigo-600"
+            className="p-1.5 text-slate-500 hover:text-blue-700"
             title="Chỉnh sửa"
           >
             <Edit2 className="w-3.5 h-3.5" />
@@ -360,7 +360,7 @@ export default function CouponsPage() {
         actions={
           <Button
             onClick={handleOpenCreate}
-            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
+            className="flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white"
           >
             <Plus className="w-4 h-4" />
             Tạo mã giảm giá
@@ -369,8 +369,8 @@ export default function CouponsPage() {
       />
 
       {/* ─── BẢNG MÃ GIẢM GIÁ ──────────────────────────────────────────────── */}
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="space-y-4">
+        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex-1 max-w-md">
             <SearchBar
               value={search}
@@ -409,7 +409,7 @@ export default function CouponsPage() {
                   setTypeFilter('');
                   setStatusFilter('');
                 }}
-                className="text-gray-500 hover:text-gray-700 text-xs"
+                className="text-slate-500 hover:text-slate-700 text-xs"
               >
                 Đặt lại
               </Button>
@@ -436,7 +436,7 @@ export default function CouponsPage() {
             </Button>
             <Button
               onClick={handleSaveCoupon}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="bg-blue-700 hover:bg-blue-800 text-white"
             >
               {editingCoupon ? 'Lưu thay đổi' : 'Tạo mã ngay'}
             </Button>
@@ -582,7 +582,7 @@ export default function CouponsPage() {
             <input
               type="checkbox"
               id="isActiveCoupon"
-              className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300"
+              className="w-4 h-4 rounded text-blue-700 focus:ring-blue-700 border-slate-300"
               checked={formData.isActive}
               onChange={(e) =>
                 setFormData({ ...formData, isActive: e.target.checked })

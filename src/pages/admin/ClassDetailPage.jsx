@@ -88,8 +88,9 @@ export default function ClassDetailPage() {
     <div className="space-y-6">
       <div>
         <button
+          type="button"
           onClick={() => navigate('/admin/lop-hoc')}
-          className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 mb-2 transition-colors font-medium"
+          className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-blue-700 dark:hover:text-blue-400 mb-2 transition-colors font-medium"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Quay lại danh sách lớp học
         </button>
@@ -124,56 +125,56 @@ export default function ClassDetailPage() {
               content: (
                 <div className="space-y-6 pt-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700">
-                      <span className="text-xs text-gray-400 block mb-1">Khóa học trực thuộc</span>
-                      <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-xs text-slate-400 block mb-1">Khóa học trực thuộc</span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
                         {classData.courseName}
                       </span>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700">
-                      <span className="text-xs text-gray-400 block mb-1">Giảng viên phụ trách</span>
-                      <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-xs text-slate-400 block mb-1">Giảng viên phụ trách</span>
+                      <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
                         {classData.teacher}
                       </span>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700">
-                      <span className="text-xs text-gray-400 block mb-1">Sĩ số học viên</span>
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-xs text-slate-400 block mb-1">Sĩ số học viên</span>
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-indigo-600 dark:text-indigo-400 text-base">
+                        <span className="font-semibold text-blue-700 dark:text-blue-400 text-base">
                           {students.filter((s) => s.status === 'studying').length}/{classData.maxStudents}
                         </span>
-                        <span className="text-xs font-semibold text-gray-500">{percentEnrolled}%</span>
+                        <span className="text-xs font-semibold text-slate-500">{percentEnrolled}%</span>
                       </div>
-                      <div className="w-full bg-gray-200 dark:bg-gray-700 h-1.5 rounded-full overflow-hidden mt-1.5">
+                      <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden mt-1.5">
                         <div
-                          className="bg-indigo-600 h-full rounded-full"
+                          className="bg-blue-700 h-full rounded-full"
                           style={{ width: `${percentEnrolled}%` }}
                         />
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700">
-                      <span className="text-xs text-gray-400 block mb-1">Thời gian khóa học</span>
-                      <span className="font-mono text-gray-800 dark:text-gray-200 text-xs">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-xs text-slate-400 block mb-1">Thời gian khóa học</span>
+                      <span className="font-mono text-slate-800 dark:text-slate-200 text-xs">
                         {classData.startDate} → {classData.endDate}
                       </span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700">
-                      <span className="text-xs text-gray-400 block mb-1 flex items-center gap-1">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-xs text-slate-400 block mb-1 flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5" /> Địa điểm học trực tiếp
                       </span>
-                      <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                      <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
                         {classData.room || 'Không tổ chức trực tiếp (Lớp 100% Online)'}
                       </span>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700">
-                      <span className="text-xs text-gray-400 block mb-1 flex items-center gap-1">
+                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                      <span className="text-xs text-slate-400 block mb-1 flex items-center gap-1">
                         <Link2 className="h-3.5 w-3.5" /> Link phòng học trực tuyến (Online)
                       </span>
                       {classData.onlineLink ? (
@@ -181,12 +182,12 @@ export default function ClassDetailPage() {
                           href={classData.onlineLink}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-sm font-mono text-indigo-600 dark:text-indigo-400 hover:underline truncate block"
+                          className="text-sm font-mono text-blue-700 dark:text-blue-400 hover:underline truncate block"
                         >
                           {classData.onlineLink}
                         </a>
                       ) : (
-                        <span className="text-sm text-gray-400">Không áp dụng link online</span>
+                        <span className="text-sm text-slate-400">Không áp dụng link online</span>
                       )}
                     </div>
                   </div>
@@ -228,9 +229,9 @@ export default function ClassDetailPage() {
                       Lớp học chưa có học viên nào. Nhấn "Thêm học viên" để ghi danh.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                       <table className="w-full text-xs text-left">
-                        <thead className="bg-gray-50 dark:bg-gray-750 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100 dark:border-gray-700">
+                        <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase text-[10px] font-semibold border-b border-slate-200 dark:border-slate-700">
                           <tr>
                             <th className="py-3 px-3">Họ và tên</th>
                             <th className="py-3 px-3">Email</th>

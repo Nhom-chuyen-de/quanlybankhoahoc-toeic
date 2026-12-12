@@ -6,11 +6,11 @@ const Textarea = forwardRef(function Textarea(
   ref
 ) {
   return (
-    <div className={`flex flex-col gap-1 ${containerClass}`}>
+    <div className={`flex flex-col gap-1.5 ${containerClass}`}>
       {label && (
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+        <label className="text-sm font-medium text-[#0F172A] dark:text-slate-200">
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-rose-600 dark:text-rose-400 ml-1">*</span>}
         </label>
       )}
       <textarea
@@ -18,20 +18,19 @@ const Textarea = forwardRef(function Textarea(
         rows={rows}
         className={`
           block w-full rounded-lg border px-3 py-2.5 text-sm resize-y
-          bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
-          placeholder-gray-400 dark:placeholder-gray-500
-          focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
-          transition-colors duration-200
+          bg-white dark:bg-[#111827] text-[#0F172A] dark:text-slate-100
+          placeholder-slate-400 dark:placeholder-slate-500
+          focus:outline-none focus:ring-2 transition-colors duration-150
           ${error
-            ? 'border-red-400 focus:ring-red-400'
-            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'
+            ? 'border-rose-500 focus:ring-rose-500/25 focus:border-rose-500'
+            : 'border-[#E2E8F0] dark:border-[#1F2937] hover:border-slate-300 dark:hover:border-slate-700 focus:ring-[#1D4ED8]/25 focus:border-[#1D4ED8] dark:focus:ring-blue-500/30 dark:focus:border-blue-500'
           }
           ${className}
         `}
         {...props}
       />
-      {error && <p className="text-xs text-red-500">{error}</p>}
-      {hint && !error && <p className="text-xs text-gray-400">{hint}</p>}
+      {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
+      {hint && !error && <p className="text-xs text-[#475569] dark:text-slate-400">{hint}</p>}
     </div>
   );
 });

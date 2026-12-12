@@ -148,8 +148,9 @@ export default function SupportPage() {
             <span className="text-xs text-gray-400">({row.messages?.length || 0} phản hồi)</span>
           </div>
           <button
+            type="button"
             onClick={() => openTicket(row)}
-            className="text-left font-semibold text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400 line-clamp-1 mt-1 transition-colors"
+            className="text-left font-semibold text-slate-900 dark:text-slate-100 hover:text-blue-700 dark:hover:text-blue-400 line-clamp-1 mt-1 transition-colors"
           >
             {row.title}
           </button>
@@ -168,7 +169,7 @@ export default function SupportPage() {
               className="w-8 h-8 rounded-full object-cover ring-1 ring-gray-200 dark:ring-gray-700 shrink-0"
             />
           ) : (
-            <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xs font-bold ring-1 ring-gray-200 dark:ring-gray-700 shrink-0">
+            <div className="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 flex items-center justify-center text-xs font-semibold ring-1 ring-slate-200 dark:ring-slate-700 shrink-0">
               {(sender?.name || 'U').trim().charAt(0).toUpperCase()}
             </div>
           )}
@@ -198,7 +199,7 @@ export default function SupportPage() {
         return (
           <div className="flex items-center gap-1.5">
             <span className={`w-2 h-2 rounded-full ${p.dot}`} />
-            <Badge variant={p.variant} size="sm">{p.label}</Badge>
+            <Badge color={p.variant} size="xs">{p.label}</Badge>
           </div>
         );
       },
@@ -208,14 +209,14 @@ export default function SupportPage() {
       accessor: 'status',
       render: (status) => {
         const s = statusConfig[status] || statusConfig.new;
-        return <Badge variant={s.variant} size="sm">{s.label}</Badge>;
+        return <Badge color={s.variant} size="xs">{s.label}</Badge>;
       },
     },
     {
       header: 'Ngày tạo',
       accessor: 'createdAt',
       render: (createdAt) => (
-        <span className="text-xs text-gray-500 dark:text-gray-400">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           {createdAt}
         </span>
       ),
@@ -228,7 +229,7 @@ export default function SupportPage() {
           variant="ghost"
           size="sm"
           onClick={() => openTicket(row)}
-          className="text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
+          className="text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30"
         >
           {row.status === 'closed' ? 'Xem' : 'Xử lý'}
         </Button>
@@ -252,7 +253,7 @@ export default function SupportPage() {
       header: 'Đối tượng nhận',
       accessor: 'targetLabel',
       render: (targetLabel) => (
-        <Badge variant="blue" size="sm">{targetLabel}</Badge>
+        <Badge color="blue" size="xs">{targetLabel}</Badge>
       ),
     },
     {
@@ -289,7 +290,7 @@ export default function SupportPage() {
       header: 'Trạng thái',
       accessor: 'status',
       render: () => (
-        <Badge variant="green" size="sm">Đã gửi thành công</Badge>
+        <Badge color="green" size="xs">Đã gửi thành công</Badge>
       ),
     },
   ];
@@ -311,7 +312,7 @@ export default function SupportPage() {
       content: (
         <div className="space-y-4">
           {/* Controls bar */}
-          <div className="bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+          <div className="bg-white dark:bg-[#111827] p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
             <div className="flex flex-1 flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
               <div className="w-full sm:w-72">
                 <SearchBar
@@ -376,14 +377,14 @@ export default function SupportPage() {
             </div>
 
             {/* Switch Table / Kanban */}
-            <div className="flex items-center gap-1 self-end lg:self-auto bg-gray-100 dark:bg-gray-800 p-1 rounded-lg border border-gray-200 dark:border-gray-700">
+            <div className="flex items-center gap-1 self-end lg:self-auto bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                   viewMode === 'table'
-                    ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'
+                    ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 <List className="w-3.5 h-3.5" />
@@ -392,10 +393,10 @@ export default function SupportPage() {
               <button
                 type="button"
                 onClick={() => setViewMode('kanban')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
                   viewMode === 'kanban'
-                    ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200'
+                    ? 'bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-400 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -406,14 +407,12 @@ export default function SupportPage() {
 
           {/* View Mode: Table */}
           {viewMode === 'table' && (
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-              <Table
-                columns={columns}
-                data={filteredTickets}
-                pageSize={8}
-                emptyText="Không tìm thấy yêu cầu hỗ trợ nào phù hợp"
-              />
-            </div>
+            <Table
+              columns={columns}
+              data={filteredTickets}
+              pageSize={8}
+              emptyText="Không tìm thấy yêu cầu hỗ trợ nào phù hợp"
+            />
           )}
 
           {/* View Mode: Kanban */}
@@ -424,24 +423,24 @@ export default function SupportPage() {
                 return (
                   <div
                     key={col.key}
-                    className={`bg-gray-50 dark:bg-gray-900/60 rounded-xl border border-gray-200 dark:border-gray-800 flex flex-col max-h-[750px] shadow-sm border-t-4 ${col.color}`}
+                    className={`bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[750px] border-t-4 ${col.color}`}
                   >
                     {/* Header cột */}
-                    <div className="p-3.5 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between bg-white dark:bg-gray-900 rounded-t-lg">
+                    <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#111827] rounded-t-lg">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-sm text-gray-800 dark:text-gray-200">
+                        <span className="font-semibold text-sm text-slate-800 dark:text-slate-200">
                           {col.title}
                         </span>
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${col.countBg}`}>
+                        <span className={`text-xs px-2 py-0.5 rounded-md font-semibold ${col.countBg}`}>
                           {columnTickets.length}
                         </span>
                       </div>
                     </div>
 
-                    {/* Danh sách thẻ ticket (đã xóa TCK-xxxx) */}
+                    {/* Danh sách thẻ ticket */}
                     <div className="p-3 space-y-3 overflow-y-auto flex-1">
                       {columnTickets.length === 0 ? (
-                        <div className="py-8 text-center text-xs text-gray-400">
+                        <div className="py-8 text-center text-xs text-slate-400">
                           Chưa có yêu cầu nào
                         </div>
                       ) : (
@@ -451,25 +450,25 @@ export default function SupportPage() {
                             <div
                               key={t.id}
                               onClick={() => openTicket(t)}
-                              className="bg-white dark:bg-gray-800 p-3.5 rounded-lg border border-gray-200 dark:border-gray-700/80 shadow-xs hover:shadow-md hover:border-indigo-400 dark:hover:border-indigo-500 cursor-pointer transition-all group"
+                              className="bg-white dark:bg-[#111827] p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 cursor-pointer transition-colors group"
                             >
                               <div className="flex items-center justify-between mb-2">
-                                <span className="text-xs text-gray-400">
+                                <span className="text-xs text-slate-400">
                                   ({t.messages?.length || 0} phản hồi)
                                 </span>
                                 <div className="flex items-center gap-1">
                                   <span className={`w-2 h-2 rounded-full ${priority.dot}`} />
-                                  <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+                                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                                     {priority.label}
                                   </span>
                                 </div>
                               </div>
 
-                              <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 line-clamp-2 leading-snug mb-2">
+                              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-400 line-clamp-2 leading-snug mb-2">
                                 {t.title}
                               </h4>
 
-                              <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 pt-2 border-t border-gray-100 dark:border-gray-700/60">
+                              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
                                 <div className="flex items-center gap-1.5">
                                   <img
                                     src={t.sender.avatar}
@@ -504,9 +503,9 @@ export default function SupportPage() {
       content: (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Form soạn thông báo gửi hàng loạt */}
-          <div className="lg:col-span-5 bg-white dark:bg-gray-900 p-5 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b border-gray-200 dark:border-gray-800">
-              <div className="p-2 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 rounded-lg">
+          <div className="lg:col-span-5 bg-white dark:bg-[#111827] p-5 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="p-2 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 rounded-lg">
                 <Bell className="w-5 h-5" />
               </div>
               <div>
@@ -582,27 +581,27 @@ export default function SupportPage() {
                       type="checkbox"
                       checked={channelInApp}
                       onChange={(e) => setChannelInApp(e.target.checked)}
-                      className="rounded text-indigo-600 focus:ring-indigo-500"
+                      className="rounded text-blue-700 focus:ring-blue-700"
                     />
                     Thông báo ứng dụng (In-app)
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={channelEmail}
                       onChange={(e) => setChannelEmail(e.target.checked)}
                       disabled
-                      className="rounded text-indigo-600 focus:ring-indigo-500"
+                      className="rounded text-blue-700 focus:ring-blue-700"
                     />
                     Gửi qua Email (chưa cấu hình)
                   </label>
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-between gap-3 border-t border-gray-100 dark:border-gray-800">
+              <div className="pt-2 flex items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => setPreviewOpen(true)}
                   disabled={!notifTitle.trim() && !notifContent.trim()}
@@ -615,7 +614,7 @@ export default function SupportPage() {
                 <Button
                   type="submit"
                   size="sm"
-                  className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white"
+                  className="flex items-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white"
                 >
                   <Send className="w-4 h-4" />
                   Gửi thông báo ngay
@@ -626,22 +625,20 @@ export default function SupportPage() {
 
           {/* Bảng lịch sử thông báo đã gửi */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm flex items-center justify-between">
+            <div className="bg-white dark:bg-[#111827] p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-100">Lịch sử thông báo đã gửi</h3>
-                <p className="text-xs text-gray-500">Các đợt gửi thông báo hàng loạt trước đây</p>
+                <h3 className="font-semibold text-slate-900 dark:text-slate-100">Lịch sử thông báo đã gửi</h3>
+                <p className="text-xs text-slate-500">Các đợt gửi thông báo hàng loạt trước đây</p>
               </div>
-              <Badge variant="blue" size="sm">{broadcasts.length} đợt phát tin</Badge>
+              <Badge color="blue" size="sm">{broadcasts.length} đợt phát tin</Badge>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-              <Table
-                columns={broadcastColumns}
-                data={broadcasts}
-                pageSize={5}
-                emptyText="Chưa có lịch sử phát thông báo"
-              />
-            </div>
+            <Table
+              columns={broadcastColumns}
+              data={broadcasts}
+              pageSize={5}
+              emptyText="Chưa có lịch sử phát thông báo"
+            />
           </div>
         </div>
       ),
@@ -696,14 +693,14 @@ export default function SupportPage() {
                   <img
                     src={selectedTicket.sender.avatar}
                     alt={selectedTicket.sender.name}
-                    className="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-500/20 shrink-0"
+                    className="w-10 h-10 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
                   />
                   <div>
                     <div className="flex items-center gap-2">
-                      <p className="text-sm font-bold text-gray-900 dark:text-gray-100">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                         {selectedTicket.sender.name}
                       </p>
-                      <Badge variant="blue" size="sm">{selectedTicket.sender.role}</Badge>
+                      <Badge color="blue" size="xs">{selectedTicket.sender.role}</Badge>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                       <span className="flex items-center gap-1"><Mail className="w-3 h-3" /> {selectedTicket.sender.email}</span>
@@ -776,10 +773,10 @@ export default function SupportPage() {
                     </div>
 
                     <div
-                      className={`p-3.5 rounded-2xl text-sm leading-relaxed ${
+                      className={`p-3.5 rounded-xl text-sm leading-relaxed ${
                         msg.isUser
-                          ? 'bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-tl-xs shadow-xs border border-gray-200 dark:border-gray-700'
-                          : 'bg-indigo-600 text-white rounded-tr-xs shadow-xs'
+                          ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
+                          : 'bg-blue-700 text-white'
                       }`}
                     >
                       {msg.content}
@@ -800,7 +797,7 @@ export default function SupportPage() {
               <Button
                 type="submit"
                 disabled={!replyMessage.trim()}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 shrink-0 flex items-center gap-1.5"
+                className="bg-blue-700 hover:bg-blue-800 text-white px-5 shrink-0 flex items-center gap-1.5"
               >
                 <Send className="w-4 h-4" />
                 Gửi
@@ -818,22 +815,22 @@ export default function SupportPage() {
         size="md"
       >
         <div className="space-y-4 py-2">
-          <div className="p-4 bg-indigo-50 dark:bg-indigo-950/40 rounded-xl border border-indigo-200 dark:border-indigo-800/80">
+          <div className="p-4 bg-blue-50 dark:bg-blue-950/40 rounded-xl border border-blue-200 dark:border-blue-800/80">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <div className="w-10 h-10 rounded-lg bg-blue-700 text-white flex items-center justify-center shrink-0">
                 <Bell className="w-5 h-5" />
               </div>
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-sm text-gray-900 dark:text-gray-100">
+                  <h4 className="font-semibold text-sm text-slate-900 dark:text-slate-100">
                     {notifTitle || 'Tiêu đề thông báo mẫu'}
                   </h4>
-                  <span className="text-[11px] text-gray-400">Vừa xong</span>
+                  <span className="text-[11px] text-slate-400">Vừa xong</span>
                 </div>
-                <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-line">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
                   {notifContent || 'Nội dung thông báo sẽ hiển thị ở đây trên màn hình thiết bị của người dùng.'}
                 </p>
-                <div className="pt-2 flex items-center gap-2 text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
+                <div className="pt-2 flex items-center gap-2 text-[11px] text-blue-700 dark:text-blue-400 font-medium">
                   <span>Hệ thống Đào tạo TOEIC/IELTS</span>
                   <span>•</span>
                   <span>Thông báo chính thức</span>
@@ -842,13 +839,13 @@ export default function SupportPage() {
             </div>
           </div>
 
-          <div className="text-xs text-gray-500 space-y-1 bg-gray-50 dark:bg-gray-800 p-3 rounded-lg">
+          <div className="text-xs text-slate-500 space-y-1 bg-slate-50 dark:bg-slate-800 p-3 rounded-lg">
             <p>• Đối tượng nhận: <strong>{targetAudience === 'all' ? 'Tất cả người dùng' : targetAudience}</strong></p>
             <p>• Kênh phát: <strong>{[channelInApp && 'In-app', channelEmail && 'Email'].filter(Boolean).join(', ')}</strong></p>
           </div>
 
           <div className="flex justify-end pt-2">
-            <Button variant="outline" onClick={() => setPreviewOpen(false)}>
+            <Button variant="secondary" onClick={() => setPreviewOpen(false)}>
               Đóng xem trước
             </Button>
           </div>

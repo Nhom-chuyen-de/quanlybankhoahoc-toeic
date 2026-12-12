@@ -270,6 +270,40 @@ export const store = {
       ngay_tao: new Date().toISOString(),
     },
   ],
+  cau_hoi: [
+    { id: '94001111-1111-4111-8111-111111111111', bai_kiem_tra_id: EXAM_1_ID, ky_nang: 'Nghe', noi_dung: '[Part 1 - Picture] A woman is looking at a presentation screen in a conference room. What is she doing?', loai_cau_hoi: 'mot dap an dung', diem: 1 },
+    { id: '94002222-2222-4222-8222-222222222222', bai_kiem_tra_id: EXAM_1_ID, ky_nang: 'Nghe', noi_dung: '[Part 2 - Question & Response] Where did you put the quarterly sales report?', loai_cau_hoi: 'mot dap an dung', diem: 1 },
+    { id: '94003333-3333-4333-8333-333333333333', bai_kiem_tra_id: EXAM_1_ID, ky_nang: 'Nghe', noi_dung: '[Part 3 - Short Conversation] Why is the marketing meeting postponed until Thursday?', loai_cau_hoi: 'mot dap an dung', diem: 1 },
+    { id: '94004444-4444-4444-8444-444444444444', bai_kiem_tra_id: EXAM_1_ID, ky_nang: 'Doc', noi_dung: '[Part 5 - Incomplete Sentences] All employees must submit their travel expense receipts _______ Friday at 5:00 PM.', loai_cau_hoi: 'mot dap an dung', diem: 1 },
+    { id: '94005555-5555-4555-8555-555555555555', bai_kiem_tra_id: EXAM_1_ID, ky_nang: 'Doc', noi_dung: '[Part 5 - Incomplete Sentences] The new software update will _______ improve system security and reduce loading times.', loai_cau_hoi: 'mot dap an dung', diem: 1 },
+    { id: '94006666-6666-4666-8666-666666666666', bai_kiem_tra_id: EXAM_1_ID, ky_nang: 'Doc', noi_dung: '[Part 6 - Text Completion] Customers who register before May 15 will receive a 20% _______ on all annual memberships.', loai_cau_hoi: 'mot dap an dung', diem: 1 },
+  ],
+  dap_an: [
+    { id: '95001111-1111-4111-8111-111111111111', cau_hoi_id: '94001111-1111-4111-8111-111111111111', noi_dung: 'She is presenting a report to her colleagues.', ket_qua: 'dung' },
+    { id: '95001112-1111-4111-8111-111111111111', cau_hoi_id: '94001111-1111-4111-8111-111111111111', noi_dung: 'She is typing on a laptop in a café.', ket_qua: 'sai' },
+    { id: '95001113-1111-4111-8111-111111111111', cau_hoi_id: '94001111-1111-4111-8111-111111111111', noi_dung: 'She is boarding a commuter train.', ket_qua: 'sai' },
+    { id: '95001114-1111-4111-8111-111111111111', cau_hoi_id: '94001111-1111-4111-8111-111111111111', noi_dung: 'She is shelving books in a library.', ket_qua: 'sai' },
+    { id: '95002221-2222-4222-8222-222222222222', cau_hoi_id: '94002222-2222-4222-8222-222222222222', noi_dung: 'Yes, it was a great quarter.', ket_qua: 'sai' },
+    { id: '95002222-2222-4222-8222-222222222222', cau_hoi_id: '94002222-2222-4222-8222-222222222222', noi_dung: 'I left it on Ms. Tanaka’s desk.', ket_qua: 'dung' },
+    { id: '95002223-2222-4222-8222-222222222222', cau_hoi_id: '94002222-2222-4222-8222-222222222222', noi_dung: 'At 3:00 PM this afternoon.', ket_qua: 'sai' },
+    { id: '95002224-2222-4222-8222-222222222222', cau_hoi_id: '94002222-2222-4222-8222-222222222222', noi_dung: 'About twenty pages long.', ket_qua: 'sai' },
+    { id: '95003331-3333-4333-8333-333333333333', cau_hoi_id: '94003333-3333-4333-8333-333333333333', noi_dung: 'The projector in Room 204 is broken.', ket_qua: 'sai' },
+    { id: '95003332-3333-4333-8333-333333333333', cau_hoi_id: '94003333-3333-4333-8333-333333333333', noi_dung: 'The client requested additional budget data.', ket_qua: 'dung' },
+    { id: '95003333-3333-4333-8333-333333333333', cau_hoi_id: '94003333-3333-4333-8333-333333333333', noi_dung: 'Several team members are on vacation.', ket_qua: 'sai' },
+    { id: '95003334-3333-4333-8333-333333333333', cau_hoi_id: '94003333-3333-4333-8333-333333333333', noi_dung: 'The office is closed for maintenance.', ket_qua: 'sai' },
+    { id: '95004441-4444-4444-8444-444444444444', cau_hoi_id: '94004444-4444-4444-8444-444444444444', noi_dung: 'by', ket_qua: 'dung' },
+    { id: '95004442-4444-4444-8444-444444444444', cau_hoi_id: '94004444-4444-4444-8444-444444444444', noi_dung: 'until', ket_qua: 'sai' },
+    { id: '95004443-4444-4444-8444-444444444444', cau_hoi_id: '94004444-4444-4444-8444-444444444444', noi_dung: 'among', ket_qua: 'sai' },
+    { id: '95004444-4444-4444-8444-444444444444', cau_hoi_id: '94004444-4444-4444-8444-444444444444', noi_dung: 'between', ket_qua: 'sai' },
+    { id: '95005551-5555-4555-8555-555555555555', cau_hoi_id: '94005555-5555-4555-8555-555555555555', noi_dung: 'significant', ket_qua: 'sai' },
+    { id: '95005552-5555-4555-8555-555555555555', cau_hoi_id: '94005555-5555-4555-8555-555555555555', noi_dung: 'significance', ket_qua: 'sai' },
+    { id: '95005553-5555-4555-8555-555555555555', cau_hoi_id: '94005555-5555-4555-8555-555555555555', noi_dung: 'significantly', ket_qua: 'dung' },
+    { id: '95005554-5555-4555-8555-555555555555', cau_hoi_id: '94005555-5555-4555-8555-555555555555', noi_dung: 'signify', ket_qua: 'sai' },
+    { id: '95006661-6666-4666-8666-666666666666', cau_hoi_id: '94006666-6666-4666-8666-666666666666', noi_dung: 'discount', ket_qua: 'dung' },
+    { id: '95006662-6666-4666-8666-666666666666', cau_hoi_id: '94006666-6666-4666-8666-666666666666', noi_dung: 'refund', ket_qua: 'sai' },
+    { id: '95006663-6666-4666-8666-666666666666', cau_hoi_id: '94006666-6666-4666-8666-666666666666', noi_dung: 'receipt', ket_qua: 'sai' },
+    { id: '95006664-6666-4666-8666-666666666666', cau_hoi_id: '94006666-6666-4666-8666-666666666666', noi_dung: 'deposit', ket_qua: 'sai' },
+  ],
   quiz: [
     {
       id: QUIZ_1_ID,
@@ -722,8 +756,13 @@ export function executeInMemoryQuery(sqlText, params = {}) {
     if (!['cho thanh toan', 'pending'].includes(orderStatus)) {
       return respond([{ resultStatus: 'invalid_status', orderId: order.ma_don_hang, expectedAmount }]);
     }
-    if (receivedAmount < expectedAmount) {
-      return respond([{ resultStatus: 'insufficient_amount', orderId: order.ma_don_hang, expectedAmount }]);
+    const testTransferAmount = Number(params.testTransferAmount || 0);
+    const requiredAmount =
+      testTransferAmount > 0 && expectedAmount > testTransferAmount
+        ? testTransferAmount
+        : expectedAmount;
+    if (receivedAmount < requiredAmount) {
+      return respond([{ resultStatus: 'insufficient_amount', orderId: order.ma_don_hang, expectedAmount: requiredAmount }]);
     }
 
     let payment = store.thanh_toan.find((t) => sameId(t.ma_don_hang, order.ma_don_hang));
@@ -935,6 +974,87 @@ export function executeInMemoryQuery(sqlText, params = {}) {
     return respond([{ orderId }], 1);
   }
 
+  // 5b. lich_hoc & lop_hoc (đặt trước dang_ky_khoa_hoc / ghi_danh để tránh subquery EXISTS khớp nhầm)
+  if (qLower.includes('from dbo.lich_hoc')) {
+    const userId = params.userId;
+    const rows = store.lich_hoc.filter((lich) => {
+      if (!userId) return true;
+      const lh = store.lop_hoc.find((l) => sameId(l.id, lich.lop_hoc_id));
+      if (!lh || lh.trang_thai === 'da huy') return false;
+      const hasGhiDanh = store.ghi_danh.some((gd) =>
+        sameId(gd.lop_hoc_id, lich.lop_hoc_id) &&
+        sameId(gd.hoc_vien_id, userId) &&
+        ['dang hoc', 'hoan thanh'].includes(gd.trang_thai)
+      );
+      if (hasGhiDanh) return true;
+      const hasPaidOrder = store.don_hang.some((dh) =>
+        sameId(dh.ma_hoc_vien, userId) &&
+        dh.trang_thai === 'da thanh toan' &&
+        store.chi_tiet_don_hang.some(
+          (ct) => sameId(ct.ma_don_hang, dh.ma_don_hang) && sameId(ct.ma_khoa_hoc, lh.khoa_hoc_id)
+        )
+      );
+      if (hasPaidOrder) return true;
+      return store.dang_ky_khoa_hoc.some((dk) =>
+        sameId(dk.ma_hoc_vien, userId) &&
+        sameId(dk.ma_khoa_hoc, lh.khoa_hoc_id) &&
+        ['dang hoc', 'hoan thanh'].includes(dk.trang_thai)
+      );
+    }).map((lich) => {
+      const lh = store.lop_hoc.find((l) => sameId(l.id, lich.lop_hoc_id));
+      const dd = store.diem_danh.find(
+        (d) => sameId(d.lich_hoc_id, lich.id) && (!userId || sameId(d.hoc_vien_id, userId))
+      );
+      return {
+        ...lich,
+        ten_lop: lh?.ten_lop || null,
+        trang_thai_diem_danh: dd?.trang_thai || null,
+      };
+    });
+    return respond(rows);
+  }
+
+  if (qLower.includes('from dbo.lop_hoc')) {
+    const userId = params.userId;
+    if (!userId) {
+      return respond([...store.lop_hoc]);
+    }
+    const rows = store.lop_hoc
+      .filter((lh) => {
+        if (lh.trang_thai === 'da huy') return false;
+        const hasGhiDanh = store.ghi_danh.some(
+          (gd) => sameId(gd.lop_hoc_id, lh.id) && sameId(gd.hoc_vien_id, userId) && ['dang hoc', 'hoan thanh'].includes(gd.trang_thai)
+        );
+        if (hasGhiDanh) return true;
+        const hasPaidOrder = store.don_hang.some(
+          (dh) =>
+            sameId(dh.ma_hoc_vien, userId) &&
+            dh.trang_thai === 'da thanh toan' &&
+            store.chi_tiet_don_hang.some(
+              (ct) => sameId(ct.ma_don_hang, dh.ma_don_hang) && sameId(ct.ma_khoa_hoc, lh.khoa_hoc_id)
+            )
+        );
+        if (hasPaidOrder) return true;
+        return store.dang_ky_khoa_hoc.some(
+          (dk) =>
+            sameId(dk.ma_hoc_vien, userId) &&
+            sameId(dk.ma_khoa_hoc, lh.khoa_hoc_id) &&
+            ['dang hoc', 'hoan thanh'].includes(dk.trang_thai)
+        );
+      })
+      .map((lh) => {
+        const gv = store.nguoi_dung.find((u) => sameId(u.id, lh.giao_vien_id));
+        const gd = store.ghi_danh.find((g) => sameId(g.lop_hoc_id, lh.id) && sameId(g.hoc_vien_id, userId));
+        return {
+          ...lh,
+          lop_hoc_id: lh.id,
+          ten_giao_vien: gv?.ho_ten || null,
+          diem_muc_tieu: gd?.diem_muc_tieu ?? null,
+        };
+      });
+    return respond(rows);
+  }
+
   if (qLower.includes('from dbo.dang_ky_khoa_hoc')) {
     const userId = params.userId;
     const list = store.dang_ky_khoa_hoc
@@ -1013,26 +1133,6 @@ export function executeInMemoryQuery(sqlText, params = {}) {
     return respond(rows);
   }
 
-  // 8. lich_hoc
-  if (qLower.includes('from dbo.lich_hoc')) {
-    const userId = params.userId;
-    const rows = store.lich_hoc.filter((lich) => !userId || store.ghi_danh.some((gd) =>
-      sameId(gd.lop_hoc_id, lich.lop_hoc_id) && sameId(gd.hoc_vien_id, userId) &&
-      ['dang hoc', 'hoan thanh'].includes(gd.trang_thai)
-    )).map((lich) => {
-      const lh = store.lop_hoc.find((l) => sameId(l.id, lich.lop_hoc_id));
-      const dd = store.diem_danh.find(
-        (d) => sameId(d.lich_hoc_id, lich.id) && (!userId || sameId(d.hoc_vien_id, userId))
-      );
-      return {
-        ...lich,
-        ten_lop: lh?.ten_lop || null,
-        trang_thai_diem_danh: dd?.trang_thai || null,
-      };
-    });
-    return respond(rows);
-  }
-
   // 9. ma_giam_gia
   if (qLower.includes('from dbo.ma_giam_gia')) {
     const code = String(params.code || '').trim().toUpperCase();
@@ -1107,7 +1207,11 @@ export function executeInMemoryQuery(sqlText, params = {}) {
     return respond(rows);
   }
 
-  if (qLower.includes('dbo.cong_thanh_toan')) {
+  if (
+    qLower.includes('insert into dbo.cong_thanh_toan') ||
+    qLower.includes('update dbo.cong_thanh_toan') ||
+    qLower.includes('from dbo.cong_thanh_toan')
+  ) {
     if (qLower.includes('insert into dbo.cong_thanh_toan')) {
       const gw = {
         ma_cong: crypto.randomUUID(),
@@ -1226,21 +1330,73 @@ export function executeInMemoryQuery(sqlText, params = {}) {
     return respond(rows);
   }
 
+  if (qLower.includes('from dbo.cau_hoi')) {
+    const examId = params.examId;
+    const questions = store.cau_hoi.filter((ch) => !examId || sameId(ch.bai_kiem_tra_id, examId));
+    const rows = [];
+    for (const ch of questions) {
+      const answers = store.dap_an.filter((da) => sameId(da.cau_hoi_id, ch.id));
+      if (answers.length === 0) {
+        rows.push({
+          cau_hoi_id: ch.id,
+          ky_nang: ch.ky_nang,
+          noi_dung: ch.noi_dung,
+          dap_an_id: null,
+          dap_an_text: null,
+          ket_qua: null,
+        });
+      } else {
+        for (const da of answers) {
+          rows.push({
+            cau_hoi_id: ch.id,
+            ky_nang: ch.ky_nang,
+            noi_dung: ch.noi_dung,
+            dap_an_id: da.id,
+            dap_an_text: da.noi_dung,
+            ket_qua: da.ket_qua,
+          });
+        }
+      }
+    }
+    return respond(rows);
+  }
+
   if (qLower.includes('dbo.bai_lam')) {
+    if (qLower.includes('select count(*) as cnt from dbo.bai_lam')) {
+      const cnt = store.bai_lam.filter(
+        (bl) =>
+          (!params.examId || sameId(bl.bai_kiem_tra_id, params.examId)) &&
+          (!params.userId || sameId(bl.hoc_vien_id, params.userId))
+      ).length;
+      return respond([{ cnt }]);
+    }
     if (qLower.includes('insert into dbo.bai_lam') || qLower.includes('update dbo.bai_lam')) {
-      const bktId = store.bai_kiem_tra[0]?.id || EXAM_1_ID;
+      const bktId = params.examId || store.bai_kiem_tra[0]?.id || EXAM_1_ID;
+      const numericScore = Number(params.totalScore ?? params.score ?? 85);
+      if (params.attempt != null) {
+        const created = {
+          id: crypto.randomUUID(),
+          bai_kiem_tra_id: bktId,
+          hoc_vien_id: params.userId,
+          diem_so: numericScore,
+          lan_lam_thu: Number(params.attempt),
+          ngay_nop: new Date().toISOString(),
+        };
+        store.bai_lam.unshift(created);
+        return respond([created], 1);
+      }
       let existing = store.bai_lam.find(
         (bl) => sameId(bl.bai_kiem_tra_id, bktId) && sameId(bl.hoc_vien_id, params.userId)
       );
       if (existing) {
-        existing.diem_so = Number(params.score || 85);
+        existing.diem_so = numericScore;
         existing.ngay_nop = new Date().toISOString();
       } else {
         existing = {
           id: crypto.randomUUID(),
           bai_kiem_tra_id: bktId,
           hoc_vien_id: params.userId,
-          diem_so: Number(params.score || 85),
+          diem_so: numericScore,
           lan_lam_thu: 1,
           ngay_nop: new Date().toISOString(),
         };
@@ -1357,11 +1513,6 @@ export function executeInMemoryQuery(sqlText, params = {}) {
       return respond([review], 1);
     }
     return respond([], 0);
-  }
-
-  // 16. lop_hoc (teacher/admin)
-  if (qLower.includes('from dbo.lop_hoc')) {
-    return respond([...store.lop_hoc]);
   }
 
   return respond([]);

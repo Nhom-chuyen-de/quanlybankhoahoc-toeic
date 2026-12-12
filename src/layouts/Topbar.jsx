@@ -54,12 +54,16 @@ function useBreadcrumbs() {
 
 export default function Topbar({ darkMode, onToggleDark }) {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const { notifications, unreadCount, markAllAsRead, markAsRead } = useNotifications();
   const crumbs = useBreadcrumbs();
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
+
+  const displayName = user?.hoTen || 'Quản trị viên';
+  const displayEmail = user?.email || 'admin@toeic.vn';
+  const initial = displayName.trim().charAt(0).toUpperCase() || 'A';
 
   const notifRef = useRef(null);
   const avatarRef = useRef(null);
@@ -78,18 +82,18 @@ export default function Topbar({ darkMode, onToggleDark }) {
     <header className="
       sticky top-0 z-40 flex items-center justify-between
       h-16 px-4 sm:px-6
-      bg-white/80 dark:bg-gray-900/80 backdrop-blur-md
-      border-b border-gray-200 dark:border-gray-700
+      bg-white dark:bg-[#111827]
+      border-b border-slate-200 dark:border-slate-800
     ">
       {/* Left: Breadcrumbs */}
-      <nav className="flex items-center gap-1 text-sm text-gray-400 dark:text-gray-500 min-w-0">
+      <nav className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 min-w-0">
         {crumbs.map((crumb, i) => (
-          <span key={i} className="flex items-center gap-1 min-w-0">
-            {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
+          <span key={i} className="flex items-center gap-1.5 min-w-0">
+            {i > 0 && <ChevronRight className="h-3.5 w-3.5 text-slate-400 dark:text-slate-600 shrink-0" />}
             {i === crumbs.length - 1 ? (
-              <span className="text-gray-800 dark:text-gray-200 font-semibold truncate">{crumb.label}</span>
+              <span className="text-slate-900 dark:text-slate-100 font-semibold truncate">{crumb.label}</span>
             ) : (
-              <Link to={crumb.path} className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors truncate">
+              <Link to={crumb.path} className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors truncate">
                 {crumb.label}
               </Link>
             )}
@@ -98,7 +102,7 @@ export default function Topbar({ darkMode, onToggleDark }) {
       </nav>
 
       {/* Right: actions */}
-      <div className="flex items-center gap-2 shrink-0 ml-4">
+      <div className="flex items-center gap-1.5 shrink-0 ml-4">
         {/* Search */}
         <div className="hidden md:flex">
           {searchOpen ? (
@@ -107,17 +111,19 @@ export default function Topbar({ darkMode, onToggleDark }) {
               onBlur={() => setSearchOpen(false)}
               placeholder="Tìm kiếm..."
               className="
-                w-48 lg:w-64 px-3 py-2 text-sm rounded-lg
-                bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100
-                border border-gray-200 dark:border-gray-700
-                focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
-                transition-all duration-200
+                w-48 lg:w-64 px-3 py-1.5 text-sm rounded-lg
+                bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100
+                border border-slate-200 dark:border-slate-700
+                focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700
+                transition-colors duration-150
               "
             />
           ) : (
             <button
+              type="button"
               onClick={() => setSearchOpen(true)}
-              className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+              aria-label="Tìm kiếm"
+              className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
             >
               <Search className="h-4.5 w-4.5" style={{ width: '1.125rem', height: '1.125rem' }} />
             </button>
@@ -126,8 +132,9 @@ export default function Topbar({ darkMode, onToggleDark }) {
 
         {/* Dark mode toggle */}
         <button
+          type="button"
           onClick={onToggleDark}
-          className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+          className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
           title={darkMode ? 'Chuyển sang sáng' : 'Chuyển sang tối'}
         >
           {darkMode
@@ -139,40 +146,43 @@ export default function Topbar({ darkMode, onToggleDark }) {
         {/* Notifications */}
         <div ref={notifRef} className="relative">
           <button
+            type="button"
             onClick={() => setNotifOpen((v) => !v)}
-            className="relative p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+            aria-label="Thông báo"
+            className="relative p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
           >
             <Bell className="h-4.5 w-4.5" style={{ width: '1.125rem', height: '1.125rem' }} />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 flex items-center justify-center bg-red-500 text-white text-[9px] font-bold rounded-full">
+              <span className="absolute top-1 right-1 min-w-[1rem] h-4 px-1 flex items-center justify-center bg-rose-600 text-white text-[10px] font-semibold rounded-full leading-none">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 top-full mt-2 w-84 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden z-50">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-700">
+            <div className="absolute right-0 top-full mt-2 w-84 bg-white dark:bg-[#111827] rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden z-50">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-gray-800 dark:text-gray-100 text-sm">Thông báo</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100 text-sm">Thông báo</span>
                   {unreadCount > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400">
+                    <span className="px-1.5 py-0.5 rounded-md text-[11px] font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400">
                       {unreadCount} mới
                     </span>
                   )}
                 </div>
                 <button
+                  type="button"
                   onClick={markAllAsRead}
                   disabled={unreadCount === 0}
-                  className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-40 disabled:no-underline cursor-pointer"
+                  className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline disabled:opacity-40 disabled:no-underline cursor-pointer"
                 >
                   Đánh dấu đã đọc
                 </button>
               </div>
 
-              <div className="max-h-80 overflow-y-auto divide-y divide-gray-50 dark:divide-gray-700/60">
+              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
                 {notifications.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-gray-400 dark:text-gray-500">
+                  <div className="py-8 text-center text-xs text-slate-400 dark:text-slate-500">
                     Bạn chưa có thông báo nào
                   </div>
                 ) : (
@@ -180,32 +190,32 @@ export default function Topbar({ darkMode, onToggleDark }) {
                     <div
                       key={notif.id}
                       onClick={() => markAsRead(notif.id)}
-                      className={`px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/60 transition-colors cursor-pointer ${
-                        !notif.read ? 'bg-indigo-50/50 dark:bg-indigo-950/20' : ''
+                      className={`px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer ${
+                        !notif.read ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
                         <span
                           className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
-                            !notif.read ? 'bg-indigo-600' : 'bg-transparent'
+                            !notif.read ? 'bg-blue-700 dark:bg-blue-500' : 'bg-transparent'
                           }`}
                         />
                         <div className="min-w-0 flex-1">
                           <p
                             className={`text-xs sm:text-sm line-clamp-1 ${
                               !notif.read
-                                ? 'font-semibold text-gray-900 dark:text-gray-100'
-                                : 'text-gray-600 dark:text-gray-400'
+                                ? 'font-semibold text-slate-900 dark:text-slate-100'
+                                : 'text-slate-600 dark:text-slate-400'
                             }`}
                           >
                             {notif.title || notif.message}
                           </p>
                           {notif.content && (
-                            <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mt-0.5">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
                               {notif.content}
                             </p>
                           )}
-                          <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">
+                          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
                             {notif.time}
                           </p>
                         </div>
@@ -215,11 +225,11 @@ export default function Topbar({ darkMode, onToggleDark }) {
                 )}
               </div>
 
-              <div className="px-4 py-2.5 bg-gray-50 dark:bg-gray-700/50 text-center border-t border-gray-100 dark:border-gray-700">
+              <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/60 text-center border-t border-slate-100 dark:border-slate-800">
                 <Link
                   to="/admin/thong-bao-cua-toi"
                   onClick={() => setNotifOpen(false)}
-                  className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline block"
+                  className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline block"
                 >
                   Xem tất cả thông báo
                 </Link>
@@ -231,21 +241,22 @@ export default function Topbar({ darkMode, onToggleDark }) {
         {/* Avatar dropdown */}
         <div ref={avatarRef} className="relative">
           <button
+            type="button"
             onClick={() => setAvatarOpen((v) => !v)}
-            className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
-            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold">
-              N
+            <div className="w-7 h-7 rounded-lg bg-blue-700 flex items-center justify-center text-white text-xs font-semibold">
+              {initial}
             </div>
-            <span className="hidden sm:block text-sm font-medium text-gray-700 dark:text-gray-200">Bùi Văn Nam</span>
-            <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+            <span className="hidden sm:block text-sm font-medium text-slate-700 dark:text-slate-200">{displayName}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
           </button>
 
           {avatarOpen && (
-            <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden z-50">
-              <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-700">
-                <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">Bùi Văn Nam</p>
-                <p className="text-xs text-gray-400">admin@toeic.vn</p>
+            <div className="absolute right-0 top-full mt-2 w-52 bg-white dark:bg-[#111827] rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden z-50">
+              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{displayName}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{displayEmail}</p>
               </div>
               <div className="py-1">
                 <MenuBtn
@@ -264,7 +275,7 @@ export default function Topbar({ darkMode, onToggleDark }) {
                     navigate('/admin/cai-dat');
                   }}
                 />
-                <div className="border-t border-gray-100 dark:border-gray-700 my-1" />
+                <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
                 <MenuBtn
                   icon={LogOut}
                   label="Đăng xuất"
@@ -287,12 +298,13 @@ export default function Topbar({ darkMode, onToggleDark }) {
 function MenuBtn({ icon: Icon, label, danger, onClick }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       className={`
         w-full flex items-center gap-3 px-4 py-2 text-sm transition-colors
         ${danger
-          ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
-          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+          ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30'
+          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
         }
       `}
     >

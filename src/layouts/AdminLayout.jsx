@@ -28,7 +28,7 @@ export default function AdminLayout() {
   return (
     <ToastProvider>
       <NotificationProvider>
-        <div className="flex h-screen bg-slate-50 dark:bg-gray-950 overflow-hidden">
+        <div className="flex h-screen bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 overflow-hidden">
           {/* Sidebar */}
           <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
 

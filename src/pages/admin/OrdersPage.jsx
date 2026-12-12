@@ -180,7 +180,7 @@ export default function OrdersPage() {
             onClick={() => openOrder(row)}
             className="cursor-pointer group"
           >
-            <span className="font-mono font-bold text-gray-900 dark:text-gray-100 text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+            <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-sm group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
               #{displayCode}
             </span>
           </div>
@@ -234,7 +234,7 @@ export default function OrdersPage() {
       key: 'finalAmount',
       title: 'Phải trả',
       render: (v) => (
-        <span className="font-bold text-indigo-600 dark:text-indigo-400 text-sm">
+        <span className="font-semibold text-blue-700 dark:text-blue-400 text-sm">
           {formatVnd(v)}
         </span>
       ),
@@ -270,7 +270,7 @@ export default function OrdersPage() {
           <button
             title="Xem chi tiết đơn hàng"
             onClick={() => openOrder(row)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
           >
             <Eye className="h-4 w-4" />
           </button>
@@ -403,9 +403,9 @@ export default function OrdersPage() {
         {selectedOrder && (
           <div className="space-y-6">
             {/* 1. Thẻ thông tin khách hàng & đơn hàng */}
-            <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700 space-y-2.5">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Mã đơn: #{selectedOrder.id}
                 </span>
                 {selectedOrder.status === 'pending' ? (
@@ -417,45 +417,45 @@ export default function OrdersPage() {
                 )}
               </div>
 
-              <div className="pt-2 border-t border-gray-200 dark:border-gray-700 grid grid-cols-2 gap-2 text-xs">
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <span className="text-gray-400 block text-[11px]">Khách hàng:</span>
-                  <span className="font-bold text-gray-900 dark:text-gray-100">{selectedOrder.user}</span>
+                  <span className="text-slate-400 block text-[11px]">Khách hàng:</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">{selectedOrder.user}</span>
                 </div>
                 <div>
-                  <span className="text-gray-400 block text-[11px]">Số điện thoại:</span>
-                  <span className="font-mono text-gray-800 dark:text-gray-200">{selectedOrder.userPhone}</span>
+                  <span className="text-slate-400 block text-[11px]">Số điện thoại:</span>
+                  <span className="font-mono text-slate-800 dark:text-slate-200">{selectedOrder.userPhone}</span>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-gray-400 block text-[11px]">Email:</span>
-                  <span className="text-gray-700 dark:text-gray-300">{selectedOrder.userEmail}</span>
+                  <span className="text-slate-400 block text-[11px]">Email:</span>
+                  <span className="text-slate-700 dark:text-slate-300">{selectedOrder.userEmail}</span>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-gray-400 block text-[11px]">Thời gian đặt hàng:</span>
-                  <span className="font-mono text-gray-600 dark:text-gray-400">{formatDateTime(selectedOrder.createdAt)}</span>
+                  <span className="text-slate-400 block text-[11px]">Thời gian đặt hàng:</span>
+                  <span className="font-mono text-slate-600 dark:text-slate-400">{formatDateTime(selectedOrder.createdAt)}</span>
                 </div>
               </div>
             </div>
 
             {/* 2. Danh sách khóa học trong đơn (CHỈ hiện đơn giá, bỏ Số lượng) */}
             <div>
-              <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-xs uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-1.5">
-                <Receipt className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-1.5">
+                <Receipt className="h-4 w-4 text-blue-700 dark:text-blue-400" />
                 Danh sách khóa học đăng ký
               </h4>
 
-              <div className="divide-y divide-gray-100 dark:divide-gray-700 border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-800">
+              <div className="divide-y divide-slate-100 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800/50">
                 {selectedOrder.items?.map((item) => (
                   <div key={item.id} className="p-3 text-xs flex items-center justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <p className="font-bold text-gray-900 dark:text-gray-100 text-sm line-clamp-1">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm line-clamp-1">
                         {item.courseName}
                       </p>
-                      <p className="text-gray-400 text-[11px] mt-0.5">
+                      <p className="text-slate-400 text-[11px] mt-0.5">
                         Đơn giá: {formatVnd(item.unitPrice)}
                       </p>
                     </div>
-                    <span className="font-semibold text-gray-900 dark:text-gray-100 shrink-0 text-sm font-mono">
+                    <span className="font-semibold text-slate-900 dark:text-slate-100 shrink-0 text-sm font-mono">
                       {formatVnd(item.amount || item.unitPrice)}
                     </span>
                   </div>
@@ -464,12 +464,12 @@ export default function OrdersPage() {
             </div>
 
             {/* 3. Tóm tắt thanh toán */}
-            <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-2.5 text-xs">
-              <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-xs uppercase tracking-wider text-gray-400 mb-2">
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 space-y-2.5 text-xs">
+              <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                 Tóm tắt thanh toán
               </h4>
 
-              <div className="flex justify-between text-gray-600 dark:text-gray-300">
+              <div className="flex justify-between text-slate-600 dark:text-slate-300">
                 <span>Tổng tiền khóa học:</span>
                 <span className="font-medium font-mono">{formatVnd(selectedOrder.totalAmount)}</span>
               </div>
@@ -483,9 +483,9 @@ export default function OrdersPage() {
                 </span>
               </div>
 
-              <div className="pt-2 border-t border-gray-100 dark:border-gray-700 flex justify-between items-center text-sm">
-                <span className="font-bold text-gray-900 dark:text-gray-100">Số tiền phải trả:</span>
-                <span className="font-black text-indigo-600 dark:text-indigo-400 text-base font-mono">
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-700 flex justify-between items-center text-sm">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">Số tiền phải trả:</span>
+                <span className="font-bold text-blue-700 dark:text-blue-400 text-base font-mono">
                   {formatVnd(selectedOrder.finalAmount)}
                 </span>
               </div>
@@ -493,20 +493,20 @@ export default function OrdersPage() {
 
             {/* 4. KHỐI LỊCH SỬ THANH TOÁN (Timeline dọc, mới nhất ở trên) */}
             <div className="space-y-3">
-              <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-xs uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                <CreditCard className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <CreditCard className="h-4 w-4 text-blue-700 dark:text-blue-400" />
                 Lịch sử thanh toán
               </h4>
 
               {(!selectedOrder.payments || selectedOrder.payments.length === 0) ? (
-                <div className="py-6 px-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-700 text-center bg-gray-50/50 dark:bg-gray-800/40">
-                  <CreditCard className="w-8 h-8 text-gray-400 mx-auto mb-2 opacity-60" />
-                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                <div className="py-6 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-center bg-slate-50/50 dark:bg-slate-800/40">
+                  <CreditCard className="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-60" />
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Chưa có giao dịch thanh toán
                   </p>
                 </div>
               ) : (
-                <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2.5 before:bottom-2.5 before:w-0.5 before:bg-gray-200 dark:before:bg-gray-700">
+                <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2.5 before:bottom-2.5 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-700">
                   {selectedOrder.payments.map((p) => {
                     const isSuccess = p.status === 'success';
                     const isPending = p.status === 'pending';
@@ -515,22 +515,22 @@ export default function OrdersPage() {
                     const dotColor = isSuccess
                       ? 'bg-emerald-500 ring-emerald-100 dark:ring-emerald-950/50'
                       : isPending
-                      ? 'bg-amber-500 ring-amber-100 dark:ring-amber-950/50 animate-pulse'
+                      ? 'bg-amber-500 ring-amber-100 dark:ring-amber-950/50'
                       : isFailed
-                      ? 'bg-red-500 ring-red-100 dark:ring-red-950/50'
-                      : 'bg-gray-400 ring-gray-100 dark:ring-gray-800';
+                      ? 'bg-rose-500 ring-rose-100 dark:ring-rose-950/50'
+                      : 'bg-slate-400 ring-slate-100 dark:ring-slate-800';
 
                     return (
                       <div key={p.id} className="relative">
                         {/* Timeline dot */}
                         <div
-                          className={`absolute -left-6 top-2 w-5 h-5 rounded-full border-2 border-white dark:border-gray-800 flex items-center justify-center ring-4 ${dotColor}`}
+                          className={`absolute -left-6 top-2 w-5 h-5 rounded-full border-2 border-white dark:border-slate-800 flex items-center justify-center ring-4 ${dotColor}`}
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-white"></span>
                         </div>
 
                         {/* Thẻ nội dung mốc thanh toán */}
-                        <div className="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-2 text-xs shadow-sm">
+                        <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 space-y-2 text-xs">
                           {/* Dòng 1: Mã thanh toán, Cổng thanh toán, Badge trạng thái */}
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5">
@@ -590,9 +590,9 @@ export default function OrdersPage() {
                             <div className="pt-2 flex justify-end">
                               <Button
                                 size="xs"
-                                variant="outline"
+                                variant="secondary"
                                 onClick={() => setManualConfirmPayment(p)}
-                                className="text-emerald-600 border-emerald-300 hover:bg-emerald-50 dark:border-emerald-700 dark:hover:bg-emerald-950/40 text-[11px] py-1 px-2.5 flex items-center gap-1 font-medium"
+                                className="text-emerald-700 dark:text-emerald-400 border-emerald-300 hover:bg-emerald-50 dark:border-emerald-700 dark:hover:bg-emerald-950/40 text-[11px] py-1 px-2.5 flex items-center gap-1 font-medium"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 Xác nhận thủ công
@@ -609,42 +609,42 @@ export default function OrdersPage() {
 
             {/* 5. KHỐI HÓA ĐƠN (Ngay dưới Lịch sử thanh toán) */}
             <div className="space-y-3">
-              <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-xs uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <FileText className="h-4 w-4 text-blue-700 dark:text-blue-400" />
                 Hóa đơn
               </h4>
 
-              <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-3 text-xs">
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 space-y-3 text-xs">
                 {selectedOrder.invoice ? (
                   // Đơn ĐÃ có hóa đơn
                   <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <span className="text-gray-400 block text-[11px]">Số hóa đơn:</span>
-                        <span className="font-mono font-bold text-gray-900 dark:text-gray-100 text-sm">
+                        <span className="text-slate-400 block text-[11px]">Số hóa đơn:</span>
+                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-sm">
                           {selectedOrder.invoice.number}
                         </span>
                       </div>
                       <div>
-                        <span className="text-gray-400 block text-[11px]">Ngày xuất:</span>
-                        <span className="font-mono text-gray-800 dark:text-gray-200">
+                        <span className="text-slate-400 block text-[11px]">Ngày xuất:</span>
+                        <span className="font-mono text-slate-800 dark:text-slate-200">
                           {formatDateTime(selectedOrder.invoice.issuedAt)}
                         </span>
                       </div>
                       <div className="col-span-2">
-                        <span className="text-gray-400 block text-[11px]">Người xuất:</span>
-                        <span className="font-medium text-gray-900 dark:text-gray-100">
+                        <span className="text-slate-400 block text-[11px]">Người xuất:</span>
+                        <span className="font-medium text-slate-900 dark:text-slate-100">
                           {selectedOrder.invoice.issuer || 'Quản trị viên'}
                         </span>
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-gray-100 dark:border-gray-700 flex justify-end">
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-700 flex justify-end">
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant="secondary"
                         onClick={() => setIsInvoiceModalOpen(true)}
-                        className="text-indigo-600 border-indigo-200 hover:bg-indigo-50 dark:border-indigo-800 dark:hover:bg-indigo-950/40 flex items-center gap-1.5 font-medium"
+                        className="text-blue-700 dark:text-blue-400 border-blue-200 hover:bg-blue-50 dark:border-blue-800 dark:hover:bg-blue-950/40 flex items-center gap-1.5 font-medium"
                       >
                         <Eye className="w-4 h-4" />
                         Xem hóa đơn
@@ -655,17 +655,17 @@ export default function OrdersPage() {
                   // Đơn ĐÃ thanh toán và CHƯA có hóa đơn
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="font-medium text-gray-800 dark:text-gray-200">
+                      <p className="font-medium text-slate-800 dark:text-slate-200">
                         Chưa xuất hóa đơn
                       </p>
-                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         Đơn hàng đã thanh toán, sẵn sàng xuất hóa đơn điện tử VAT.
                       </p>
                     </div>
                     <Button
                       size="sm"
                       onClick={() => setIsExportConfirmOpen(true)}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 flex items-center gap-1.5 font-medium"
+                      className="bg-blue-700 hover:bg-blue-800 text-white shrink-0 flex items-center gap-1.5 font-medium"
                     >
                       <FileText className="w-4 h-4" />
                       Xuất hóa đơn
@@ -712,7 +712,7 @@ export default function OrdersPage() {
               </Button>
               <Button
                 onClick={() => window.print()}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 font-medium"
+                className="bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-1.5 font-medium"
               >
                 <Printer className="w-4 h-4" />
                 In hóa đơn
@@ -757,10 +757,10 @@ export default function OrdersPage() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
+                    <div className="w-8 h-8 rounded-lg bg-blue-700 text-white flex items-center justify-center font-bold text-sm">
                       TI
                     </div>
-                    <span className="text-lg font-black tracking-tight text-indigo-700">
+                    <span className="text-lg font-bold tracking-tight text-blue-700">
                       TOEIC/IELTS
                     </span>
                   </div>
@@ -770,14 +770,14 @@ export default function OrdersPage() {
                 </div>
 
                 <div className="text-right">
-                  <span className="inline-block px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-mono text-xs font-semibold">
+                  <span className="inline-block px-2.5 py-1 rounded bg-blue-50 text-blue-700 font-mono text-xs font-semibold">
                     Mã đơn: #{selectedOrder.id}
                   </span>
                 </div>
               </div>
 
               <div className="mt-6 text-center">
-                <h1 className="text-2xl font-black tracking-wider text-gray-900 uppercase">
+                <h1 className="text-2xl font-bold tracking-wider text-gray-900 uppercase">
                   HÓA ĐƠN
                 </h1>
                 <p className="text-xs text-gray-500 mt-0.5">
@@ -803,7 +803,7 @@ export default function OrdersPage() {
 
             {/* Thông tin khách hàng: họ tên, email, số điện thoại */}
             <div className="bg-gray-50 p-4 rounded-lg border border-gray-100 text-xs space-y-1.5">
-              <h4 className="font-bold text-gray-800 uppercase tracking-wide text-[11px] mb-2 text-indigo-900">
+              <h4 className="font-semibold text-gray-800 uppercase tracking-wide text-[11px] mb-2">
                 Thông tin khách hàng
               </h4>
               <div className="grid grid-cols-2 gap-2">
@@ -868,7 +868,7 @@ export default function OrdersPage() {
 
               <div className="flex justify-between items-center text-sm pt-2 border-t border-dashed border-gray-200">
                 <span className="font-bold text-gray-900">Số tiền đã thanh toán:</span>
-                <span className="font-black text-indigo-700 text-base font-mono">
+                <span className="font-bold text-blue-700 text-base font-mono">
                   {formatVnd(selectedOrder.finalAmount)}
                 </span>
               </div>

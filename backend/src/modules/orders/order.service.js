@@ -5,6 +5,8 @@ import { ENV } from '../../config/env.js';
 import { sqlQuery, withTransaction, isLiveSqlConnected } from '../../config/sqlServer.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SEPAY_BANK_CACHE_TTL_MS = 2500;
+let sepayBankTxCache = { fetchedAt: 0, token: '', accountNumber: '', transactions: null, inflight: null };
 
 function createHttpError(status, message) {
   const err = new Error(message);
@@ -18,14 +20,24 @@ export function buildTransferContent(orderId) {
   return `${prefix}${cleanHex.slice(0, 12)}`;
 }
 
+export function resolveRequiredTransferAmount(amount) {
+  const roundedOrderAmount = Math.max(0, Math.round(Number(amount || 0)));
+  const testAmount = Math.max(0, Math.round(Number(ENV.PAYMENT?.testTransferAmount || 0)));
+  if (testAmount > 0 && roundedOrderAmount > testAmount) {
+    return testAmount;
+  }
+  return roundedOrderAmount;
+}
+
 export function buildPaymentInfo(orderId, amount) {
-  const bankCode = ENV.PAYMENT?.bankCode || 'VCB';
-  const bankName = ENV.PAYMENT?.bankName || 'Vietcombank';
-  const accountNumberDisplay = ENV.PAYMENT?.accountNumber || '1021478100';
+  const bankCode = ENV.PAYMENT?.bankCode || 'TPB';
+  const bankName = ENV.PAYMENT?.bankName || 'TPBank';
+  const accountNumberDisplay = ENV.PAYMENT?.accountNumber || '00003720908';
   const accountNumber = accountNumberDisplay.replace(/\s+/g, '');
-  const accountName = ENV.PAYMENT?.accountName || 'NGUYEN AI NHU';
-  const staticQrUrl = ENV.PAYMENT?.staticQrUrl || '/mb-qr.png';
-  const roundedAmount = Math.max(0, Math.round(Number(amount || 0)));
+  const accountName = ENV.PAYMENT?.accountName || 'NGUYEN THANH DAT';
+  const staticQrUrl = ENV.PAYMENT?.staticQrUrl || '/tpbank-qr.png';
+  const orderAmount = Math.max(0, Math.round(Number(amount || 0)));
+  const roundedAmount = resolveRequiredTransferAmount(orderAmount);
   const transferContent = buildTransferContent(orderId);
   const qrImageUrl = `https://img.vietqr.io/image/${encodeURIComponent(bankCode)}-${encodeURIComponent(accountNumber)}-compact2.png?amount=${roundedAmount}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(accountName)}`;
 
@@ -36,6 +48,8 @@ export function buildPaymentInfo(orderId, amount) {
     accountNumberDisplay,
     accountName,
     amount: roundedAmount,
+    orderAmount,
+    isTestAmount: roundedAmount < orderAmount,
     transferContent,
     qrImageUrl,
     staticQrUrl,
@@ -57,7 +71,7 @@ export function buildSepayPgCheckout(orderId, { amount, courseTitle, returnPath 
   const client = getSepayPgClient();
   if (!client) return null;
   const invoiceNumber = buildTransferContent(orderId);
-  const roundedAmount = Math.max(0, Math.round(Number(amount || 0)));
+  const roundedAmount = resolveRequiredTransferAmount(amount);
   if (roundedAmount <= 0) return null;
 
   const baseUrl = String(ENV.FRONTEND_URL || 'http://localhost:5173')
@@ -120,6 +134,7 @@ function extractIncomingWebhookSecret(headers = {}) {
 }
 
 async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmount }) {
+  const testTransferAmount = Math.max(0, Math.round(Number(ENV.PAYMENT?.testTransferAmount || 0)));
   const confirmRes = await withTransaction((txQuery) =>
     txQuery(
       `
@@ -127,6 +142,7 @@ async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmou
       DECLARE @orderId UNIQUEIDENTIFIER;
       DECLARE @orderStatus NVARCHAR(30);
       DECLARE @expectedAmount DECIMAL(12,2);
+      DECLARE @requiredAmount DECIMAL(12,2);
 
       SELECT TOP 1
         @orderId = dh.ma_don_hang,
@@ -135,6 +151,11 @@ async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmou
       FROM dbo.don_hang dh WITH (UPDLOCK, HOLDLOCK)
       WHERE REPLACE(CONVERT(NVARCHAR(36), dh.ma_don_hang), '-', '') LIKE @hexPrefix + '%'
       ORDER BY dh.ngay_tao DESC;
+
+      SET @requiredAmount = CASE
+        WHEN @testTransferAmount > 0 AND @expectedAmount > @testTransferAmount THEN @testTransferAmount
+        ELSE @expectedAmount
+      END;
 
       IF @orderId IS NULL
       BEGIN
@@ -162,9 +183,9 @@ async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmou
       BEGIN
         SELECT N'invalid_status' AS resultStatus, @orderId AS orderId, @expectedAmount AS expectedAmount;
       END
-      ELSE IF @receivedAmount < @expectedAmount
+      ELSE IF @receivedAmount < @requiredAmount
       BEGIN
-        SELECT N'insufficient_amount' AS resultStatus, @orderId AS orderId, @expectedAmount AS expectedAmount;
+        SELECT N'insufficient_amount' AS resultStatus, @orderId AS orderId, @requiredAmount AS expectedAmount;
       END
       ELSE
       BEGIN
@@ -222,7 +243,7 @@ async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmou
         SELECT N'confirmed' AS resultStatus, @orderId AS orderId, @expectedAmount AS expectedAmount;
       END;
       `,
-      { hexPrefix, gatewayTransId, receivedAmount }
+      { hexPrefix, gatewayTransId, receivedAmount, testTransferAmount }
     )
   );
   return confirmRes.rows[0] || null;
@@ -599,6 +620,114 @@ export const orderService = {
     return { reused: false, order };
   },
 
+  async syncOrderWithSepayBankApi(orderId, expectedAmount) {
+    const apiToken = ENV.PAYMENT?.sepayApiToken;
+    if (!apiToken) return false;
+
+    const targetHexPrefix = String(orderId || '').replace(/-/g, '').toLowerCase();
+    if (!targetHexPrefix) return false;
+
+    const accountNumber = String(ENV.PAYMENT?.accountNumber || '').replace(/\s+/g, '');
+    const expectedAccountDigits = normalizeBankDigits(accountNumber);
+    const requiredAmount = resolveRequiredTransferAmount(expectedAmount);
+
+    try {
+      const now = Date.now();
+      let transactions = null;
+
+      if (
+        sepayBankTxCache.transactions &&
+        sepayBankTxCache.token === apiToken &&
+        sepayBankTxCache.accountNumber === accountNumber &&
+        now - sepayBankTxCache.fetchedAt < SEPAY_BANK_CACHE_TTL_MS
+      ) {
+        transactions = sepayBankTxCache.transactions;
+      } else {
+        if (!sepayBankTxCache.inflight || sepayBankTxCache.token !== apiToken) {
+          const url = new URL('https://my.sepay.vn/userapi/transactions/list');
+          if (accountNumber) url.searchParams.set('account_number', accountNumber);
+          url.searchParams.set('limit', '20');
+
+          sepayBankTxCache = {
+            fetchedAt: 0,
+            token: apiToken,
+            accountNumber,
+            transactions: null,
+            inflight: fetch(url.toString(), {
+              method: 'GET',
+              headers: {
+                Authorization: `Bearer ${apiToken}`,
+                'Content-Type': 'application/json',
+              },
+              signal: AbortSignal.timeout(3500),
+            })
+              .then(async (resp) => {
+                if (!resp.ok) return null;
+                const payload = await resp.json().catch(() => null);
+                const list = Array.isArray(payload?.transactions)
+                  ? payload.transactions
+                  : Array.isArray(payload?.data)
+                    ? payload.data
+                    : [];
+                sepayBankTxCache = {
+                  fetchedAt: Date.now(),
+                  token: apiToken,
+                  accountNumber,
+                  transactions: list,
+                  inflight: null,
+                };
+                return list;
+              })
+              .catch(() => null)
+              .finally(() => {
+                sepayBankTxCache.inflight = null;
+              }),
+          };
+        }
+        transactions = await sepayBankTxCache.inflight;
+      }
+
+      if (!Array.isArray(transactions) || transactions.length === 0) return false;
+
+      for (const tx of transactions) {
+        if (!tx || typeof tx !== 'object') continue;
+        const incomingAmount = Number(tx.amount_in ?? tx.transferAmount ?? tx.amount ?? 0);
+        if (!Number.isFinite(incomingAmount) || incomingAmount < requiredAmount) continue;
+
+        const txAccount = tx.account_number ?? tx.accountNumber ?? '';
+        if (txAccount && expectedAccountDigits && normalizeBankDigits(txAccount) !== expectedAccountDigits) {
+          continue;
+        }
+
+        const memoText = [tx.transaction_content, tx.content, tx.description, tx.code]
+          .filter(Boolean)
+          .join(' ');
+        const matchedPrefix = extractOrderHexPrefix(memoText);
+        if (!matchedPrefix) continue;
+
+        const isSameOrder =
+          targetHexPrefix.startsWith(matchedPrefix) || matchedPrefix.startsWith(targetHexPrefix.slice(0, 12));
+        if (!isSameOrder) continue;
+
+        const gatewayTransId =
+          String(tx.reference_number || tx.referenceCode || tx.id || '').trim() ||
+          `SEPAYAPI-${Date.now()}`;
+
+        const outcome = await confirmOrderByHexPrefix({
+          hexPrefix: matchedPrefix,
+          gatewayTransId,
+          receivedAmount: incomingAmount,
+        });
+        if (outcome && ['confirmed', 'already_paid'].includes(outcome.resultStatus)) {
+          return true;
+        }
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  },
+
   async syncOrderWithSepayPg(orderId, expectedAmount) {
     const client = getSepayPgClient();
     if (!client) return false;
@@ -616,7 +745,7 @@ export const orderService = {
       const currency = String(orderData.order_currency || 'VND').toUpperCase();
       const paidAmount = Number(orderData.order_amount ?? 0);
 
-      if (orderStatus !== 'CAPTURED' || currency !== 'VND' || paidAmount < Number(expectedAmount || 0)) {
+      if (orderStatus !== 'CAPTURED' || currency !== 'VND' || paidAmount < resolveRequiredTransferAmount(expectedAmount)) {
         return false;
       }
 
@@ -679,7 +808,9 @@ export const orderService = {
       sync &&
       ['cho thanh toan', 'pending'].includes(String(row.trang_thai || '').toLowerCase())
     ) {
-      const synced = await this.syncOrderWithSepayPg(row.ma_don_hang, row.so_tien_phai_tra);
+      const synced =
+        (await this.syncOrderWithSepayBankApi(row.ma_don_hang, row.so_tien_phai_tra)) ||
+        (await this.syncOrderWithSepayPg(row.ma_don_hang, row.so_tien_phai_tra));
       if (synced) {
         row = (await fetchStatusRow()) || row;
       }

@@ -130,9 +130,9 @@ export default function TeachersPage() {
           <img
             src={row.avatar}
             alt={row.name}
-            className="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-500/20 shrink-0"
+            className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700 shrink-0"
           />
-          <p className="font-bold text-gray-900 dark:text-gray-100 text-sm leading-tight">
+          <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm leading-tight">
             {row.name}
           </p>
         </div>
@@ -179,7 +179,7 @@ export default function TeachersPage() {
       render: (status) => {
         const cfg = statusConfig[status] || statusConfig.active;
         return (
-          <Badge variant={cfg.color} size="sm">
+          <Badge color={cfg.color} size="sm">
             {cfg.label}
           </Badge>
         );
@@ -194,7 +194,7 @@ export default function TeachersPage() {
             variant="ghost"
             size="sm"
             onClick={() => setViewingTeacher(row)}
-            className="text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 text-xs flex items-center gap-1"
+            className="text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 text-xs flex items-center gap-1"
           >
             <Eye className="w-3.5 h-3.5" />
             Xem
@@ -203,7 +203,7 @@ export default function TeachersPage() {
             variant="ghost"
             size="sm"
             onClick={() => handleOpenEdit(row)}
-            className="text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 text-xs flex items-center gap-1"
+            className="text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs flex items-center gap-1"
           >
             <Pencil className="w-3.5 h-3.5" />
             Sửa
@@ -220,9 +220,9 @@ export default function TeachersPage() {
           title="Quản lý Giảng viên"
           subtitle="Danh sách đội ngũ chuyên gia, giảng viên luyện thi TOEIC và IELTS"
         />
-        <p className="text-sm text-slate-500 -mt-4 mb-2">
+        <p className="text-sm text-slate-500 dark:text-slate-400 -mt-4 mb-2">
           Để tạo tài khoản giảng viên, vào{' '}
-          <Link to="/admin/nguoi-dung" className="text-indigo-600 dark:text-indigo-400 font-medium hover:underline">
+          <Link to="/admin/nguoi-dung" className="text-blue-700 dark:text-blue-400 font-medium hover:underline">
             Người dùng → Thêm người dùng
           </Link>
           .
@@ -230,7 +230,7 @@ export default function TeachersPage() {
       </div>
 
       {/* Controls Bar */}
-      <div className="bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+      <div className="bg-white dark:bg-[#111827] p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div className="flex flex-1 flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
           <div className="w-full sm:w-80">
             <SearchBar
@@ -257,7 +257,7 @@ export default function TeachersPage() {
                 setSearch('');
                 setStatusFilter('');
               }}
-              className="text-xs text-gray-500"
+              className="text-xs text-slate-500"
             >
               Xóa lọc
             </Button>
@@ -266,14 +266,12 @@ export default function TeachersPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-        <Table
-          columns={columns}
-          data={filteredTeachers}
-          pageSize={6}
-          emptyText="Không tìm thấy giảng viên nào phù hợp"
-        />
-      </div>
+      <Table
+        columns={columns}
+        data={filteredTeachers}
+        pageSize={6}
+        emptyText="Không tìm thấy giảng viên nào phù hợp"
+      />
 
       {/* MODAL XEM CHI TIẾT GIẢNG VIÊN */}
       <Modal
@@ -284,47 +282,47 @@ export default function TeachersPage() {
       >
         {viewingTeacher && (
           <div className="space-y-4 py-2">
-            <div className="flex items-center gap-4 p-4 bg-indigo-50 dark:bg-indigo-950/40 rounded-xl border border-indigo-100 dark:border-indigo-900">
+            <div className="flex items-center gap-4 p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
               <img
                 src={viewingTeacher.avatar}
                 alt={viewingTeacher.name}
-                className="w-16 h-16 rounded-full object-cover ring-2 ring-indigo-500 shadow-sm"
+                className="w-16 h-16 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
               />
               <div>
-                <h3 className="font-bold text-base text-gray-900 dark:text-gray-100">
+                <h3 className="font-semibold text-base text-slate-900 dark:text-slate-100">
                   {viewingTeacher.name}
                 </h3>
-                <div className="flex items-center gap-1 mt-1 text-xs text-amber-500">
+                <div className="flex items-center gap-1 mt-1 text-xs text-amber-600 dark:text-amber-400">
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span className="font-bold">{viewingTeacher.rating} / 5.0</span>
-                  <span className="text-gray-400">({viewingTeacher.totalStudents} học viên)</span>
+                  <span className="font-semibold">{viewingTeacher.rating} / 5.0</span>
+                  <span className="text-slate-400">({viewingTeacher.totalStudents} học viên)</span>
                 </div>
               </div>
             </div>
 
-            <div className="space-y-2 text-xs text-gray-700 dark:text-gray-300">
-              <div className="flex justify-between py-1.5 border-b border-gray-100 dark:border-gray-800">
-                <span className="text-gray-500">Số lớp phụ trách:</span>
-                <span className="font-semibold text-indigo-600">{viewingTeacher.activeClasses} lớp ({viewingTeacher.totalStudents} học viên)</span>
+            <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
+              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <span className="text-slate-500">Số lớp phụ trách:</span>
+                <span className="font-semibold text-blue-700 dark:text-blue-400">{viewingTeacher.activeClasses} lớp ({viewingTeacher.totalStudents} học viên)</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-gray-100 dark:border-gray-800">
-                <span className="text-gray-500">Email liên hệ:</span>
+              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <span className="text-slate-500">Email liên hệ:</span>
                 <span className="font-mono">{viewingTeacher.email}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-gray-100 dark:border-gray-800">
-                <span className="text-gray-500">Số điện thoại:</span>
+              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <span className="text-slate-500">Số điện thoại:</span>
                 <span className="font-mono">{viewingTeacher.phone}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-gray-100 dark:border-gray-800">
-                <span className="text-gray-500">Trạng thái tài khoản:</span>
-                <Badge variant={statusConfig[viewingTeacher.status]?.color || 'gray'} size="sm">
+              <div className="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-800">
+                <span className="text-slate-500">Trạng thái tài khoản:</span>
+                <Badge color={statusConfig[viewingTeacher.status]?.color || 'gray'} size="sm">
                   {statusConfig[viewingTeacher.status]?.label || viewingTeacher.status}
                 </Badge>
               </div>
             </div>
 
             <div className="flex justify-end pt-2">
-              <Button size="sm" onClick={() => setViewingTeacher(null)} className="bg-indigo-600 text-white">
+              <Button size="sm" onClick={() => setViewingTeacher(null)} className="bg-blue-700 hover:bg-blue-800 text-white">
                 Đóng
               </Button>
             </div>

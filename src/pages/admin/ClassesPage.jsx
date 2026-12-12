@@ -176,7 +176,7 @@ export default function ClassesPage() {
           className="cursor-pointer group max-w-xs"
           onClick={() => navigate(`/admin/lop-hoc/${row.id}`)}
         >
-          <p className="font-semibold text-gray-900 dark:text-gray-100 text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-1">
+          <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors line-clamp-1">
             {row.name}
           </p>
           <div className="flex items-center gap-1.5 mt-0.5 text-xs text-gray-400">
@@ -207,13 +207,13 @@ export default function ClassesPage() {
               <span className="font-semibold text-gray-800 dark:text-gray-200">
                 {row.enrolled}/{row.maxStudents}
               </span>
-              <span className={`font-semibold ${isFull ? 'text-amber-600' : 'text-indigo-600 dark:text-indigo-400'}`}>
+              <span className={`font-semibold ${isFull ? 'text-amber-600' : 'text-blue-700 dark:text-blue-400'}`}>
                 {percent}%
               </span>
             </div>
-            <div className="w-full bg-gray-100 dark:bg-gray-700 h-1.5 rounded-full overflow-hidden">
+            <div className="w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-300 ${isFull ? 'bg-amber-500' : 'bg-indigo-600'}`}
+                className={`h-full rounded-full transition-all duration-300 ${isFull ? 'bg-amber-500' : 'bg-blue-700'}`}
                 style={{ width: `${percent}%` }}
               />
             </div>
@@ -247,14 +247,14 @@ export default function ClassesPage() {
           <button
             title="Xem chi tiết lớp học"
             onClick={() => navigate(`/admin/lop-hoc/${row.id}`)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
           >
             <Eye className="h-4 w-4" />
           </button>
           <button
             title="Chỉnh sửa lớp học"
             onClick={() => handleOpenEdit(row)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
           >
             <Pencil className="h-4 w-4" />
           </button>

@@ -39,7 +39,7 @@ function StudentAvatar({ name, src, size = 'w-8 h-8' }) {
     : 'U';
 
   return (
-    <div className={`${size} rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold text-xs flex items-center justify-center shrink-0 overflow-hidden`}>
+    <div className={`${size} rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold text-xs flex items-center justify-center shrink-0 overflow-hidden`}>
       {src && !imageFailed ? (
         <img
           src={src}
@@ -211,9 +211,9 @@ export default function RefundsPage() {
       render: (_, row) => (
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           onClick={() => setSelectedRefund(row)}
-          className="text-xs flex items-center gap-1 text-indigo-600 border-indigo-200 hover:bg-indigo-50 dark:border-indigo-800 dark:hover:bg-indigo-950/40"
+          className="text-xs flex items-center gap-1 text-blue-700 dark:text-blue-400 border-slate-200 hover:bg-blue-50 dark:border-slate-700 dark:hover:bg-blue-950/40"
         >
           <Eye className="w-3.5 h-3.5" />
           {row.status === 'pending' ? 'Xử lý ngay' : 'Chi tiết'}
@@ -235,8 +235,8 @@ export default function RefundsPage() {
       />
 
       {/* ─── BẢNG DANH SÁCH HOÀN TIỀN ───────────────────────────────────────── */}
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="space-y-4">
+        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex-1 max-w-md">
             <SearchBar
               value={search}
@@ -262,7 +262,7 @@ export default function RefundsPage() {
                   setSearch('');
                   setStatusFilter('');
                 }}
-                className="text-gray-500 hover:text-gray-700 text-xs"
+                className="text-slate-500 hover:text-slate-700 text-xs"
               >
                 Đặt lại
               </Button>
@@ -305,28 +305,28 @@ export default function RefundsPage() {
 
             {/* Thông tin đơn hàng gốc */}
             <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 border-b pb-2 dark:border-gray-800">
-                <FileText className="w-4 h-4 text-indigo-600" />
+              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 border-b pb-2 border-slate-200 dark:border-slate-800">
+                <FileText className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                 Thông tin đơn hàng & thanh toán gốc
               </h4>
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <span className="text-gray-500 block mb-0.5">Mã đơn hàng:</span>
-                  <span className="font-mono font-semibold text-gray-900 dark:text-gray-100">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-100 dark:border-slate-700/60">
+                  <span className="text-slate-500 block mb-0.5">Mã đơn hàng:</span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                     {selectedRefund.orderId}
                   </span>
                 </div>
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
-                  <span className="text-gray-500 block mb-0.5">Mã thanh toán:</span>
-                  <span className="font-mono font-semibold text-gray-900 dark:text-gray-100">
+                <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-100 dark:border-slate-700/60">
+                  <span className="text-slate-500 block mb-0.5">Mã thanh toán:</span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                     {selectedRefund.paymentId}
                   </span>
                 </div>
               </div>
 
-              <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-xs space-y-1">
-                <span className="text-gray-500 block">Khóa học đăng ký:</span>
-                <span className="font-medium text-gray-900 dark:text-gray-100 text-sm">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-100 dark:border-slate-700/60 text-xs space-y-1">
+                <span className="text-slate-500 block">Khóa học đăng ký:</span>
+                <span className="font-medium text-slate-900 dark:text-slate-100 text-sm">
                   {selectedRefund.courseName}
                 </span>
               </div>
@@ -334,18 +334,18 @@ export default function RefundsPage() {
 
             {/* Thông tin học viên & Tài khoản nhận */}
             <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 border-b pb-2 dark:border-gray-800">
-                <User className="w-4 h-4 text-indigo-600" />
+              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 border-b pb-2 border-slate-200 dark:border-slate-800">
+                <User className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                 Học viên & Tài khoản thụ hưởng
               </h4>
-              <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-xs space-y-1">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-100 dark:border-slate-700/60 text-xs space-y-1">
                 <div className="flex items-center gap-3">
                   <StudentAvatar name={selectedRefund.user} src={selectedRefund.userAvatar} size="w-10 h-10" />
                   <div className="min-w-0">
-                    <p className="font-semibold text-gray-900 dark:text-gray-100">
+                    <p className="font-semibold text-slate-900 dark:text-slate-100">
                       {selectedRefund.user}
                     </p>
-                    <p className="text-gray-700 dark:text-gray-300 break-all">
+                    <p className="text-slate-600 dark:text-slate-300 break-all">
                       {selectedRefund.userEmail}
                     </p>
                   </div>
@@ -357,7 +357,7 @@ export default function RefundsPage() {
                   <Building2 className="w-4 h-4 shrink-0" />
                   <span>Tài khoản nhận tiền hoàn trả:</span>
                 </div>
-                <p className="font-mono text-gray-800 dark:text-gray-200 font-medium pl-6">
+                <p className="font-mono text-slate-800 dark:text-slate-200 font-medium pl-6">
                   {selectedRefund.bankAccount}
                 </p>
               </div>
@@ -365,8 +365,8 @@ export default function RefundsPage() {
 
             {/* Lý do và dòng thời gian */}
             <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2 border-b pb-2 dark:border-gray-800">
-                <AlertCircle className="w-4 h-4 text-indigo-600" />
+              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2 border-b pb-2 border-slate-200 dark:border-slate-800">
+                <AlertCircle className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                 Lý do hoàn trả từ học viên
               </h4>
               <div className="p-3 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-lg text-xs text-amber-900 dark:text-amber-200 leading-relaxed italic">
@@ -411,15 +411,15 @@ export default function RefundsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <Button
                     onClick={handleApprove}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium"
+                    className="w-full bg-blue-700 hover:bg-blue-800 text-white flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium"
                   >
                     <CheckCircle className="w-4 h-4" />
                     Chấp nhận yêu cầu
                   </Button>
                   <Button
-                    variant="outline"
+                    variant="secondary"
                     onClick={handleOpenReject}
-                    className="w-full border-red-300 text-red-600 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950/40 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium"
+                    className="w-full border-rose-300 text-rose-600 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-950/40 flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium"
                   >
                     <XCircle className="w-4 h-4" />
                     Từ chối

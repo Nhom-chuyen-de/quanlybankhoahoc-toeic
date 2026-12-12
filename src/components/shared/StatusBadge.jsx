@@ -29,7 +29,7 @@ const statusMap = {
   failed: { label: 'Thất bại', color: 'red' },
   cancelled: { label: 'Đã hủy', color: 'gray' },
   partial_refunded: { label: 'Hoàn tiền 1 phần', color: 'orange' },
-  refunded: { label: 'Đã hoàn tiền', color: 'purple' },
+  refunded: { label: 'Đã hoàn tiền', color: 'slate' },
 
   // Hoàn tiền
   approved: { label: 'Đã chấp nhận', color: 'blue' },
@@ -52,10 +52,10 @@ const statusMap = {
 };
 
 const roleMap = {
-  admin: { label: 'Quản trị viên', color: 'indigo' },
-  teacher: { label: 'Giảng viên', color: 'blue' },
-  student: { label: 'Học viên', color: 'teal' },
-  staff: { label: 'Nhân viên', color: 'purple' },
+  admin: { label: 'Quản trị viên', color: 'blue' },
+  teacher: { label: 'Giảng viên', color: 'teal' },
+  student: { label: 'Học viên', color: 'gray' },
+  staff: { label: 'Nhân viên', color: 'slate' },
 };
 
 export function StatusBadge({ status, size }) {

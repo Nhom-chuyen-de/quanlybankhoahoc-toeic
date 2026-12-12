@@ -7,19 +7,18 @@ import {
   Award,
   CheckCircle2,
   ArrowRight,
-  Sparkles,
   Users,
   Clock,
   BarChart3,
   ShoppingBag,
   LogIn,
-  Star,
   ChevronDown,
   AlertCircle,
   PlayCircle,
   Zap,
-  Trophy,
   Headphones,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_HOME } from '../constants/roles';
@@ -196,6 +195,20 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0);
   const [courses, setCourses] = useState([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
+  const [darkMode, setDarkMode] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('adminDarkMode') === 'true';
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (darkMode) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    localStorage.setItem('adminDarkMode', String(darkMode));
+  }, [darkMode]);
 
   useEffect(() => {
     let mounted = true;
@@ -235,184 +248,193 @@ export default function LandingPage() {
       : ROADMAPS;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
-      {/* Top Promo Strip */}
-      <div className="bg-gradient-to-r from-indigo-600 via-blue-600 to-purple-600 text-white text-xs sm:text-sm py-2 px-4 text-center">
-        <span className="font-medium">
-          Ưu đãi khai giảng: Nhập mã{' '}
-          <span className="font-mono font-bold bg-white/20 px-1.5 py-0.5 rounded">TOEIC20</span>{' '}
-          giảm ngay 20% học phí tại{' '}
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex flex-col selection:bg-blue-700 selection:text-white">
+      {/* Top Announcement Strip */}
+      <div className="bg-[#0F172A] text-slate-200 border-b border-slate-800 text-xs py-2 px-4 text-center">
+        <span>
+          Ưu đãi học phí: Nhập mã{' '}
+          <span className="font-mono font-semibold text-white bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded">
+            TOEIC20
+          </span>{' '}
+          giảm 20% khi đăng ký tại{' '}
         </span>
-        <Link to="/store" className="underline font-semibold hover:text-indigo-100">
-          Cửa hàng khóa học →
+        <Link to="/store" className="text-blue-400 hover:text-blue-300 underline font-medium">
+          Cửa hàng khóa học
         </Link>
       </div>
 
-      {/* Sticky Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-5 h-5 text-white" />
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-40 bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-blue-700 flex items-center justify-center shrink-0">
+              <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
-            <div>
-              <span className="font-bold text-base tracking-tight text-slate-900 dark:text-white block leading-none">
+            <div className="min-w-0">
+              <span className="font-bold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white block leading-none whitespace-nowrap">
                 TOEIC Master
               </span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                E-Learning &amp; Đào tạo chuẩn ETS
+              <span className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap">
+                Luyện thi &amp; Đào tạo chuẩn ETS
               </span>
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
-            <a href="#giai-phap" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+          <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
+            <a href="#giai-phap" className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
               Giải pháp
             </a>
-            <a href="#tinh-nang" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+            <a href="#tinh-nang" className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
               Tính năng
             </a>
-            <a href="#lo-trinh" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+            <a href="#lo-trinh" className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
               Lộ trình
             </a>
-            <a href="#giang-vien" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+            <a href="#giang-vien" className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
               Giảng viên
             </a>
-            <a href="#hoi-dap" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+            <a href="#hoi-dap" className="hover:text-blue-700 dark:hover:text-blue-400 transition-colors">
               Hỏi đáp
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDarkMode((prev) => !prev)}
+              aria-label={darkMode ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+            >
+              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            </button>
             <Link
               to="/store"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Cửa hàng khóa học"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
             >
-              <ShoppingBag className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-              Cửa hàng
+              <ShoppingBag className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
+              <span className="hidden sm:inline">Cửa hàng</span>
             </Link>
             <Link
               to={portalPath}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white shadow-md shadow-indigo-600/20 transition-all"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-blue-700 hover:bg-blue-800 text-white transition-colors whitespace-nowrap shrink-0"
             >
-              <LogIn className="w-4 h-4" />
-              {isAuthenticated ? 'Vào hệ thống' : 'Đăng nhập'}
+              <LogIn className="w-4 h-4 shrink-0" />
+              <span>{isAuthenticated ? 'Vào hệ thống' : 'Đăng nhập'}</span>
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero Section (Đồng bộ trực tiếp với AuthBrandPanel của trang Login) */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-900 text-white py-16 sm:py-24">
-        <div
-          className="absolute inset-0 pointer-events-none opacity-15"
-          style={{
-            backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.6) 1px, transparent 1px)',
-            backgroundSize: '28px 28px',
-          }}
-        />
-        <div className="absolute -top-32 -left-32 w-[420px] h-[420px] bg-indigo-500/30 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-1/3 -right-32 w-80 h-80 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 left-1/4 w-96 h-96 bg-purple-500/25 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 items-center">
+      {/* Editorial Hero Section */}
+      <section className="bg-white dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800 py-14 sm:py-20 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-indigo-200 text-xs font-semibold">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
-              Nền tảng E-Learning TOEIC &amp; IELTS chuẩn quốc tế
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-              Học TOEIC online chất lượng cao,{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-200 via-blue-200 to-purple-200">
-                bứt phá mục tiêu điểm số
-              </span>
-            </h1>
-
-            <p className="text-base sm:text-lg text-indigo-100/85 max-w-2xl leading-relaxed">
-              Học qua video bài giảng chi tiết, luyện đề chuẩn ETS chấm điểm tự động, đồng hành cùng
-              giảng viên và mở khóa khóa học tức thì qua VietQR.
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+              Nền tảng học TOEIC &amp; IELTS trực tuyến
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.16]">
+              Học TOEIC bài bản, đo lường điểm số rõ ràng qua từng chặng.
+            </h1>
+
+            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+              Kết hợp bài giảng video chia theo chuyên đề, phòng thi thử chuẩn ETS chấm điểm tức thì và lộ trình đồng hành cùng giảng viên.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 to={portalPath}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-lg shadow-indigo-600/30 transition-all"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg text-sm sm:text-base font-medium bg-blue-700 hover:bg-blue-800 text-white transition-colors"
               >
-                {isAuthenticated ? 'Vào cổng học tập ngay' : 'Đăng nhập / Bắt đầu học'}
+                <span>{isAuthenticated ? 'Vào cổng học tập' : 'Đăng nhập / Bắt đầu học'}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/store"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm sm:text-base font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-all"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-lg text-sm sm:text-base font-medium bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition-colors"
               >
-                <ShoppingBag className="w-4 h-4" />
-                Khám phá khóa học
+                <ShoppingBag className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+                <span>Khám phá khóa học</span>
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-4 text-xs sm:text-sm text-indigo-100/90">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-indigo-300 shrink-0" /> Đề thi ETS chấm tự động
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+              <span className="inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
+                <span>Đề thi ETS chấm tự động</span>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-indigo-300 shrink-0" /> Mở khóa nhanh qua VietQR
+              <span className="inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
+                <span>Mở khóa nhanh qua VietQR</span>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-indigo-300 shrink-0" /> Chứng chỉ trực tuyến
+              <span className="inline-flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
+                <span>Chứng chỉ trực tuyến</span>
               </span>
             </div>
           </div>
 
-          {/* Right Live Preview Card (Glassmorphism đồng bộ AuthBrandPanel) */}
+          {/* Right Product Snapshot */}
           <div className="lg:col-span-5">
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 p-6 shadow-2xl space-y-5">
-              <div className="flex items-center justify-between border-b border-white/15 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-                    <Trophy className="w-5 h-5 text-indigo-200" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-indigo-200">Kết quả học viên tiêu biểu</p>
-                    <p className="font-bold text-white">TOEIC Listening &amp; Reading</p>
-                  </div>
-                </div>
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/15 text-indigo-100 border border-white/20">
-                  865 / 990
-                </span>
-              </div>
-
-              <div className="space-y-3">
+            <div className="bg-[#F8FAFC] dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-xs space-y-5">
+              <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
                 <div>
-                  <div className="flex justify-between text-xs text-indigo-100 mb-1.5">
-                    <span>Tiến độ hoàn thành khóa học</span>
-                    <span className="font-semibold">88%</span>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    Báo cáo năng lực học viên
+                  </p>
+                  <p className="text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                    TOEIC Listening &amp; Reading
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span className="text-lg font-bold text-blue-700 dark:text-blue-400 tabular-nums">
+                    865
+                  </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400"> / 990</span>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300 mb-1.5">
+                    <span>Tiến độ hoàn thành lộ trình</span>
+                    <span className="font-semibold text-slate-900 dark:text-white tabular-nums">88%</span>
                   </div>
-                  <div className="h-2 rounded-full bg-white/15 overflow-hidden">
-                    <div className="h-full w-[88%] rounded-full bg-gradient-to-r from-indigo-400 via-blue-400 to-purple-400" />
+                  <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div className="h-full w-[88%] rounded-full bg-blue-700 dark:bg-blue-500" />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="p-3.5 rounded-xl bg-white/10 border border-white/10">
-                    <div className="flex items-center gap-1.5 text-xs text-indigo-200">
-                      <Headphones className="w-3.5 h-3.5 text-indigo-300" /> Listening
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3.5 rounded-lg bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <Headphones className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                      <span>Listening</span>
                     </div>
-                    <p className="text-xl font-extrabold text-white mt-1">450 / 495</p>
+                    <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+                      450 <span className="text-xs font-normal text-slate-500">/ 495</span>
+                    </p>
                   </div>
-                  <div className="p-3.5 rounded-xl bg-white/10 border border-white/10">
-                    <div className="flex items-center gap-1.5 text-xs text-indigo-200">
-                      <BookOpen className="w-3.5 h-3.5 text-indigo-300" /> Reading
+                  <div className="p-3.5 rounded-lg bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <BookOpen className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400" />
+                      <span>Reading</span>
                     </div>
-                    <p className="text-xl font-extrabold text-white mt-1">415 / 495</p>
+                    <p className="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+                      415 <span className="text-xs font-normal text-slate-500">/ 495</span>
+                    </p>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-white/15 flex items-center justify-between text-xs text-indigo-200">
-                <span>Đồng bộ 3 cổng: Học viên • Giảng viên • Admin</span>
-                <Link to="/store" className="text-white font-semibold hover:underline">
-                  Học thử →
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Cổng Học viên • Giảng viên • Admin</span>
+                <Link
+                  to="/store"
+                  className="text-blue-700 dark:text-blue-400 font-semibold hover:underline"
+                >
+                  Xem khóa học →
                 </Link>
               </div>
             </div>
@@ -421,11 +443,11 @@ export default function LandingPage() {
       </section>
 
       {/* Metrics Bar */}
-      <section className="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
+      <section className="bg-[#F8FAFC] dark:bg-[#0B1120] border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800">
           {STATS.map((s) => (
-            <div key={s.label}>
-              <p className="text-2xl sm:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">
+            <div key={s.label} className="py-6 sm:py-8 px-4 text-center lg:text-left">
+              <p className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
                 {s.value}
               </p>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">{s.label}</p>
@@ -435,26 +457,26 @@ export default function LandingPage() {
       </section>
 
       {/* Problem vs Solution */}
-      <section id="giai-phap" className="py-16 sm:py-20 bg-slate-50 dark:bg-slate-950">
+      <section id="giai-phap" className="py-16 sm:py-20 bg-white dark:bg-[#0B1120]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+          <div className="max-w-2xl mb-12">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
               Vì sao chọn TOEIC Master
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
-              Giải quyết triệt để rào cản khi tự học ngoại ngữ
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-2">
+              Giải quyết trực tiếp rào cản khi tự học ngoại ngữ
             </h2>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm">
-              <div className="flex items-center gap-2.5 text-slate-800 dark:text-slate-100 font-bold text-lg">
-                <AlertCircle className="w-5 h-5 text-slate-500" />
-                Khó khăn thường gặp
+          <div className="grid md:grid-cols-2 gap-8 lg:gap-12 items-start">
+            <div className="py-2">
+              <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-semibold text-base pb-4 border-b border-slate-200 dark:border-slate-800">
+                <AlertCircle className="w-4 h-4 text-slate-500" />
+                <span>Khó khăn thường gặp</span>
               </div>
-              <ul className="space-y-3">
+              <ul className="divide-y divide-slate-200 dark:divide-slate-800">
                 {PAIN_POINTS.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-sm text-slate-600 dark:text-slate-300">
+                  <li key={item} className="py-4 flex items-start gap-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-2 shrink-0" />
                     <span>{item}</span>
                   </li>
@@ -462,16 +484,15 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            <div className="relative overflow-hidden bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800/70 rounded-2xl p-6 sm:p-8 space-y-4 shadow-sm">
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-indigo-600 via-blue-500 to-purple-600" />
-              <div className="flex items-center gap-2.5 text-indigo-700 dark:text-indigo-300 font-bold text-lg">
-                <CheckCircle2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-                Giải pháp tại TOEIC Master
+            <div className="bg-[#F8FAFC] dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8">
+              <div className="flex items-center gap-2 text-slate-900 dark:text-white font-semibold text-base pb-4 border-b border-slate-200 dark:border-slate-800">
+                <CheckCircle2 className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                <span>Giải pháp tại TOEIC Master</span>
               </div>
-              <ul className="space-y-3">
+              <ul className="divide-y divide-slate-200 dark:divide-slate-800">
                 {SOLUTIONS.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
-                    <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mt-0.5 shrink-0" />
+                  <li key={item} className="py-4 last:pb-0 flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                    <CheckCircle2 className="w-4 h-4 text-blue-700 dark:text-blue-400 mt-0.5 shrink-0" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -481,33 +502,49 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Core Features */}
-      <section id="tinh-nang" className="py-16 sm:py-20 bg-white dark:bg-slate-900/50 border-y border-slate-200/70 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+      {/* Core Features (Asymmetric Editorial Layout) */}
+      <section
+        id="tinh-nang"
+        className="py-16 sm:py-20 bg-[#F8FAFC] dark:bg-[#111827]/40 border-y border-slate-200 dark:border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-12">
+          <div className="lg:col-span-4 space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
               Hệ sinh thái học tập
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
-              Tính năng nổi bật của nền tảng
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Mọi công cụ học và luyện đề trong một hệ thống
             </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Thiết kế tập trung vào việc học thực chất: xem bài giảng, làm đề thi thử, nộp bài cho giảng viên và theo dõi sự tiến bộ rõ ràng.
+            </p>
+            <div className="pt-2">
+              <Link
+                to="/store"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+              >
+                <span>Xem danh mục khóa học</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-8 grid sm:grid-cols-2 gap-x-8 gap-y-8">
             {FEATURES.map((f) => {
               const Icon = f.icon;
               return (
-                <div
-                  key={f.title}
-                  className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-md transition-all"
-                >
-                  <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-4 bg-gradient-to-br from-indigo-600 to-blue-600 text-white shadow-sm">
-                    <Icon className="w-5 h-5" />
+                <div key={f.title} className="flex items-start gap-3.5">
+                  <div className="w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] flex items-center justify-center shrink-0 text-blue-700 dark:text-blue-400">
+                    <Icon className="w-4 h-4" />
                   </div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1.5">
-                    {f.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{f.desc}</p>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
+                      {f.title}
+                    </h3>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                      {f.desc}
+                    </p>
+                  </div>
                 </div>
               );
             })}
@@ -516,86 +553,94 @@ export default function LandingPage() {
       </section>
 
       {/* Course Roadmaps */}
-      <section id="lo-trinh" className="py-16 sm:py-20 bg-slate-50 dark:bg-slate-950">
+      <section id="lo-trinh" className="py-16 sm:py-20 bg-white dark:bg-[#0B1120]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-              Khóa học &amp; Học phí
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
-              Chọn lộ trình phù hợp với mục tiêu của bạn
-            </h2>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                Khóa học &amp; Học phí
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-2">
+                Chọn lộ trình phù hợp với mục tiêu của bạn
+              </h2>
+            </div>
+            <Link
+              to="/store"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline shrink-0"
+            >
+              <span>Xem tất cả tại Cửa hàng</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
 
           <div
             className={`grid gap-6 ${
               displayedRoadmaps.length === 1
-                ? 'md:grid-cols-1 max-w-md mx-auto'
+                ? 'md:grid-cols-1 max-w-md'
                 : displayedRoadmaps.length === 2
-                  ? 'md:grid-cols-2 max-w-4xl mx-auto'
+                  ? 'md:grid-cols-2 max-w-4xl'
                   : 'md:grid-cols-3'
             }`}
           >
             {loadingCourses && courses.length === 0 ? (
-              <div className="col-span-full text-center py-8 text-sm text-slate-500 dark:text-slate-400">
+              <div className="col-span-full text-center py-10 text-sm text-slate-500 dark:text-slate-400">
                 Đang tải danh sách khóa học từ hệ thống...
               </div>
             ) : (
               displayedRoadmaps.map((r) => (
                 <div
                   key={r.id || r.title}
-                className={`relative overflow-hidden rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-all bg-white dark:bg-slate-900 ${
-                  r.featured
-                    ? 'border-2 border-indigo-600 shadow-xl shadow-indigo-600/10'
-                    : 'border border-slate-200/80 dark:border-slate-800 shadow-sm'
-                }`}
-              >
-                {r.featured && (
-                  <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-indigo-600 via-blue-500 to-purple-600" />
-                )}
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        r.featured
-                          ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white'
-                          : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                      }`}
-                    >
-                      {r.badge}
-                    </span>
-                    <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                      {r.target}
-                    </span>
-                  </div>
-
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">{r.title}</h3>
-                  <p className="text-xs mt-1 text-slate-500 dark:text-slate-400">{r.duration}</p>
-
-                  <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-4">{r.price}</p>
-
-                  <ul className="mt-5 space-y-2.5 text-sm">
-                    {r.points.map((pt) => (
-                      <li key={pt} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
-                        <span className="text-slate-600 dark:text-slate-300">{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Link
-                  to="/store"
-                  className={`mt-7 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                  className={`rounded-xl p-6 sm:p-7 flex flex-col justify-between bg-[#F8FAFC] dark:bg-[#111827] ${
                     r.featured
-                      ? 'bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white shadow-md shadow-indigo-600/20'
-                      : 'bg-slate-900 dark:bg-slate-800 text-white hover:bg-indigo-600'
+                      ? 'border border-blue-700 dark:border-blue-600 ring-1 ring-blue-700/15'
+                      : 'border border-slate-200 dark:border-slate-800'
                   }`}
                 >
-                  Đăng ký tại Cửa hàng
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-xs mb-4">
+                      <span
+                        className={`font-semibold ${
+                          r.featured
+                            ? 'text-blue-700 dark:text-blue-400'
+                            : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {r.badge}
+                      </span>
+                      <span className="text-slate-500 dark:text-slate-400 font-medium">
+                        {r.target}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">{r.title}</h3>
+                    <p className="text-xs mt-1 text-slate-500 dark:text-slate-400">{r.duration}</p>
+
+                    <p className="text-2xl font-bold text-slate-900 dark:text-white mt-4 tabular-nums">
+                      {r.price}
+                    </p>
+
+                    <ul className="mt-5 pt-5 border-t border-slate-200 dark:border-slate-800 space-y-2.5 text-sm">
+                      {r.points.map((pt) => (
+                        <li key={pt} className="flex items-start gap-2.5">
+                          <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-blue-700 dark:text-blue-400" />
+                          <span className="text-slate-600 dark:text-slate-300">{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <Link
+                    to="/store"
+                    className={`mt-7 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                      r.featured
+                        ? 'bg-blue-700 hover:bg-blue-800 text-white'
+                        : 'bg-white dark:bg-[#0B1120] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700'
+                    }`}
+                  >
+                    <span>Đăng ký tại Cửa hàng</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
               ))
             )}
           </div>
@@ -603,36 +648,41 @@ export default function LandingPage() {
       </section>
 
       {/* Instructors */}
-      <section id="giang-vien" className="py-16 sm:py-20 bg-white dark:bg-slate-900/50 border-y border-slate-200/70 dark:border-slate-800">
+      <section
+        id="giang-vien"
+        className="py-16 sm:py-20 bg-[#F8FAFC] dark:bg-[#111827]/40 border-y border-slate-200 dark:border-slate-800"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+          <div className="max-w-2xl mb-12">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
               Đội ngũ chuyên môn
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
-              Giảng viên giàu kinh nghiệm đồng hành
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-2">
+              Giảng viên trực tiếp biên soạn và đồng hành
             </h2>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-3 gap-8">
             {INSTRUCTORS.map((ins) => (
               <div
                 key={ins.name}
-                className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4 shadow-sm"
+                className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3"
               >
                 <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">
+                  <div className="w-11 h-11 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 font-semibold text-sm flex items-center justify-center shrink-0">
                     {ins.initials}
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-900 dark:text-white">{ins.name}</h3>
+                    <h3 className="font-semibold text-slate-900 dark:text-white">{ins.name}</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{ins.role}</p>
                   </div>
                 </div>
-                <span className="inline-block px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">
                   {ins.score}
-                </span>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{ins.exp}</p>
+                </p>
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  {ins.exp}
+                </p>
               </div>
             ))}
           </div>
@@ -640,72 +690,66 @@ export default function LandingPage() {
       </section>
 
       {/* Testimonials */}
-      <section className="py-16 sm:py-20 bg-slate-50 dark:bg-slate-950">
+      <section className="py-16 sm:py-20 bg-white dark:bg-[#0B1120]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-              Cảm nhận học viên
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
-              Học viên nói gì về TOEIC Master
+          <div className="max-w-2xl mb-10">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+              Kết quả thực tế
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-2">
+              Phản hồi từ học viên đã hoàn thành lộ trình
             </h2>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
             {TESTIMONIALS.map((t) => (
-              <div
+              <figure
                 key={t.name}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm"
+                className="bg-[#F8FAFC] dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between"
               >
-                <div>
-                  <div className="flex items-center gap-1 text-indigo-500 mb-3">
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <Star key={i} className="w-4 h-4 fill-current" />
-                    ))}
-                  </div>
-                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                    &ldquo;{t.quote}&rdquo;
-                  </p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <blockquote className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                  &ldquo;{t.quote}&rdquo;
+                </blockquote>
+                <figcaption className="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">{t.name}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{t.name}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{t.course}</p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
                     {t.result}
                   </span>
-                </div>
-              </div>
+                </figcaption>
+              </figure>
             ))}
           </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section id="hoi-dap" className="py-16 sm:py-20 bg-white dark:bg-slate-900/50 border-t border-slate-200/70 dark:border-slate-800">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-10">
-            <span className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+      <section
+        id="hoi-dap"
+        className="py-16 sm:py-20 bg-[#F8FAFC] dark:bg-[#111827]/40 border-t border-slate-200 dark:border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10">
+          <div className="lg:col-span-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
               Câu hỏi thường gặp
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-2">
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white mt-2">
               Giải đáp nhanh trước khi bắt đầu
             </h2>
           </div>
 
-          <div className="space-y-3">
+          <div className="lg:col-span-8 divide-y divide-slate-200 dark:divide-slate-800 border-y border-slate-200 dark:border-slate-800">
             {FAQS.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div
-                  key={item.q}
-                  className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 overflow-hidden"
-                >
+                <div key={item.q}>
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                    className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base text-slate-900 dark:text-white"
+                    className="w-full py-4 flex items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base text-slate-900 dark:text-white hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
                   >
                     <span>{item.q}</span>
                     <ChevronDown
@@ -715,7 +759,7 @@ export default function LandingPage() {
                     />
                   </button>
                   {isOpen && (
-                    <div className="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <div className="pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                       {item.a}
                     </div>
                   )}
@@ -726,28 +770,27 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Final CTA Banner (Đồng bộ AuthBrandPanel) */}
-      <section className="relative overflow-hidden py-14 bg-gradient-to-br from-slate-950 via-indigo-950 to-indigo-900 text-white">
-        <div className="absolute -top-20 -right-20 w-72 h-72 bg-indigo-500/25 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+      {/* Final CTA Banner */}
+      <section className="py-14 bg-[#0F172A] text-white border-t border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Sẵn sàng bắt đầu lộ trình chinh phục mục tiêu?
             </h2>
-            <p className="text-sm sm:text-base text-indigo-200 mt-1.5">
+            <p className="text-sm sm:text-base text-slate-300 mt-1.5">
               Đăng nhập vào hệ thống hoặc chọn khóa học đầu tiên của bạn ngay hôm nay.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
             <Link
               to={portalPath}
-              className="px-6 py-3 rounded-xl text-sm font-semibold bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white shadow-lg shadow-indigo-600/30 transition-all"
+              className="px-5 py-2.5 rounded-lg text-sm font-medium bg-blue-700 hover:bg-blue-600 text-white transition-colors"
             >
               {isAuthenticated ? 'Vào cổng học tập' : 'Đăng nhập ngay'}
             </Link>
             <Link
               to="/store"
-              className="px-6 py-3 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
+              className="px-5 py-2.5 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors"
             >
               Xem khóa học
             </Link>
@@ -756,10 +799,10 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="mt-auto bg-slate-950 text-slate-400 py-8 border-t border-white/10">
+      <footer className="mt-auto bg-[#0B1120] text-slate-400 py-8 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">
-          <div className="flex items-center gap-2 font-semibold text-slate-200">
-            <GraduationCap className="w-4 h-4 text-indigo-400" />
+          <div className="flex items-center gap-2 font-medium text-slate-200">
+            <GraduationCap className="w-4 h-4 text-blue-400" />
             <span>TOEIC Master — Hệ Thống Luyện Thi &amp; Quản Lý Đào Tạo</span>
           </div>
           <div className="flex items-center gap-5">

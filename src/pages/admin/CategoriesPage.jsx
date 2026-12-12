@@ -105,7 +105,7 @@ export default function CategoriesPage() {
       title: 'Tên danh mục',
       render: (_, row) => (
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400">
+          <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400">
             <Tag className="h-4 w-4" />
           </div>
           <p className="font-semibold text-gray-900 dark:text-gray-100 text-sm">{row.name}</p>
@@ -143,7 +143,7 @@ export default function CategoriesPage() {
           <button
             title="Chỉnh sửa"
             onClick={() => handleOpenEdit(row)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
           >
             <Pencil className="h-4 w-4" />
           </button>

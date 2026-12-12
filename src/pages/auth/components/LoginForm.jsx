@@ -167,9 +167,9 @@ export default function LoginForm({ onForgotPassword }) {
       <button
         type="button"
         onClick={handleGoogleLogin}
-        className="w-full h-11 flex items-center justify-center gap-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 shadow-xs focus:outline-none focus:ring-2 focus:ring-indigo-600/30 cursor-pointer"
+        className="w-full h-11 flex items-center justify-center gap-2.5 px-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-700/20"
       >
-        <svg className="w-5 h-5" viewBox="0 0 24 24">
+        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path
             fill="#4285F4"
             d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -193,30 +193,39 @@ export default function LoginForm({ onForgotPassword }) {
       {/* Đường phân cách */}
       <div className="relative flex items-center justify-center my-4">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-slate-200 dark:border-slate-800"></div>
+          <div className="w-full border-t border-slate-200 dark:border-slate-800" />
         </div>
-        <span className="relative px-3 bg-white dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-          Hoặc với email & mật khẩu
+        <span className="relative px-3 bg-white dark:bg-[#111827] text-xs text-slate-500 dark:text-slate-400">
+          Hoặc dùng email và mật khẩu
         </span>
       </div>
 
       {/* Banner lỗi xác thực */}
       {mockErrorBanner === 'wrong_credentials' && (
-        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 text-xs flex items-center gap-2">
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2"
+        >
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>Email hoặc mật khẩu không đúng. Vui lòng kiểm tra lại.</span>
         </div>
       )}
 
       {mockErrorBanner === 'account_locked' && (
-        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-700 dark:text-amber-400 text-xs flex items-center gap-2">
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2"
+        >
           <Ban className="w-4 h-4 shrink-0" />
           <span>Tài khoản đã bị khóa. Vui lòng liên hệ ban quản trị để được hỗ trợ.</span>
         </div>
       )}
 
       {mockErrorBanner === 'network_error' && (
-        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 text-xs flex items-center gap-2">
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2"
+        >
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>Không thể kết nối đến máy chủ Backend. Vui lòng khởi động dịch vụ Backend.</span>
         </div>
@@ -228,9 +237,9 @@ export default function LoginForm({ onForgotPassword }) {
         <div>
           <label
             htmlFor="login-email"
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
           >
-            Email <span className="text-red-500">*</span>
+            Email <span className="text-rose-600">*</span>
           </label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
@@ -239,21 +248,25 @@ export default function LoginForm({ onForgotPassword }) {
             <input
               id="login-email"
               type="email"
+              autoComplete="email"
+              aria-invalid={Boolean(errors.email)}
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);
                 if (errors.email) setErrors((prev) => ({ ...prev, email: null }));
               }}
               placeholder="email@example.com"
-              className={`w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
+              className={`w-full h-11 pl-10 pr-3.5 rounded-lg border text-sm transition-colors outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
                 errors.email
-                  ? 'border-red-500 focus:ring-2 focus:ring-red-400/30'
-                  : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20'
+                  ? 'border-rose-500 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20'
+                  : 'border-slate-300 dark:border-slate-700 focus:border-blue-700 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-700/20'
               }`}
             />
           </div>
           {errors.email && (
-            <p className="mt-1 text-xs text-red-500 font-medium">{errors.email}</p>
+            <p role="alert" className="mt-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium">
+              {errors.email}
+            </p>
           )}
         </div>
 
@@ -261,9 +274,9 @@ export default function LoginForm({ onForgotPassword }) {
         <div>
           <label
             htmlFor="login-password"
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
           >
-            Mật khẩu <span className="text-red-500">*</span>
+            Mật khẩu <span className="text-rose-600">*</span>
           </label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
@@ -272,16 +285,18 @@ export default function LoginForm({ onForgotPassword }) {
             <input
               id="login-password"
               type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              aria-invalid={Boolean(errors.password)}
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);
                 if (errors.password) setErrors((prev) => ({ ...prev, password: null }));
               }}
               placeholder="••••••••"
-              className={`w-full h-11 pl-10 pr-10 rounded-xl border text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
+              className={`w-full h-11 pl-10 pr-10 rounded-lg border text-sm transition-colors outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
                 errors.password
-                  ? 'border-red-500 focus:ring-2 focus:ring-red-400/30'
-                  : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20'
+                  ? 'border-rose-500 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20'
+                  : 'border-slate-300 dark:border-slate-700 focus:border-blue-700 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-700/20'
               }`}
             />
             <button
@@ -294,7 +309,9 @@ export default function LoginForm({ onForgotPassword }) {
             </button>
           </div>
           {errors.password && (
-            <p className="mt-1 text-xs text-red-500 font-medium">{errors.password}</p>
+            <p role="alert" className="mt-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium">
+              {errors.password}
+            </p>
           )}
         </div>
 
@@ -305,7 +322,7 @@ export default function LoginForm({ onForgotPassword }) {
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800 accent-indigo-600"
+              className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 dark:bg-slate-900 accent-blue-700"
             />
             <span>Ghi nhớ đăng nhập (30 ngày)</span>
           </label>
@@ -313,7 +330,7 @@ export default function LoginForm({ onForgotPassword }) {
           <button
             type="button"
             onClick={onForgotPassword}
-            className="font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline focus:outline-none"
+            className="font-medium text-blue-700 dark:text-blue-400 hover:underline focus:outline-none"
           >
             Quên mật khẩu?
           </button>
@@ -323,7 +340,7 @@ export default function LoginForm({ onForgotPassword }) {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed shadow-md hover:shadow-lg shadow-indigo-600/25 hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-600/40"
+          className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-lg font-medium text-sm text-white bg-blue-700 hover:bg-blue-800 active:bg-blue-900 disabled:opacity-70 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-blue-700/30"
         >
           {isLoading ? (
             <>
