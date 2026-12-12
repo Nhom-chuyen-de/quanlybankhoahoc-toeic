@@ -3483,14 +3483,11 @@ function StudentMyLearningView({ setTab }) {
   const [submissionInputs, setSubmissionInputs] = useState({});
   const [submittingId, setSubmittingId] = useState(null);
 
-  const hasSqlData = sqlData !== null && sqlData !== undefined;
   const student = {
     ...MOCK_DATA.student,
     name: sqlData?.user?.name || user?.hoTen || MOCK_DATA.student.name,
     target: sqlData?.user?.target || MOCK_DATA.student.target,
-    enrolledCourses: hasSqlData
-      ? sqlData.enrolledCourses || []
-      : MOCK_DATA.student.enrolledCourses,
+    enrolledCourses: sqlData?.enrolledCourses || [],
     enrolledClasses: sqlData?.enrolledClasses || [],
     assignments: sqlData?.assignments || [],
   };
