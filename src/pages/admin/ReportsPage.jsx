@@ -13,24 +13,31 @@ import Badge from '../../components/ui/Badge';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import { useToastContext } from '../../contexts/ToastContext';
 import { reportCategories } from '../../mock/reports';
-import { reportService, courseService, classService } from '../../services/adminService';
-
-// TODO: nối API
-// - GET /api/admin/reports (Danh sách báo cáo đã tạo)
-// - POST /api/admin/reports/generate (Yêu cầu sinh báo cáo mới)
-// - GET /api/admin/reports/:id/download (Tải file báo cáo)
-// - DELETE /api/admin/reports/:id (Xóa báo cáo lưu trữ)
+import { reportService, courseService, classService, dashboardService } from '../../services/adminService';
 
 const categoryIconMap = {
   Users: Users,
   BookOpen: BookOpen,
   TrendingUp: TrendingUp,
 };
+const statColorMap = {
+  indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400',
+  blue: 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400',
+  green: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400',
+  red: 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400',
+};
 
 const formatBadge = {
-  XLSX: { variant: 'green', label: 'Excel (.xlsx)' },
-  PDF: { variant: 'red', label: 'PDF (.pdf)' },
   CSV: { variant: 'blue', label: 'CSV (.csv)' },
+};
+const reportTypeLabels = {
+  users: 'Người dùng',
+  courses: 'Khóa học',
+  revenue: 'Doanh thu',
+};
+const formatDateTimeInput = (date) => {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
 export default function ReportsPage() {
@@ -46,25 +53,35 @@ export default function ReportsPage() {
   const [selectedType, setSelectedType] = useState('revenue');
 
   // Filter Form State - Định dạng dd/MM/yyyy HH:mm
-  const [startDate, setStartDate] = useState('01/10/2026 00:00');
-  const [endDate, setEndDate] = useState('31/10/2026 23:59');
+  const [startDate, setStartDate] = useState(() => {
+    const now = new Date();
+    return formatDateTimeInput(new Date(now.getFullYear(), now.getMonth(), 1));
+  });
+  const [endDate, setEndDate] = useState(() => formatDateTimeInput(new Date()));
   const [courseFilter, setCourseFilter] = useState('all');
   const [classFilter, setClassFilter] = useState('all');
-  const [exportFormat, setExportFormat] = useState('XLSX');
+  const [exportFormat, setExportFormat] = useState('CSV');
   const [isGenerating, setIsGenerating] = useState(false);
 
   // Generated Reports List State
   const [reports, setReports] = useState([]);
+  const [stats, setStats] = useState([]);
   const [courses, setCourses] = useState([]);
   const [classes, setClasses] = useState([]);
   const [deleteId, setDeleteId] = useState(null);
 
   const loadReportData = async () => {
     try {
-      const [reportResult, courseResult, classResult] = await Promise.all([
-        reportService.list({ page: 1, limit: 100 }), courseService.getCourses({ page: 1, limit: 100 }), classService.list({ page: 1, limit: 100 }),
+      const [reportResult, courseResult, classResult, statsResult] = await Promise.all([
+        reportService.list({ page: 1, limit: 100 }),
+        courseService.getCourses({ page: 1, limit: 100 }),
+        classService.list({ page: 1, limit: 100 }),
+        dashboardService.getStats(),
       ]);
-      setReports(reportResult); setCourses(courseResult); setClasses(classResult);
+      setReports(reportResult);
+      setCourses(courseResult);
+      setClasses(classResult);
+      setStats(statsResult);
     } catch (error) { showToast(error.message || 'Không tải được báo cáo.', 'error'); }
   };
   useEffect(() => { loadReportData(); }, []);
@@ -76,8 +93,9 @@ export default function ReportsPage() {
 
     try {
       const report = await reportService.generate({ type: selectedType, format: exportFormat, startDate, endDate, courseId: courseFilter, classId: classFilter });
-      setReports((previous) => [report, ...previous]);
-      showToast(`Đã tạo báo cáo ${report.typeLabel} dạng CSV.`);
+      const typeLabel = report.typeLabel || reportTypeLabels[report.type] || 'Báo cáo';
+      setReports((previous) => [{ ...report, typeLabel }, ...previous]);
+      showToast(`Đã tạo báo cáo ${typeLabel} (${report.rowCount ?? 0} dòng) dạng CSV.`);
     } catch (error) { showToast(error.message || 'Không tạo được báo cáo.', 'error'); }
     finally { setIsGenerating(false); }
   };
@@ -176,8 +194,26 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Báo cáo & Thống kê"
-        subtitle="Xuất dữ liệu chi tiết người dùng, khóa học và doanh thu"
+        subtitle="Tạo và tải báo cáo từ dữ liệu SQL Server: người dùng, khóa học và doanh thu"
       />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {stats.map((stat) => {
+          const Icon = categoryIconMap[stat.icon] || (stat.icon === 'Clock' ? Clock : BarChart3);
+          const colorClass = statColorMap[stat.color] || statColorMap.indigo;
+          return (
+            <div key={stat.id} className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 p-4 shadow-sm">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">{stat.label}</p>
+                <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${colorClass}`}>
+                  <Icon className="w-4 h-4" />
+                </span>
+              </div>
+              <p className="mt-3 text-xl font-black text-gray-900 dark:text-gray-100">{stat.value}</p>
+            </div>
+          );
+        })}
+      </div>
 
       {/* 3 THẺ CHỌN LOẠI BÁO CÁO (Xóa thẻ Điểm danh, xóa badge trang trí & số liệu quảng bá) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

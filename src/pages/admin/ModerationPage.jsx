@@ -1,7 +1,7 @@
 // src/pages/admin/ModerationPage.jsx
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import {
-  ClipboardCheck, Check, X, Eye, Play, AlertCircle
+  ClipboardCheck, Check, X, Eye, AlertCircle
 } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
 import Card from '../../components/ui/Card';
@@ -22,6 +22,24 @@ const typeBadgeMap = {
   document: { color: 'amber', label: 'Tài liệu' },
   audio: { color: 'rose', label: 'Âm thanh' },
   exercise: { color: 'emerald', label: 'Bài tập' },
+};
+
+const normalizePreviewUrl = (value) => {
+  if (!value) return '';
+  try {
+    const url = new URL(String(value), window.location.origin);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
+};
+
+const isPdfUrl = (value) => {
+  try {
+    return new URL(value).pathname.toLowerCase().endsWith('.pdf');
+  } catch {
+    return false;
+  }
 };
 
 // Cột "Thời lượng / quy mô": video, âm thanh, bài đọc hiện số phút; tài liệu và bài tập hiện "—"
@@ -71,10 +89,18 @@ export default function ModerationPage() {
   const pendingItems = useMemo(() => items.filter((i) => i.status === 'pending'), [items]);
   const approvedItems = useMemo(() => items.filter((i) => i.status === 'approved'), [items]);
   const rejectedItems = useMemo(() => items.filter((i) => i.status === 'rejected'), [items]);
+  const previewMediaUrl = normalizePreviewUrl(previewItem?.mediaUrl);
+  const previewAttachmentUrl = normalizePreviewUrl(previewItem?.attachmentUrl);
+  const previewPdfUrl = isPdfUrl(previewMediaUrl)
+    ? previewMediaUrl
+    : isPdfUrl(previewAttachmentUrl)
+      ? previewAttachmentUrl
+      : '';
 
   const handleApprove = async (item) => {
     try {
       await moderationService.approve(item.id);
+      window.dispatchEvent(new Event('admin-moderation-updated'));
       toast.success(`Đã phê duyệt "${item.title}"`);
       if (previewItem?.id === item.id) setPreviewItem(null);
       await loadModeration();
@@ -99,6 +125,7 @@ export default function ModerationPage() {
     const item = rejectModal.item;
     try {
       await moderationService.reject(item.id, rejectReason.trim());
+      window.dispatchEvent(new Event('admin-moderation-updated'));
       toast.info(`Đã từ chối "${item.title}"`);
       setRejectModal({ isOpen: false, item: null });
       if (previewItem?.id === item.id) setPreviewItem(null);
@@ -321,28 +348,69 @@ export default function ModerationPage() {
               </p>
             </div>
 
-            {/* Khung video / văn bản giả lập */}
+            {/* Nội dung thực tế do giảng viên gửi */}
             <div>
               <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-                Trình hiển thị giả lập nội dung
+                Nội dung gửi duyệt
               </h4>
-
-              {previewItem.previewType === 'video' ? (
-                <div className="rounded-2xl overflow-hidden border border-gray-800 bg-black aspect-video relative flex items-center justify-center shadow-lg group">
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
-                  <div className="w-14 h-14 rounded-full bg-indigo-600/90 text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
-                    <Play className="h-6 w-6 ml-1 fill-white" />
+              <div className="space-y-3">
+                {previewItem.typeKey === 'video' && previewMediaUrl && (
+                  <video
+                    controls
+                    preload="metadata"
+                    src={previewMediaUrl}
+                    className="w-full rounded-xl bg-black"
+                  >
+                    Trình duyệt không hỗ trợ phát video.
+                  </video>
+                )}
+                {previewItem.typeKey === 'audio' && previewMediaUrl && (
+                  <audio controls preload="metadata" src={previewMediaUrl} className="w-full">
+                    Trình duyệt không hỗ trợ phát âm thanh.
+                  </audio>
+                )}
+                {previewItem.typeKey === 'document' && previewPdfUrl && (
+                  <iframe
+                    title={`Xem trước PDF: ${previewItem.title}`}
+                    src={previewPdfUrl}
+                    className="h-[480px] w-full rounded-xl border border-gray-200 dark:border-gray-700"
+                  />
+                )}
+                {previewItem.previewContent && (
+                  <div className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-750 p-4 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed shadow-xs max-h-72 overflow-y-auto">
+                    {previewItem.previewContent}
                   </div>
-                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs">
-                    <span className="font-medium">Video Player HD 1080p</span>
-                    <span className="font-mono text-[11px] bg-black/60 px-2 py-0.5 rounded">{formatDuration(previewItem)}</span>
+                )}
+                {(previewMediaUrl || previewAttachmentUrl) && (
+                  <div className="flex flex-wrap gap-3 text-sm">
+                    {previewMediaUrl && (
+                      <a
+                        href={previewMediaUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-indigo-600 hover:underline dark:text-indigo-400"
+                      >
+                        Mở liên kết nội dung
+                      </a>
+                    )}
+                    {previewAttachmentUrl && (
+                      <a
+                        href={previewAttachmentUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-indigo-600 hover:underline dark:text-indigo-400"
+                      >
+                        Mở tài liệu đính kèm
+                      </a>
+                    )}
                   </div>
-                </div>
-              ) : (
-                <div className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-750 p-4 font-mono text-xs text-gray-700 dark:text-gray-300 whitespace-pre-line leading-relaxed shadow-xs max-h-72 overflow-y-auto">
-                  {previewItem.previewContent}
-                </div>
-              )}
+                )}
+                {!previewItem.previewContent && !previewMediaUrl && !previewAttachmentUrl && (
+                  <p className="rounded-xl border border-dashed border-gray-300 dark:border-gray-700 p-4 text-sm text-gray-500">
+                    Giảng viên chưa gửi nội dung hoặc liên kết xem trước.
+                  </p>
+                )}
+              </div>
             </div>
 
             {/* Chi tiết phản hồi kiểm duyệt nếu đã xử lý */}

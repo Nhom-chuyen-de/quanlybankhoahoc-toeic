@@ -194,6 +194,7 @@ export const learningService = {
         id: row.ma_khoa_hoc,
         enrollmentId: row.ma_dang_ky,
         title: row.ten_khoa_hoc,
+        status: row.trang_thai_dang_ky,
         teacher: row.ten_giang_vien || null,
         progress,
         totalLessons,

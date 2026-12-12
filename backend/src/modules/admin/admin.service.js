@@ -638,61 +638,91 @@ export const adminService = {
   },
 
   async getModerationItems() {
-    const courseRes = await sqlQuery(`
+    const contentRes = await sqlQuery(`
       SELECT
-        k.id,
-        k.ten_khoa_hoc AS title,
-        k.trang_thai AS rawStatus,
-        k.ngay_tao AS submittedAt,
-        k.mo_ta AS description,
-        k.gia AS price,
-        k.trinh_do AS level,
-        u.ho_ten AS author,
-        d.ten_danh_muc AS categoryName
-      FROM dbo.khoa_hoc k
-      LEFT JOIN dbo.nguoi_dung u ON u.id = k.nguoi_tao_id
-      LEFT JOIN dbo.danh_muc_khoa_hoc d ON d.id = k.danh_muc_id
-      ORDER BY k.ngay_tao DESC;
+        nd.ma_noi_dung AS id,
+        nd.tieu_de AS title,
+        nd.loai_noi_dung AS rawType,
+        nd.noi_dung AS previewContent,
+        nd.duong_dan_video AS mediaUrl,
+        nd.tai_lieu_dinh_kem AS attachmentUrl,
+        nd.thoi_luong_phut AS durationMinutes,
+        nd.trang_thai_duyet AS rawStatus,
+        nd.ly_do_tu_choi AS reviewReason,
+        nd.ngay_tao AS submittedAt,
+        nd.ngay_duyet AS reviewedAt,
+        c.ten_chuong AS chapterTitle,
+        k.ten_khoa_hoc AS courseTitle,
+        teacher.ho_ten AS teacher,
+        reviewer.ho_ten AS reviewedBy
+      FROM dbo.noi_dung_khoa_hoc nd
+      INNER JOIN dbo.chuong_khoa_hoc c ON c.ma_chuong = nd.ma_chuong
+      INNER JOIN dbo.khoa_hoc k ON k.id = c.ma_khoa_hoc
+      LEFT JOIN dbo.nguoi_dung teacher ON teacher.id = k.nguoi_tao_id
+      LEFT JOIN dbo.nguoi_dung reviewer ON reviewer.id = nd.ma_admin_duyet
+      ORDER BY nd.ngay_tao DESC;
     `);
 
-    const mapCourseStatus = (st) => {
-      if (st === 'da xuat ban') return 'approved';
-      if (st === 'da luu tru') return 'rejected';
-      return 'pending'; // 'nhap' hoặc mặc định chờ duyệt
+    const typeMap = {
+      'bai doc': { typeKey: 'reading', type: 'Bài đọc' },
+      video: { typeKey: 'video', type: 'Video bài giảng' },
+      'tai lieu': { typeKey: 'document', type: 'Tài liệu' },
+      'am thanh': { typeKey: 'audio', type: 'Âm thanh' },
+      'bai tap': { typeKey: 'exercise', type: 'Bài tập' },
     };
+    const statusMap = { 'cho duyet': 'pending', 'da duyet': 'approved', 'tu choi': 'rejected' };
 
-    return (courseRes.rows || []).map((c) => ({
-      id: c.id,
-      title: c.title,
-      typeKey: 'course',
-      typeLabel: 'Khóa học',
-      courseName: c.categoryName || 'Khóa học TOEIC/IELTS',
-      author: c.author || 'Giảng viên',
-      submittedAt: c.submittedAt ? new Date(c.submittedAt).toLocaleDateString('vi-VN') : '',
-      duration: '—',
-      status: mapCourseStatus(c.rawStatus),
-      description: c.description || 'Chưa có mô tả',
-      price: c.price != null ? Number(c.price) : 0,
-      level: c.level,
-    }));
+    return (contentRes.rows || []).map((content) => {
+      const { typeKey = 'document', type = 'Nội dung' } = typeMap[content.rawType] || {};
+      return {
+        id: content.id,
+        title: content.title,
+        typeKey,
+        type,
+        courseOrChapter: [content.courseTitle, content.chapterTitle].filter(Boolean).join(' / '),
+        teacher: content.teacher || 'Giảng viên',
+        submittedAt: content.submittedAt ? new Date(content.submittedAt).toLocaleDateString('vi-VN') : '',
+        duration: content.durationMinutes != null ? `${content.durationMinutes} phút` : '',
+        status: statusMap[content.rawStatus] || 'pending',
+        previewType: typeKey,
+        previewContent: content.previewContent || '',
+        mediaUrl: content.mediaUrl || '',
+        attachmentUrl: content.attachmentUrl || '',
+        reviewedBy: content.reviewedBy || '',
+        reviewedAt: content.reviewedAt ? new Date(content.reviewedAt).toLocaleDateString('vi-VN') : '',
+        reviewReason: content.reviewReason || '',
+      };
+    });
   },
 
-  async approveModerationItem(itemId) {
+  async approveModerationItem(itemId, adminId) {
     const id = assertUuid(itemId, 'Mã nội dung kiểm duyệt');
-    await sqlQuery(
-      `UPDATE dbo.khoa_hoc SET trang_thai = N'da xuat ban', ngay_cap_nhat = SYSDATETIME() WHERE id = @id;`,
-      { id }
+    const result = await sqlQuery(
+      `UPDATE dbo.noi_dung_khoa_hoc
+       SET trang_thai_duyet = N'da duyet', ma_admin_duyet = @adminId,
+           ngay_duyet = SYSDATETIME(), ly_do_tu_choi = NULL
+       OUTPUT inserted.ma_noi_dung AS id
+       WHERE ma_noi_dung = @id AND trang_thai_duyet = N'cho duyet';`,
+      { id, adminId }
     );
+    if (!result.rows[0]) throw createHttpError(404, 'Không tìm thấy nội dung đang chờ duyệt.');
     return { id, status: 'approved' };
   },
 
-  async rejectModerationItem(itemId, reason) {
+  async rejectModerationItem(itemId, reason, adminId) {
     const id = assertUuid(itemId, 'Mã nội dung kiểm duyệt');
-    await sqlQuery(
-      `UPDATE dbo.khoa_hoc SET trang_thai = N'da luu tru', ngay_cap_nhat = SYSDATETIME() WHERE id = @id;`,
-      { id }
+    const cleanReason = String(reason || '').trim();
+    if (!cleanReason) throw createHttpError(400, 'Cần có lý do từ chối.');
+    const result = await sqlQuery(
+      `UPDATE dbo.noi_dung_khoa_hoc
+       SET trang_thai_duyet = N'tu choi', ma_admin_duyet = @adminId,
+           ngay_duyet = SYSDATETIME(), ly_do_tu_choi = @reason
+       OUTPUT inserted.ma_noi_dung AS id
+       WHERE ma_noi_dung = @id AND trang_thai_duyet = N'cho duyet';`,
+      { id, adminId, reason: cleanReason }
     );
-    return { id, status: 'rejected', reason: reason || '' };
+    if (!result.rows[0]) throw createHttpError(404, 'Không tìm thấy nội dung đang chờ duyệt.');
+    return { id, status: 'rejected', reason: cleanReason };
   },
 
   async getClasses() {

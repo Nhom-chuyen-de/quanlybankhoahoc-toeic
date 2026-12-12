@@ -225,7 +225,20 @@ router.post('/reports/generate',async(req,res)=>{
   try {
     const saved=await pool.request().input('type',sql.NVarChar(20),reportTypes[type]).input('admin',sql.UniqueIdentifier,req.user.id)
       .input('filters',sql.NVarChar(sql.MAX),filterJson).input('file',sql.NVarChar(255),filepath)
-      .query(`INSERT dbo.bao_cao(loai_bao_cao,nguoi_tao_id,bo_loc,duong_dan_tep) OUTPUT inserted.id,inserted.ngay_tao,inserted.ngay_het_han VALUES(@type,@admin,@filters,@file)`);
+      .query(`
+        DECLARE @saved TABLE (
+          id UNIQUEIDENTIFIER,
+          ngay_tao DATETIME2,
+          ngay_het_han DATETIME2
+        );
+
+        INSERT dbo.bao_cao(loai_bao_cao,nguoi_tao_id,bo_loc,duong_dan_tep)
+        OUTPUT inserted.id,inserted.ngay_tao,inserted.ngay_het_han
+        INTO @saved (id,ngay_tao,ngay_het_han)
+        VALUES(@type,@admin,@filters,@file);
+
+        SELECT id,ngay_tao,ngay_het_han FROM @saved;
+      `);
     res.status(201).json({data:{id:saved.recordset[0].id,type,name:`Báo cáo ${{users:'Người dùng',courses:'Khóa học',revenue:'Doanh thu'}[type]} ${startDate} - ${endDate}`,author:req.user.name,createdAt:saved.recordset[0].ngay_tao,expiresAt:saved.recordset[0].ngay_het_han,format:'CSV',status:'ready',rowCount:rows.length}});
   } catch(error) { await unlink(filepath).catch(()=>{}); throw error; }
 });

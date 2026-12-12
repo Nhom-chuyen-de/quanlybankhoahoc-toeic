@@ -319,7 +319,7 @@ export const teacherService = {
   saveAttendance: (scheduleId, attendanceRecords) =>
     teacherRequest(`/schedules/${encodeURIComponent(scheduleId)}/attendance`, {
       method: 'POST',
-      body: JSON.stringify({ attendance: attendanceRecords }),
+      body: JSON.stringify({ records: attendanceRecords }),
     }),
 
   getClassAttendanceStats: (classId) =>

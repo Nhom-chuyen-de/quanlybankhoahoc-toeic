@@ -22,18 +22,27 @@ export default function Sidebar({ collapsed, onToggle }) {
 
   useEffect(() => {
     let mounted = true;
-    moderationService
-      .list({ page: 1, limit: 100 })
-      .then((items) => {
-        if (mounted && Array.isArray(items)) {
-          setPendingModerationCount(items.length);
+    const refreshPendingModerationCount = async () => {
+      try {
+        const items = await moderationService.list();
+        if (!Array.isArray(items)) {
+          throw new Error('API kiểm duyệt trả về dữ liệu không hợp lệ.');
         }
-      })
-      .catch(() => {});
+        if (mounted) {
+          setPendingModerationCount(items.filter((item) => item.status === 'pending').length);
+        }
+      } catch (error) {
+        console.error('Không thể tải số nội dung chờ kiểm duyệt:', error);
+      }
+    };
+
+    refreshPendingModerationCount();
+    window.addEventListener('admin-moderation-updated', refreshPendingModerationCount);
     return () => {
       mounted = false;
+      window.removeEventListener('admin-moderation-updated', refreshPendingModerationCount);
     };
-  }, []);
+  }, [location.pathname]);
 
   return (
     <aside

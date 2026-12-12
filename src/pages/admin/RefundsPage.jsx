@@ -32,6 +32,28 @@ const statusOptions = [
   { value: 'refunded', label: 'Đã hoàn tiền' },
 ];
 
+function StudentAvatar({ name, src, size = 'w-8 h-8' }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const initials = name
+    ? name.trim().split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase()
+    : 'U';
+
+  return (
+    <div className={`${size} rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold text-xs flex items-center justify-center shrink-0 overflow-hidden`}>
+      {src && !imageFailed ? (
+        <img
+          src={src}
+          alt=""
+          className="w-full h-full object-cover"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        initials
+      )}
+    </div>
+  );
+}
+
 export default function RefundsPage() {
   const toast = useToastContext();
   const [refunds, setRefunds] = useState([]);
@@ -111,9 +133,7 @@ export default function RefundsPage() {
       key: 'user',
       render: (val, row) => (
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold text-xs flex items-center justify-center shrink-0">
-            {val ? val.split(' ').slice(-1)[0][0] : 'U'}
-          </div>
+          <StudentAvatar name={val} src={row.userAvatar} />
           <div>
             <span className="font-medium text-gray-900 dark:text-gray-100 text-sm block">
               {val}
@@ -319,17 +339,16 @@ export default function RefundsPage() {
                 Học viên & Tài khoản thụ hưởng
               </h4>
               <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Họ tên:</span>
-                  <span className="font-semibold text-gray-900 dark:text-gray-100">
-                    {selectedRefund.user}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Email:</span>
-                  <span className="text-gray-700 dark:text-gray-300">
-                    {selectedRefund.userEmail}
-                  </span>
+                <div className="flex items-center gap-3">
+                  <StudentAvatar name={selectedRefund.user} src={selectedRefund.userAvatar} size="w-10 h-10" />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-gray-900 dark:text-gray-100">
+                      {selectedRefund.user}
+                    </p>
+                    <p className="text-gray-700 dark:text-gray-300 break-all">
+                      {selectedRefund.userEmail}
+                    </p>
+                  </div>
                 </div>
               </div>
 

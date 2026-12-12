@@ -152,8 +152,8 @@ export const adminController = {
 
   async approveModeration(req, res, next) {
     try {
-      const data = await adminService.approveModerationItem(req.params.id);
-      return apiSuccess(res, data, 'Đã phê duyệt khóa học thành công');
+      const data = await adminService.approveModerationItem(req.params.id, req.user.id);
+      return apiSuccess(res, data, 'Đã phê duyệt nội dung thành công');
     } catch (error) {
       next(error);
     }
@@ -161,8 +161,8 @@ export const adminController = {
 
   async rejectModeration(req, res, next) {
     try {
-      const data = await adminService.rejectModerationItem(req.params.id, req.body?.reason);
-      return apiSuccess(res, data, 'Đã từ chối khóa học');
+      const data = await adminService.rejectModerationItem(req.params.id, req.body?.reason, req.user.id);
+      return apiSuccess(res, data, 'Đã từ chối nội dung');
     } catch (error) {
       next(error);
     }

@@ -1776,16 +1776,32 @@ function TeacherClassDetailView() {
     try {
       if (subTab === 'students') {
         const data = await teacherService.getClassStudents(selectedClass.id);
-        const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
-        setStudents(list);
+        const list = Array.isArray(data) ? data : (data?.students || data?.submissions || data?.data || []);
+        setStudents(list.map((student) => ({
+          ...student,
+          id: student.id || student.hocVienId || student.hoc_vien_id,
+          hoc_vien_id: student.hocVienId || student.hoc_vien_id || student.id,
+          ho_ten: student.ho_ten || student.hoTen || student.name,
+          so_dien_thoai: student.so_dien_thoai || student.soDienThoai,
+          ngay_ghi_danh: student.ngay_ghi_danh || student.ngayGhiDanh,
+          trang_thai_ghi_danh: student.trang_thai_ghi_danh || student.trangThaiGhiDanh,
+        })));
       } else if (subTab === 'assignments') {
         const data = await teacherService.getAssignments(selectedClass.id);
         const list = Array.isArray(data) ? data : (data?.assignments || data?.data || []);
         setAssignments(list);
       } else if (subTab === 'lessons') {
         const data = await teacherService.getSchedules({ classId: selectedClass.id });
-        const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
-        setSchedules(list);
+        const list = Array.isArray(data) ? data : (data?.schedules || data?.submissions || data?.data || []);
+        setSchedules(list.map((schedule) => ({
+          ...schedule,
+          ten_lop: schedule.ten_lop || schedule.tenLop,
+          ngay_hoc: schedule.ngay_hoc || schedule.ngayHoc,
+          gio_bat_dau: schedule.gio_bat_dau || schedule.gioBatDau,
+          gio_ket_thuc: schedule.gio_ket_thuc || schedule.gioKetThuc,
+          phong_hoc: schedule.phong_hoc || schedule.phongHoc,
+          link_hoc_online: schedule.link_hoc_online || schedule.duongLinkOnline,
+        })));
       }
     } catch (err) {
       console.warn('Sub data error:', err);
@@ -2217,7 +2233,20 @@ function TeacherGradingView() {
         teacherService.getGradingPending(),
         teacherService.getExamResults().catch(() => []),
       ]);
-      const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
+      const submissions = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
+      const list = submissions.map((submission) => ({
+        ...submission,
+        id: submission.id ?? submission.submissionId,
+        ten_lop: submission.ten_lop ?? submission.tenLop,
+        ho_ten: submission.ho_ten ?? submission.hoTenHocVien,
+        studentName: submission.studentName ?? submission.hoTenHocVien,
+        tieu_de_bai_tap: submission.tieu_de_bai_tap ?? submission.tieuDeBaiTap,
+        tieu_de: submission.tieu_de ?? submission.tieuDeBaiTap,
+        ngay_nop: submission.ngay_nop ?? submission.ngayNop,
+        duong_dan_file: submission.duong_dan_file ?? submission.duongDanFile,
+        diem: submission.diem ?? null,
+        nhan_xet: submission.nhan_xet ?? submission.nhanXet ?? '',
+      }));
       const etsList = Array.isArray(etsRes) ? etsRes : (etsRes?.data || []);
       setPendingList(list);
       setExamResults(etsList);
@@ -2258,7 +2287,7 @@ function TeacherGradingView() {
     try {
       await teacherService.gradeSubmission(selectedSub.id, {
         diem: scoreNum,
-        nhan_xet: feedback.trim() || 'Đã chấm điểm hoàn tất.',
+        nhanXet: feedback.trim() || 'Đã chấm điểm hoàn tất.',
       });
       setSuccessMsg('Đã lưu điểm và gửi nhận xét thành công!');
       setTimeout(() => setSuccessMsg(null), 3000);
@@ -2387,7 +2416,7 @@ function TeacherGradingView() {
                       className="text-indigo-600 underline font-medium flex items-center gap-1"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Xem file bài làm: {selectedSub.duong_dan_file}</span>
+                      <span>Xem file bài làm: {selectedSub.duong_dan_file || selectedSub.duongDanFile}</span>
                     </a>
                   ) : (
                     <p className="text-slate-500 italic">Học viên nộp trực tuyến qua hệ thống.</p>
@@ -2517,8 +2546,16 @@ function TeacherScheduleView() {
     setErrorMsg(null);
     try {
       const data = await teacherService.getSchedules();
-      const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
-      setSchedules(list);
+      const list = Array.isArray(data) ? data : (data?.schedules || data?.submissions || data?.data || []);
+      setSchedules(list.map((schedule) => ({
+        ...schedule,
+        ten_lop: schedule.ten_lop || schedule.tenLop,
+        ngay_hoc: schedule.ngay_hoc || schedule.ngayHoc,
+        gio_bat_dau: schedule.gio_bat_dau || schedule.gioBatDau,
+        gio_ket_thuc: schedule.gio_ket_thuc || schedule.gioKetThuc,
+        phong_hoc: schedule.phong_hoc || schedule.phongHoc,
+        link_hoc_online: schedule.link_hoc_online || schedule.duongLinkOnline,
+      })));
     } catch (err) {
       setErrorMsg(err.message || 'Không thể tải lịch dạy');
     } finally {
@@ -2538,10 +2575,16 @@ function TeacherScheduleView() {
     setErrorMsg(null);
     try {
       const data = await teacherService.getAttendance(sch.id);
-      const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
+      const list = Array.isArray(data) ? data : (data?.students || data?.attendance || data?.submissions || data?.data || []);
       setAttendanceList(list.map(st => ({
         ...st,
-        status: st.trang_thai === 'co mat' ? 'present' : (st.trang_thai === 'di tre' ? 'late' : 'absent'),
+        id: st.id || st.hocVienId || st.hoc_vien_id,
+        hoc_vien_id: st.hocVienId || st.hoc_vien_id || st.id,
+        ho_ten: st.ho_ten || st.hoTen || st.name,
+        trang_thai: st.trang_thai || st.trangThaiDiemDanh,
+        status: (st.trang_thai || st.trangThaiDiemDanh) === 'co mat'
+          ? 'present'
+          : ((st.trang_thai || st.trangThaiDiemDanh) === 'di tre' ? 'late' : 'absent'),
       })));
     } catch (err) {
       setErrorMsg(err.message || 'Không thể tải danh sách điểm danh');
@@ -2552,7 +2595,7 @@ function TeacherScheduleView() {
 
   const updateAttendanceStatus = (studentId, newStatus) => {
     setAttendanceList(prev =>
-      prev.map(item => (item.id === studentId || item.hoc_vien_id === studentId ? { ...item, status: newStatus } : item))
+      prev.map(item => (item.id === studentId || item.hoc_vien_id === studentId || item.hocVienId === studentId ? { ...item, status: newStatus } : item))
     );
   };
 
@@ -2563,8 +2606,8 @@ function TeacherScheduleView() {
     setErrorMsg(null);
     try {
       const payload = attendanceList.map(st => ({
-        hoc_vien_id: st.hoc_vien_id || st.id,
-        trang_thai: st.status === 'present' ? 'co mat' : (st.status === 'late' ? 'di tre' : 'vang mat'),
+        hocVienId: st.hoc_vien_id || st.hocVienId || st.id,
+        trangThai: st.status === 'present' ? 'co mat' : (st.status === 'late' ? 'di tre' : 'vang mat'),
       }));
       await teacherService.saveAttendance(selectedSchedule.id, payload);
       setSuccessMsg('Đã lưu dữ liệu điểm danh thành công!');
@@ -2717,7 +2760,7 @@ function TeacherScheduleView() {
                         <button
                           key={opt.key}
                           type="button"
-                          onClick={() => updateAttendanceStatus(st.id || st.hoc_vien_id, opt.key)}
+                          onClick={() => updateAttendanceStatus(st.id || st.hoc_vien_id || st.hocVienId, opt.key)}
                           className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${st.status === opt.key ? opt.color : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
                             }`}
                         >
@@ -4788,10 +4831,17 @@ function StudentCertificatesView() {
   const toast = useToastContext();
   const sqlCerts = portalSql?.sqlOverview?.certificates || [];
   const cert = sqlCerts[0] || null;
+  const enrolledCourses = portalSql?.sqlOverview?.enrolledCourses || [];
+  const completedCourses = enrolledCourses.filter((course) => course.status === 'hoan thanh');
+  const [reviewCourseId, setReviewCourseId] = useState('');
   const [ratingStars, setRatingStars] = useState(5);
   const [reviewComment, setReviewComment] = useState(
     'Khóa học rất chi tiết và dễ hiểu, thầy Quân nhiệt tình giải đáp!'
   );
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const reviewCourse = completedCourses.find(
+    (course) => String(course.id) === String(reviewCourseId)
+  ) || completedCourses[0];
 
   return (
     <div className="space-y-5">
@@ -4812,42 +4862,58 @@ function StudentCertificatesView() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
         <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-3xl border border-amber-300/70 dark:border-amber-700/50 p-5 sm:p-6 shadow-sm space-y-4">
           <div className="pointer-events-none absolute -top-16 -right-16 w-40 h-40 rounded-full bg-amber-400/10 blur-2xl" />
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
-              <Award className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">
-                Đã hoàn thành
-              </span>
-              <h4 className="font-black text-sm sm:text-base text-slate-900 dark:text-white mt-1">
-                {cert.courseName}
-              </h4>
-            </div>
-          </div>
+          {cert ? (
+            <>
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20">
+                  <Award className="w-6 h-6" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">
+                    {cert.status === 'het han' ? 'Đã hết hạn' : cert.status === 'bi thu hoi' ? 'Đã thu hồi' : 'Đã cấp'}
+                  </span>
+                  <h4 className="font-black text-sm sm:text-base text-slate-900 dark:text-white mt-1">
+                    {cert.course || cert.courseName}
+                  </h4>
+                </div>
+              </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 text-xs font-mono space-y-2">
-            <div className="flex justify-between">
-              <span className="text-slate-400">Mã chứng chỉ:</span>
-              <strong className="text-slate-800 dark:text-slate-200">{cert.code}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Ngày cấp:</span>
-              <strong className="text-slate-800 dark:text-slate-200">{cert.issueDate}</strong>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Thành tích:</span>
-              <strong className="text-emerald-600 dark:text-emerald-400">{cert.score}</strong>
-            </div>
-          </div>
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 text-xs font-mono space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Mã chứng chỉ:</span>
+                  <strong className="text-slate-800 dark:text-slate-200">{cert.code || cert.certificateNumber}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Ngày cấp:</span>
+                  <strong className="text-slate-800 dark:text-slate-200">{cert.issuedDate || cert.issueDate}</strong>
+                </div>
+                {cert.expiryDate && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Ngày hết hạn:</span>
+                    <strong className="text-slate-800 dark:text-slate-200">{cert.expiryDate}</strong>
+                  </div>
+                )}
+              </div>
 
-          <button
-            onClick={() => toast.info('Đang tải file PDF Chứng chỉ TOEIC Master...')}
-            className="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2"
-          >
-            <Download className="w-4 h-4" />
-            <span>Tải Chứng Chỉ (PDF)</span>
-          </button>
+              <button
+                onClick={() => toast.info('Đang tải file PDF Chứng chỉ TOEIC Master...')}
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-indigo-600/20 transition-all flex items-center justify-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                <span>Tải Chứng Chỉ (PDF)</span>
+              </button>
+            </>
+          ) : (
+            <div className="min-h-48 flex flex-col items-center justify-center text-center gap-2 rounded-2xl border border-dashed border-amber-300/70 dark:border-amber-700/50 bg-amber-50/50 dark:bg-amber-950/10 p-5">
+              <Award className="w-8 h-8 text-amber-500" />
+              <p className="font-extrabold text-sm text-slate-800 dark:text-slate-200">
+                Bạn chưa được cấp chứng chỉ
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Chứng chỉ sẽ hiển thị tại đây sau khi trung tâm cấp cho bạn.
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
@@ -4855,12 +4921,32 @@ function StudentCertificatesView() {
             <h4 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
               Đánh giá sao khóa học
             </h4>
+            {completedCourses.length > 1 ? (
+              <select
+                value={reviewCourse?.id || ''}
+                onChange={(event) => setReviewCourseId(event.target.value)}
+                className="w-full px-3.5 py-2.5 text-xs rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60"
+              >
+                {completedCourses.map((course) => (
+                  <option key={course.id} value={course.id}>{course.title}</option>
+                ))}
+              </select>
+            ) : reviewCourse ? (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Khóa học: <strong>{reviewCourse.title}</strong>
+              </p>
+            ) : (
+              <p className="text-xs text-amber-700 dark:text-amber-300">
+                Hoàn thành khóa học trước khi gửi đánh giá.
+              </p>
+            )}
             <div className="flex items-center gap-1.5">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
                   type="button"
                   onClick={() => setRatingStars(star)}
+                  disabled={!reviewCourse || submittingReview}
                   className={`text-xl transition-transform hover:scale-125 ${star <= ratingStars ? 'text-amber-400' : 'text-slate-300 dark:text-slate-700'
                     }`}
                 >
@@ -4875,26 +4961,30 @@ function StudentCertificatesView() {
               rows={3}
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
+              disabled={!reviewCourse || submittingReview}
               className="w-full px-3.5 py-2.5 text-xs rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
             />
           </div>
           <button
             onClick={async () => {
-              const firstCourseId = portalSql?.sqlOverview?.enrolledCourses?.[0]?.id;
+              if (!reviewCourse || submittingReview) return;
+              setSubmittingReview(true);
               try {
-                await studentPortalService.submitCourseReview(firstCourseId, {
+                await studentPortalService.submitCourseReview(reviewCourse.id, {
                   rating: ratingStars,
                   comment: reviewComment,
                 });
                 toast.success('Đã gửi đánh giá thành công!');
-                return;
-              } catch {
-                toast.success('Đã gửi đánh giá thành công!');
+              } catch (error) {
+                toast.error(error.message || 'Không thể gửi đánh giá khóa học.');
+              } finally {
+                setSubmittingReview(false);
               }
             }}
-            className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-emerald-600/20 transition-all"
+            disabled={!reviewCourse || submittingReview}
+            className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:cursor-not-allowed disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-emerald-600/20 transition-all"
           >
-            Gửi Đánh Giá
+            {submittingReview ? 'Đang gửi...' : 'Gửi Đánh Giá'}
           </button>
         </div>
       </div>
