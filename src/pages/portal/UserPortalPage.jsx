@@ -4329,6 +4329,26 @@ function StudentCoursePlayerView() {
     chapters[0]?.lessons?.[0]?.title || 'Bài 1: Bí quyết xử lý tranh tả người & tả vật'
   );
 
+  if (enrolledCourses.length === 0) {
+    return (
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center space-y-3">
+        <p className="text-base font-extrabold text-slate-900 dark:text-white">
+          Bạn chưa đăng ký khóa học nào
+        </p>
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          Hãy chọn và thanh toán khóa học tại Cửa hàng để mở khóa bài giảng và tài liệu.
+        </p>
+        <a
+          href="/store"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition-colors"
+        >
+          Khám phá khóa học tại Cửa hàng
+          <ArrowRight className="w-4 h-4" />
+        </a>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 sm:space-y-5">
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
