@@ -78,6 +78,7 @@ export default function RegisterForm({ onSuccess }) {
     }
 
     setIsLoading(true);
+    setSuccessMessage(null);
 
     try {
       await studentAuthService.register({
@@ -94,24 +95,10 @@ export default function RegisterForm({ onSuccess }) {
       setTimeout(() => {
         if (onSuccess) onSuccess();
       }, 1500);
-      return;
     } catch (apiErr) {
-      if (!apiErr.isNetworkError) {
-        setIsLoading(false);
-        setErrors({ email: apiErr.message || 'Đăng ký thất bại' });
-        return;
-      }
-    }
-
-    // GIẢ LẬP ĐĂNG KÝ (fallback)
-    setTimeout(() => {
       setIsLoading(false);
-      setSuccessMessage('Tạo tài khoản thành công! Đang chuyển về màn hình đăng nhập...');
-
-      setTimeout(() => {
-        if (onSuccess) onSuccess();
-      }, 1500);
-    }, 1000);
+      setErrors({ email: apiErr.message || 'Đăng ký thất bại' });
+    }
   };
 
   return (
