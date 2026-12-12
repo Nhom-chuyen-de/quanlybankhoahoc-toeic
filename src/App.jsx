@@ -74,8 +74,8 @@ export default function App() {
               {/* Chuyển hướng route /admin/login cũ sang /login */}
               <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
-              {/* Mặc định khi truy cập localhost nhảy thẳng sang trang bán khóa học */}
-              <Route path="/" element={<Navigate to="/store" replace />} />
+              {/* Mặc định khi truy cập / điều hướng theo trạng thái đăng nhập & vai trò (/login hoặc /hoc-vien, /giang-vien, /admin) */}
+              <Route path="/" element={<PortalRedirect />} />
 
               {/* Cổng học viên: Bắt buộc đăng nhập & Chỉ dành cho Học Viên */}
               <Route element={<ProtectedRoute allowedRoles={[ROLES.STUDENT]} />}>
@@ -156,8 +156,8 @@ export default function App() {
                 </Route>
               </Route>
 
-              {/* Bắt mọi route không tồn tại -> chuyển về trang bán khóa học */}
-              <Route path="*" element={<Navigate to="/store" replace />} />
+              {/* Bắt mọi route không tồn tại -> điều hướng theo trạng thái đăng nhập */}
+              <Route path="*" element={<PortalRedirect />} />
             </Routes>
           </Suspense>
         </BrowserRouter>
