@@ -55,6 +55,23 @@ export async function getAttendanceList(teacherId, scheduleId) {
       throw err;
     }
 
+    // Tự động đồng bộ học viên đã mua khóa học của lớp này vào dbo.ghi_danh nếu chưa có
+    await request
+      .input('SyncClassId', sql.UniqueIdentifier, schedule.lopHocId)
+      .query(`
+        INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
+        SELECT DISTINCT @SyncClassId, dh.ma_hoc_vien, N'dang hoc'
+        FROM dbo.lop_hoc lop
+        INNER JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_khoa_hoc = lop.khoa_hoc_id
+        INNER JOIN dbo.don_hang dh ON dh.ma_don_hang = ctdh.ma_don_hang
+        WHERE lop.id = @SyncClassId
+          AND LOWER(ISNULL(dh.trang_thai, N'')) IN (N'da thanh toan', N'paid')
+          AND NOT EXISTS (
+            SELECT 1 FROM dbo.ghi_danh gd
+            WHERE gd.lop_hoc_id = @SyncClassId AND gd.hoc_vien_id = dh.ma_hoc_vien
+          );
+      `);
+
     if (String(schedule.giaoVienId || '').toLowerCase() !== String(teacherId || '').toLowerCase()) {
       const err = new Error('Bạn không có quyền xem điểm danh của buổi học này.');
       err.statusCode = 403;
@@ -154,6 +171,23 @@ export async function saveAttendance(teacherId, scheduleId, payload = {}) {
       err.isSafeMessage = true;
       throw err;
     }
+
+    // Tự động đồng bộ học viên đã mua khóa học của lớp này vào dbo.ghi_danh nếu chưa có
+    await request
+      .input('SyncClassId', sql.UniqueIdentifier, schedule.lopHocId)
+      .query(`
+        INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
+        SELECT DISTINCT @SyncClassId, dh.ma_hoc_vien, N'dang hoc'
+        FROM dbo.lop_hoc lop
+        INNER JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_khoa_hoc = lop.khoa_hoc_id
+        INNER JOIN dbo.don_hang dh ON dh.ma_don_hang = ctdh.ma_don_hang
+        WHERE lop.id = @SyncClassId
+          AND LOWER(ISNULL(dh.trang_thai, N'')) IN (N'da thanh toan', N'paid')
+          AND NOT EXISTS (
+            SELECT 1 FROM dbo.ghi_danh gd
+            WHERE gd.lop_hoc_id = @SyncClassId AND gd.hoc_vien_id = dh.ma_hoc_vien
+          );
+      `);
 
     if (String(schedule.giao_vien_id || '').toLowerCase() !== String(teacherId || '').toLowerCase()) {
       const err = new Error('Bạn không có quyền thực hiện điểm danh cho buổi học này.');

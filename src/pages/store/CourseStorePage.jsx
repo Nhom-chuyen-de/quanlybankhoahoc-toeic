@@ -822,7 +822,16 @@ export default function CourseStorePage() {
                 <div className="p-3.5 sm:p-4 space-y-2">
                   <div className="flex items-center justify-between text-[11px] text-slate-400">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <img src={course.teacherAvatar} alt="Teacher" className="w-4 h-4 rounded-full object-cover shrink-0" />
+                      <img
+                        src={course.teacherAvatar}
+                        alt="Teacher"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          const initials = encodeURIComponent((course.teacherName || 'GV').trim().slice(0, 2).toUpperCase());
+                          e.currentTarget.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="%234f46e5"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="12" font-weight="bold">${initials}</text></svg>`;
+                        }}
+                        className="w-4 h-4 rounded-full object-cover shrink-0"
+                      />
                       <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">{course.teacher}</span>
                     </div>
                     <div className="flex items-center text-amber-500 font-bold shrink-0">

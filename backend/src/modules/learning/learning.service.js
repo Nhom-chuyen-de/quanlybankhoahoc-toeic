@@ -310,6 +310,29 @@ export const learningService = {
       schedules,
       transactions,
       quizQuestionsCount: quizQuestionsRes.rows.length,
+      certificates: await (async () => {
+        try {
+          const certRes = await sqlQuery(
+            `SELECT cc.id, cc.so_chung_chi, cc.ngay_cap, cc.ngay_het_han, cc.trang_thai, kh.ten_khoa_hoc
+             FROM dbo.chung_chi cc
+             INNER JOIN dbo.dang_ky_khoa_hoc dk ON dk.ma_dang_ky = cc.ma_dang_ky
+             INNER JOIN dbo.khoa_hoc kh ON kh.id = dk.ma_khoa_hoc
+             WHERE dk.ma_hoc_vien = @userId
+             ORDER BY cc.ngay_cap DESC`,
+            { userId }
+          );
+          return certRes.rows.map((c) => ({
+            id: c.id,
+            code: c.so_chung_chi,
+            course: c.ten_khoa_hoc,
+            issuedDate: c.ngay_cap ? new Date(c.ngay_cap).toLocaleDateString('vi-VN') : '',
+            expiryDate: c.ngay_het_han ? new Date(c.ngay_het_han).toLocaleDateString('vi-VN') : null,
+            status: c.trang_thai || 'hieu luc',
+          }));
+        } catch {
+          return [];
+        }
+      })(),
       assignments: await (async () => {
         try {
           const assignmentsRes = await sqlQuery(
@@ -460,6 +483,19 @@ export const learningService = {
     if (!btId) {
       throw new Error('Mã bài tập không hợp lệ');
     }
+
+    // Đảm bảo học viên đã có bản ghi trong dbo.ghi_danh (tránh lỗi trigger chưa ghi danh khi nộp bài)
+    await sqlQuery(
+      `INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
+       SELECT bt.lop_hoc_id, @userId, N'dang hoc'
+       FROM dbo.bai_tap bt
+       WHERE bt.id = @btId
+         AND NOT EXISTS (
+           SELECT 1 FROM dbo.ghi_danh gd
+           WHERE gd.lop_hoc_id = bt.lop_hoc_id AND gd.hoc_vien_id = @userId
+         )`,
+      { btId, userId }
+    );
 
     const existing = await sqlQuery(
       `SELECT id FROM dbo.bai_tap_nop WHERE bai_tap_id = @btId AND hoc_vien_id = @userId`,

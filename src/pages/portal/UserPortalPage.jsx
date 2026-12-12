@@ -1047,7 +1047,7 @@ function TeacherCoursesView() {
     setErrorMsg(null);
     try {
       const data = await teacherService.getChapters(courseId);
-      const list = Array.isArray(data) ? data : (data?.data || []);
+      const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
       setChapters(list);
       setSelectedChapter(null);
       setContents([]);
@@ -1071,7 +1071,7 @@ function TeacherCoursesView() {
     setIsLoadingContents(true);
     try {
       const data = await teacherService.getContents(chapterId);
-      const list = Array.isArray(data) ? data : (data?.data || []);
+      const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
       setContents(list);
     } catch (err) {
       console.warn('Load contents error:', err);
@@ -1776,15 +1776,15 @@ function TeacherClassDetailView() {
     try {
       if (subTab === 'students') {
         const data = await teacherService.getClassStudents(selectedClass.id);
-        const list = Array.isArray(data) ? data : (data?.data || []);
+        const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
         setStudents(list);
       } else if (subTab === 'assignments') {
         const data = await teacherService.getAssignments(selectedClass.id);
-        const list = Array.isArray(data) ? data : (data?.data || []);
+        const list = Array.isArray(data) ? data : (data?.assignments || data?.data || []);
         setAssignments(list);
       } else if (subTab === 'lessons') {
         const data = await teacherService.getSchedules({ classId: selectedClass.id });
-        const list = Array.isArray(data) ? data : (data?.data || []);
+        const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
         setSchedules(list);
       }
     } catch (err) {
@@ -2217,7 +2217,7 @@ function TeacherGradingView() {
         teacherService.getGradingPending(),
         teacherService.getExamResults().catch(() => []),
       ]);
-      const list = Array.isArray(data) ? data : (data?.data || []);
+      const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
       const etsList = Array.isArray(etsRes) ? etsRes : (etsRes?.data || []);
       setPendingList(list);
       setExamResults(etsList);
@@ -2379,9 +2379,9 @@ function TeacherGradingView() {
                   <span>Nội dung / File bài làm của học viên:</span>
                 </h5>
                 <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-                  {selectedSub.duong_dan_file ? (
+                  {(selectedSub.duongDanFile || selectedSub.duong_dan_file) ? (
                     <a
-                      href={selectedSub.duong_dan_file}
+                      href={selectedSub.duongDanFile || selectedSub.duong_dan_file}
                       target="_blank"
                       rel="noreferrer"
                       className="text-indigo-600 underline font-medium flex items-center gap-1"
@@ -2448,7 +2448,7 @@ function TeacherGradingView() {
               Kết quả thi phòng thi ETS của học viên
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Điểm thi TOEIC được đồng bộ trực tiếp từ SQL Server (dbo.bai_lam)
+              
             </p>
           </div>
           <span className="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300">
@@ -2517,7 +2517,7 @@ function TeacherScheduleView() {
     setErrorMsg(null);
     try {
       const data = await teacherService.getSchedules();
-      const list = Array.isArray(data) ? data : (data?.data || []);
+      const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
       setSchedules(list);
     } catch (err) {
       setErrorMsg(err.message || 'Không thể tải lịch dạy');
@@ -2538,7 +2538,7 @@ function TeacherScheduleView() {
     setErrorMsg(null);
     try {
       const data = await teacherService.getAttendance(sch.id);
-      const list = Array.isArray(data) ? data : (data?.data || []);
+      const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
       setAttendanceList(list.map(st => ({
         ...st,
         status: st.trang_thai === 'co mat' ? 'present' : (st.trang_thai === 'di tre' ? 'late' : 'absent'),
@@ -4754,7 +4754,8 @@ function StudentScheduleView() {
 function StudentCertificatesView() {
   const portalSql = usePortalSql();
   const toast = useToastContext();
-  const cert = MOCK_DATA.student.certificates[0];
+  const sqlCerts = portalSql?.sqlOverview?.certificates || [];
+  const cert = sqlCerts[0] || null;
   const [ratingStars, setRatingStars] = useState(5);
   const [reviewComment, setReviewComment] = useState(
     'Khóa học rất chi tiết và dễ hiểu, thầy Quân nhiệt tình giải đáp!'
