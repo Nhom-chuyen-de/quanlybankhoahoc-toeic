@@ -19,6 +19,7 @@ function PageLoader() {
 }
 
 // Layouts & Authentication (Tối ưu hóa Code Splitting với React.lazy)
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
 const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
@@ -74,8 +75,8 @@ export default function App() {
               {/* Chuyển hướng route /admin/login cũ sang /login */}
               <Route path="/admin/login" element={<Navigate to="/login" replace />} />
 
-              {/* Mặc định khi truy cập / điều hướng theo trạng thái đăng nhập & vai trò (/login hoặc /hoc-vien, /giang-vien, /admin) */}
-              <Route path="/" element={<PortalRedirect />} />
+              {/* Trang chủ Landing Page giới thiệu hệ thống */}
+              <Route path="/" element={<LandingPage />} />
 
               {/* Cổng học viên: Bắt buộc đăng nhập & Chỉ dành cho Học Viên */}
               <Route element={<ProtectedRoute allowedRoles={[ROLES.STUDENT]} />}>
@@ -156,8 +157,8 @@ export default function App() {
                 </Route>
               </Route>
 
-              {/* Bắt mọi route không tồn tại -> điều hướng theo trạng thái đăng nhập */}
-              <Route path="*" element={<PortalRedirect />} />
+              {/* Bắt mọi route không tồn tại -> quay về Landing Page */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </BrowserRouter>
