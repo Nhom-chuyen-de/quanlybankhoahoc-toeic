@@ -1,5 +1,5 @@
 // src/pages/LandingPage.jsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   GraduationCap,
@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_HOME } from '../constants/roles';
+import { studentPortalService } from '../services/studentService';
 
 const STATS = [
   { value: '15.000+', label: 'Học viên đã theo học' },
@@ -187,10 +188,51 @@ const FAQS = [
   },
 ];
 
+const formatVnd = (value) => `${Number(value || 0).toLocaleString('vi-VN')} ₫`;
+
 export default function LandingPage() {
   const { user, isAuthenticated } = useAuth();
   const portalPath = isAuthenticated && user ? ROLE_HOME[user.vaiTro] || '/portal' : '/login';
   const [openFaq, setOpenFaq] = useState(0);
+  const [courses, setCourses] = useState([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    studentPortalService
+      .getStoreCourses()
+      .then((res) => {
+        if (mounted && res?.success && Array.isArray(res.data)) {
+          setCourses(res.data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setLoadingCourses(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const displayedRoadmaps =
+    courses.length > 0
+      ? courses.slice(0, 3).map((c, idx) => ({
+          id: c.id,
+          badge: c.badge || c.danhMuc || 'Khóa học',
+          title: c.title || c.tieuDe,
+          price: formatVnd(c.price ?? c.gia),
+          target: c.level || c.trinhDo || 'Chuẩn quốc tế',
+          duration: `${c.durationHours || c.thoiLuongGio || 30} giờ học • ${
+            c.format === 'co lop' ? 'Có lớp tương tác' : 'Tự học linh hoạt'
+          } • ${c.lessonsCount || c.tongSoBaiHoc || 0} bài`,
+          points:
+            Array.isArray(c.perks) && c.perks.length > 0
+              ? c.perks.slice(0, 3)
+              : [c.description || c.moTa || 'Lộ trình học bài bản bám sát đề thi thực tế'],
+          featured: idx === 0,
+        }))
+      : ROADMAPS;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
@@ -485,10 +527,23 @@ export default function LandingPage() {
             </h2>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
-            {ROADMAPS.map((r) => (
-              <div
-                key={r.title}
+          <div
+            className={`grid gap-6 ${
+              displayedRoadmaps.length === 1
+                ? 'md:grid-cols-1 max-w-md mx-auto'
+                : displayedRoadmaps.length === 2
+                  ? 'md:grid-cols-2 max-w-4xl mx-auto'
+                  : 'md:grid-cols-3'
+            }`}
+          >
+            {loadingCourses && courses.length === 0 ? (
+              <div className="col-span-full text-center py-8 text-sm text-slate-500 dark:text-slate-400">
+                Đang tải danh sách khóa học từ hệ thống...
+              </div>
+            ) : (
+              displayedRoadmaps.map((r) => (
+                <div
+                  key={r.id || r.title}
                 className={`relative overflow-hidden rounded-2xl p-6 sm:p-7 flex flex-col justify-between transition-all bg-white dark:bg-slate-900 ${
                   r.featured
                     ? 'border-2 border-indigo-600 shadow-xl shadow-indigo-600/10'
@@ -541,7 +596,8 @@ export default function LandingPage() {
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </section>
