@@ -3433,21 +3433,31 @@ function StudentLearningPracticeView({ activeTab, setActiveTab }) {
 // --- 1. Góc học tập của tôi (Đọc dữ liệu thực tế từ Microsoft SQL Server) ---
 function StudentMyLearningView({ setTab }) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const portalSql = usePortalSql();
   const toast = useToastContext();
   const sqlData = portalSql?.sqlOverview;
   const [submissionInputs, setSubmissionInputs] = useState({});
   const [submittingId, setSubmittingId] = useState(null);
 
+  const hasSqlData = sqlData !== null && sqlData !== undefined;
   const student = {
     ...MOCK_DATA.student,
     name: sqlData?.user?.name || user?.hoTen || MOCK_DATA.student.name,
     target: sqlData?.user?.target || MOCK_DATA.student.target,
-    enrolledCourses:
-      sqlData?.enrolledCourses?.length > 0 ? sqlData.enrolledCourses : MOCK_DATA.student.enrolledCourses,
+    enrolledCourses: hasSqlData
+      ? sqlData.enrolledCourses || []
+      : MOCK_DATA.student.enrolledCourses,
     enrolledClasses: sqlData?.enrolledClasses || [],
     assignments: sqlData?.assignments || [],
   };
+  const avgProgress =
+    student.enrolledCourses.length > 0
+      ? Math.round(
+          student.enrolledCourses.reduce((sum, c) => sum + Number(c.progress || 0), 0) /
+            student.enrolledCourses.length
+        )
+      : 0;
 
   const handleSubmitAssignment = async (assignmentId) => {
     const fileUrl = String(submissionInputs[assignmentId] || '').trim();
@@ -3527,7 +3537,7 @@ function StudentMyLearningView({ setTab }) {
           <div className="bg-white/10 backdrop-blur-xl border border-white/15 rounded-2xl p-5 flex items-center gap-4 shrink-0 lg:min-w-[270px]">
             <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-400 p-0.5 shadow-lg shrink-0 flex items-center justify-center">
               <div className="w-full h-full bg-slate-950/90 rounded-[14px] flex flex-col items-center justify-center">
-                <span className="text-lg font-black text-white leading-none">75%</span>
+                <span className="text-lg font-black text-white leading-none">{avgProgress}%</span>
                 <span className="text-[9px] font-bold text-cyan-300 uppercase mt-0.5">Tiến độ</span>
               </div>
             </div>
@@ -3537,7 +3547,10 @@ function StudentMyLearningView({ setTab }) {
               </span>
               <p className="text-sm font-extrabold text-white truncate">{student.target}</p>
               <div className="w-full h-2 rounded-full bg-slate-950/50 overflow-hidden p-0.5">
-                <div className="h-full w-3/4 rounded-full bg-gradient-to-r from-indigo-400 via-cyan-300 to-emerald-300" />
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-indigo-400 via-cyan-300 to-emerald-300 transition-all duration-300"
+                  style={{ width: `${avgProgress}%` }}
+                />
               </div>
             </div>
           </div>
@@ -3562,6 +3575,24 @@ function StudentMyLearningView({ setTab }) {
           </div>
         </div>
 
+        {student.enrolledCourses.length === 0 ? (
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center space-y-3">
+            <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+              Bạn chưa đăng ký khóa học nào
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Hãy chọn khóa học phù hợp tại Cửa hàng để bắt đầu lộ trình luyện thi của bạn.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/store')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors"
+            >
+              Khám phá khóa học tại Cửa hàng
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
           {student.enrolledCourses.map((crs) => (
             <div
@@ -3644,6 +3675,7 @@ function StudentMyLearningView({ setTab }) {
             </div>
           ))}
         </div>
+        )}
       </div>
 
       {/* Lớp học trực tiếp đang tham gia */}
@@ -4875,8 +4907,11 @@ function StudentHistorySupportView({ setTab }) {
   const portalSql = usePortalSql();
   const toast = useToastContext();
   const sqlTransactions = portalSql?.sqlOverview?.transactions;
-  const transactions =
-    sqlTransactions?.length > 0 ? sqlTransactions : MOCK_DATA.student.transactions;
+  const transactions = Array.isArray(sqlTransactions)
+    ? sqlTransactions
+    : portalSql?.sqlOverview
+      ? []
+      : MOCK_DATA.student.transactions;
   const [qrOrders, setQrOrders] = useState([]);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [loadingOrderId, setLoadingOrderId] = useState(null);
@@ -4972,6 +5007,11 @@ function StudentHistorySupportView({ setTab }) {
           <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Đơn hàng đã mua</h3>
           <span className="text-[11px] font-bold text-slate-400">{transactions.length} giao dịch</span>
         </div>
+        {transactions.length === 0 && (
+          <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
+            Bạn chưa có giao dịch mua khóa học nào.
+          </p>
+        )}
         {transactions.map((tx) => {
           const rawStatus = String(tx.rawStatus || tx.status || '').toLowerCase();
           const isPaid = rawStatus === 'thành công' || rawStatus === 'da thanh toan' || rawStatus === 'paid';

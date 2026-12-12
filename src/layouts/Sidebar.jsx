@@ -1,4 +1,5 @@
 // layouts/Sidebar.jsx
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, GraduationCap, Tag, BookOpen, School,
@@ -7,7 +8,7 @@ import {
   ChevronRight, ChevronLeft, GraduationCap as Logo,
 } from 'lucide-react';
 import { NAV_GROUPS } from '../constants/enums';
-import { pendingModerationCount } from '../mock/courses';
+import { moderationService } from '../services/adminService';
 
 const iconMap = {
   LayoutDashboard, Users, GraduationCap, Tag, BookOpen, School,
@@ -17,6 +18,22 @@ const iconMap = {
 
 export default function Sidebar({ collapsed, onToggle }) {
   const location = useLocation();
+  const [pendingModerationCount, setPendingModerationCount] = useState(0);
+
+  useEffect(() => {
+    let mounted = true;
+    moderationService
+      .list({ page: 1, limit: 100 })
+      .then((items) => {
+        if (mounted && Array.isArray(items)) {
+          setPendingModerationCount(items.length);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   return (
     <aside
@@ -48,14 +65,14 @@ export default function Sidebar({ collapsed, onToggle }) {
             {!collapsed && (
               <p className="px-3 mb-1 text-[10px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-widest">
                 {group.label}
-                {group.badge && (
+                {group.badge && pendingModerationCount > 0 && (
                   <span className="ml-1 bg-red-500 text-white text-[9px] px-1 rounded-full">
                     {pendingModerationCount}
                   </span>
                 )}
               </p>
             )}
-            {collapsed && group.badge && (
+            {collapsed && group.badge && pendingModerationCount > 0 && (
               <div className="flex justify-center mb-1">
                 <span className="w-2 h-2 bg-red-500 rounded-full" />
               </div>
