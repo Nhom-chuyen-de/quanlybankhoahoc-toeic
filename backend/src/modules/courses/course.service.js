@@ -116,7 +116,7 @@ export const courseService = {
                 { chapter: 'Chương 2', title: 'Đột phá Kỹ năng Reading Part 5 - 7', lessons: 8 },
               ],
         perks: [
-          'Tài liệu & Đề thi lấy trực tiếp từ CSDL SQL Server',
+          'Tài liệu và đề thi bám sát nội dung khóa học',
           'Hỗ trợ giải đáp 24/7 từ Giảng viên phụ trách',
           'Cấp chứng chỉ hoàn thành khóa học chính thức',
         ],

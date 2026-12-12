@@ -698,7 +698,7 @@ export default function CourseStorePage() {
                   onClick={() => handleBuyNow(flashSaleCourse)}
                   className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs transition-colors"
                 >
-                  Mua Ngay
+                  Đăng ký ngay
                 </button>
               </div>
             </div>
@@ -881,7 +881,7 @@ export default function CourseStorePage() {
                       onClick={(e) => handleBuyNow(course, e)}
                       className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs transition-colors"
                     >
-                      Mua Ngay
+                      Đăng ký ngay
                     </button>
                   </div>
                 </div>
