@@ -1761,7 +1761,7 @@ GO
 
 /* Cho phep dang ky lai khi het han/huy: dung Filtered Unique Index thay vi Hard Constraint */
 IF EXISTS (
-    SELECT 1 FROM sys.key_constraints 
+    SELECT 1 FROM sys.key_constraints
     WHERE name = N'uq_dkkh_hoc_vien_khoa' AND parent_object_id = OBJECT_ID(N'dbo.dang_ky_khoa_hoc')
 )
 BEGIN
@@ -1770,7 +1770,7 @@ END
 GO
 
 IF NOT EXISTS (
-    SELECT 1 FROM sys.indexes 
+    SELECT 1 FROM sys.indexes
     WHERE name = N'uq_dkkh_hoc_vien_active' AND object_id = OBJECT_ID(N'dbo.dang_ky_khoa_hoc')
 )
 BEGIN

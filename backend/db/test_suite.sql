@@ -57,7 +57,7 @@ BEGIN TRY
     IF @dm_id IS NULL
     BEGIN
         SET @dm_id = NEWID();
-        INSERT INTO dbo.danh_muc_khoa_hoc(id, ten_danh_muc) 
+        INSERT INTO dbo.danh_muc_khoa_hoc(id, ten_danh_muc)
         VALUES (@dm_id, N'Danh Mục Test Suite ' + CAST(NEWID() AS NVARCHAR(36)));
     END
 
@@ -68,7 +68,7 @@ BEGIN TRY
         INSERT INTO dbo.nguoi_dung(id, ho_ten, email, mat_khau_hash, vai_tro)
         VALUES (@admin_uid, N'Admin Test 2', N'adm_test2_' + SUBSTRING(CAST(NEWID() AS NVARCHAR(36)), 1, 8) + N'@domain.com', N'hash', N'quan tri vien');
     END
-    
+
     DECLARE @kh_id UNIQUEIDENTIFIER = NEWID();
     INSERT INTO dbo.khoa_hoc(id, ten_khoa_hoc, danh_muc_id, nguoi_tao_id, trang_thai, gia)
     VALUES (@kh_id, N'Khóa Học Test Xuất Bản ' + SUBSTRING(CAST(NEWID() AS NVARCHAR(36)), 1, 8), @dm_id, @admin_uid, N'da xuat ban', 500000);
@@ -168,7 +168,7 @@ BEGIN TRY
     IF @dm4 IS NULL
     BEGIN
         SET @dm4 = NEWID();
-        INSERT INTO dbo.danh_muc_khoa_hoc(id, ten_danh_muc) 
+        INSERT INTO dbo.danh_muc_khoa_hoc(id, ten_danh_muc)
         VALUES (@dm4, N'Danh Mục Test 4 ' + CAST(NEWID() AS NVARCHAR(36)));
     END
 
@@ -229,7 +229,7 @@ BEGIN TRY
     IF @dm5 IS NULL
     BEGIN
         SET @dm5 = NEWID();
-        INSERT INTO dbo.danh_muc_khoa_hoc(id, ten_danh_muc) 
+        INSERT INTO dbo.danh_muc_khoa_hoc(id, ten_danh_muc)
         VALUES (@dm5, N'Danh Mục Test 5 ' + CAST(NEWID() AS NVARCHAR(36)));
     END
 
@@ -286,7 +286,7 @@ BEGIN TRY
     IF @dm6 IS NULL
     BEGIN
         SET @dm6 = NEWID();
-        INSERT INTO dbo.danh_muc_khoa_hoc(id, ten_danh_muc) 
+        INSERT INTO dbo.danh_muc_khoa_hoc(id, ten_danh_muc)
         VALUES (@dm6, N'Danh Mục Test 6 ' + CAST(NEWID() AS NVARCHAR(36)));
     END
 

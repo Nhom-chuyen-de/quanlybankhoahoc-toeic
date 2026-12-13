@@ -11,4 +11,4 @@ ELSE
     SET email = N'admin@toeic.vn',
         mat_khau_hash = N'$2b$12$0RNdy28IpyxnAVbE8g1GZeFYRbB7vpxZHc3EOYe1FJ4WZAvecEv82',
         trang_thai = N'dang hoat dong'
-    WHERE email = N'admin@demo.local';  
+    WHERE email = N'admin@demo.local';
