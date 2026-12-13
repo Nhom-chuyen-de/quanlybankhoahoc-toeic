@@ -4,7 +4,7 @@
  * Tất cả các endpoints đều yêu cầu JWT hợp lệ và vai trò 'giang vien'.
  */
 
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { authMiddleware } from '../../middlewares/authMiddleware.js';
 import { requireRole } from '../../middlewares/roleGuard.js';
 import { ROLES } from '../../constants/roles.js';
@@ -32,7 +32,12 @@ router.post('/profile/change-password', teacherController.changePassword);
    ========================================================================== */
 router.get('/categories', teacherController.getCategories);
 router.post('/categories', teacherController.createCategory);
-router.post('/upload', teacherController.uploadMedia);
+router.post(
+  '/upload',
+  express.json({ limit: '100mb' }),
+  express.raw({ type: 'application/octet-stream', limit: '500mb' }),
+  teacherController.uploadMedia
+);
 router.get('/courses', teacherController.getCourses);
 router.post('/courses', teacherController.createCourse);
 router.get('/courses/:courseId', teacherController.getCourseDetail);
@@ -95,6 +100,7 @@ router.get('/classes/:classId/attendance-stats', teacherController.getAttendance
    5. GIAI ĐOẠN 5: REPORTS & SUPPORT
    ========================================================================== */
 // Báo cáo & Thống kê
+router.get('/reports', teacherController.getReports);
 router.get('/reports/overview', teacherController.getOverviewReport);
 router.get('/reports/classes/:classId', teacherController.getClassPerformanceReport);
 router.post('/reports', teacherController.createReport);

@@ -58,7 +58,7 @@ export async function getTeacherOverviewReport(teacherId) {
         COUNT(DISTINCT bt.id) AS totalAssignments,
         COUNT(btn.id) AS totalSubmissions,
         COUNT(CASE WHEN btn.diem IS NOT NULL THEN 1 END) AS gradedSubmissions,
-        COUNT(CASE WHEN btn.diem IS NULL THEN 1 END) AS pendingSubmissions,
+        COUNT(CASE WHEN btn.id IS NOT NULL AND btn.diem IS NULL THEN 1 END) AS pendingSubmissions,
         AVG(CASE WHEN btn.diem IS NOT NULL THEN CAST(btn.diem AS FLOAT) END) AS avgScore
       FROM dbo.bai_tap bt
       INNER JOIN dbo.lop_hoc lh ON bt.lop_hoc_id = lh.id
@@ -116,7 +116,7 @@ export async function getTeacherOverviewReport(teacherId) {
  * @returns {Promise<object>}
  */
 export async function getClassPerformanceReport(teacherId, classId) {
-  if (!classId || typeof classId !== 'string') {
+  if (!classId || typeof classId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(classId.trim())) {
     const err = new Error('Mã lớp học không hợp lệ.');
     err.statusCode = 400;
     err.isSafeMessage = true;
@@ -296,5 +296,25 @@ export async function createReportRecord(teacherId, payload = {}) {
     `);
 
     return insertRes.recordset[0];
+  });
+}
+
+export async function getTeacherReports(teacherId) {
+  return runInTeacherContext(teacherId, async (request) => {
+    request.input('TeacherId', sql.UniqueIdentifier, teacherId);
+    const res = await request.query(`
+      SELECT
+        id,
+        loai_bao_cao AS loaiBaoCao,
+        nguoi_tao_id AS nguoiTaoId,
+        bo_loc AS boLoc,
+        duong_dan_tep AS duongDanTep,
+        ngay_tao AS ngayTao,
+        ngay_het_han AS ngayHetHan
+      FROM dbo.bao_cao
+      WHERE nguoi_tao_id = @TeacherId
+      ORDER BY ngay_tao DESC;
+    `);
+    return res.recordset;
   });
 }

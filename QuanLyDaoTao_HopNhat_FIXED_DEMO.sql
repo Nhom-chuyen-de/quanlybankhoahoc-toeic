@@ -1,4 +1,4 @@
-/* ================================================================
+﻿/* ================================================================
    QUAN LY DAO TAO ONLINE - DATABASE HOP NHAT (DA SUA LOI)
    Phien ban: FIXED v2.0
    Ngay sua: 2026-10-28
@@ -30,6 +30,12 @@ END
 GO
 
 USE QuanLyDaoTao_HopNhat;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 GO
 
 /* ================================================================
@@ -223,34 +229,45 @@ GO
 /* ================================================================
    2. DANH MUC - KHOA HOC
    ================================================================ */
-CREATE TABLE dbo.danh_muc_khoa_hoc (
-    id           UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    ten_danh_muc NVARCHAR(100) NOT NULL UNIQUE,
-    ngay_tao     DATETIME2 NOT NULL DEFAULT SYSDATETIME()
-);
+IF OBJECT_ID(N'dbo.danh_muc_khoa_hoc', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.danh_muc_khoa_hoc (
+        id           UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        ten_danh_muc NVARCHAR(100) NOT NULL UNIQUE,
+        ngay_tao     DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+    );
+END
 GO
 
-CREATE TABLE dbo.khoa_hoc (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    ten_khoa_hoc  NVARCHAR(200) NOT NULL,
-    danh_muc_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.danh_muc_khoa_hoc(id),
-    mo_ta         NVARCHAR(MAX) NULL,
-    trinh_do      NVARCHAR(20) NOT NULL DEFAULT N'co ban',
-    trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'nhap',
-    loai_ky_thi   NVARCHAR(20) NOT NULL DEFAULT N'khong ap dung',
-    gia           DECIMAL(12,2) NULL,
-    nguoi_tao_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT ck_khoa_hoc_trinh_do   CHECK (trinh_do IN (N'co ban', N'trung cap', N'nang cao')),
-    CONSTRAINT ck_khoa_hoc_trang_thai CHECK (trang_thai IN (N'nhap', N'da xuat ban', N'da luu tru')),
-    CONSTRAINT ck_khoa_hoc_loai_ky_thi CHECK (loai_ky_thi IN (N'TOEIC', N'IELTS', N'khong ap dung')),
-    CONSTRAINT ck_khoa_hoc_gia        CHECK (gia IS NULL OR gia >= 0),
-    CONSTRAINT uq_khoa_hoc_ten_danh_muc UNIQUE (danh_muc_id, ten_khoa_hoc)
-);
+IF OBJECT_ID(N'dbo.khoa_hoc', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.khoa_hoc (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        ten_khoa_hoc  NVARCHAR(200) NOT NULL,
+        danh_muc_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.danh_muc_khoa_hoc(id),
+        mo_ta         NVARCHAR(MAX) NULL,
+        trinh_do      NVARCHAR(20) NOT NULL DEFAULT N'co ban',
+        trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'nhap',
+        loai_ky_thi   NVARCHAR(20) NOT NULL DEFAULT N'khong ap dung',
+        gia           DECIMAL(12,2) NULL,
+        nguoi_tao_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT ck_khoa_hoc_trinh_do   CHECK (trinh_do IN (N'co ban', N'trung cap', N'nang cao')),
+        CONSTRAINT ck_khoa_hoc_trang_thai CHECK (trang_thai IN (N'nhap', N'da xuat ban', N'da luu tru')),
+        CONSTRAINT ck_khoa_hoc_loai_ky_thi CHECK (loai_ky_thi IN (N'TOEIC', N'IELTS', N'khong ap dung')),
+        CONSTRAINT ck_khoa_hoc_gia        CHECK (gia IS NULL OR gia >= 0),
+        CONSTRAINT uq_khoa_hoc_ten_danh_muc UNIQUE (danh_muc_id, ten_khoa_hoc)
+    );
+END
 GO
 
-CREATE INDEX idx_khoa_hoc_trang_thai ON dbo.khoa_hoc(trang_thai);
+IF COL_LENGTH(N'dbo.khoa_hoc', N'ngay_cap_nhat') IS NULL
+    ALTER TABLE dbo.khoa_hoc ADD ngay_cap_nhat DATETIME2 NOT NULL CONSTRAINT df_kh_ngay_cap_nhat DEFAULT SYSDATETIME();
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_khoa_hoc_trang_thai' AND object_id = OBJECT_ID(N'dbo.khoa_hoc'))
+    CREATE INDEX idx_khoa_hoc_trang_thai ON dbo.khoa_hoc(trang_thai);
 GO
 
 CREATE OR ALTER FUNCTION dbo.fn_CanManageCourse(@KhoaHocId UNIQUEIDENTIFIER)
@@ -292,25 +309,33 @@ GO
    3. LOP HOC - GHI DANH
    [FIX-06] Them ngay_cap_nhat
    ================================================================ */
-CREATE TABLE dbo.lop_hoc (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    khoa_hoc_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.khoa_hoc(id),
-    ten_lop       NVARCHAR(100) NOT NULL,
-    giao_vien_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    si_so_toi_da  INT NOT NULL,
-    ngay_bat_dau  DATE NOT NULL,
-    ngay_ket_thuc DATE NOT NULL,
-    trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'sap dien ra',
-    ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT ck_lop_hoc_si_so     CHECK (si_so_toi_da > 0),
-    CONSTRAINT ck_lop_hoc_trang_thai CHECK (trang_thai IN (N'sap dien ra', N'dang dien ra', N'da hoan thanh', N'da huy')),
-    CONSTRAINT ck_lop_hoc_ngay      CHECK (ngay_ket_thuc > ngay_bat_dau),
-    CONSTRAINT uq_lop_hoc_ten       UNIQUE (khoa_hoc_id, ten_lop)
-);
+IF OBJECT_ID(N'dbo.lop_hoc', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.lop_hoc (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        khoa_hoc_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.khoa_hoc(id),
+        ten_lop       NVARCHAR(100) NOT NULL,
+        giao_vien_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        si_so_toi_da  INT NOT NULL,
+        ngay_bat_dau  DATE NOT NULL,
+        ngay_ket_thuc DATE NOT NULL,
+        trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'sap dien ra',
+        ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT ck_lop_hoc_si_so     CHECK (si_so_toi_da > 0),
+        CONSTRAINT ck_lop_hoc_trang_thai CHECK (trang_thai IN (N'sap dien ra', N'dang dien ra', N'da hoan thanh', N'da huy')),
+        CONSTRAINT ck_lop_hoc_ngay      CHECK (ngay_ket_thuc > ngay_bat_dau),
+        CONSTRAINT uq_lop_hoc_ten       UNIQUE (khoa_hoc_id, ten_lop)
+    );
+END
 GO
 
-CREATE INDEX idx_lop_hoc_giao_vien ON dbo.lop_hoc(giao_vien_id);
+IF COL_LENGTH(N'dbo.lop_hoc', N'ngay_cap_nhat') IS NULL
+    ALTER TABLE dbo.lop_hoc ADD ngay_cap_nhat DATETIME2 NOT NULL CONSTRAINT df_lh_ngay_cap_nhat DEFAULT SYSDATETIME();
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_lop_hoc_giao_vien' AND object_id = OBJECT_ID(N'dbo.lop_hoc'))
+    CREATE INDEX idx_lop_hoc_giao_vien ON dbo.lop_hoc(giao_vien_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_lop_hoc_cap_nhat
@@ -353,19 +378,27 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.ghi_danh (
-    lop_hoc_id    UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
-    hoc_vien_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    ngay_ghi_danh DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'dang hoc',
-    diem_muc_tieu DECIMAL(5,2) NULL,
-    ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT pk_ghi_danh PRIMARY KEY (lop_hoc_id, hoc_vien_id),
-    CONSTRAINT ck_ghi_danh_trang_thai CHECK (trang_thai IN (N'dang hoc', N'da nghi'))
-);
+IF OBJECT_ID(N'dbo.ghi_danh', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ghi_danh (
+        lop_hoc_id    UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
+        hoc_vien_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        ngay_ghi_danh DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'dang hoc',
+        diem_muc_tieu DECIMAL(5,2) NULL,
+        ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT pk_ghi_danh PRIMARY KEY (lop_hoc_id, hoc_vien_id),
+        CONSTRAINT ck_ghi_danh_trang_thai CHECK (trang_thai IN (N'dang hoc', N'da nghi'))
+    );
+END
 GO
 
-CREATE INDEX idx_ghi_danh_hoc_vien ON dbo.ghi_danh(hoc_vien_id);
+IF COL_LENGTH(N'dbo.ghi_danh', N'ngay_cap_nhat') IS NULL
+    ALTER TABLE dbo.ghi_danh ADD ngay_cap_nhat DATETIME2 NOT NULL CONSTRAINT df_gd_ngay_cap_nhat DEFAULT SYSDATETIME();
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_ghi_danh_hoc_vien' AND object_id = OBJECT_ID(N'dbo.ghi_danh'))
+    CREATE INDEX idx_ghi_danh_hoc_vien ON dbo.ghi_danh(hoc_vien_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_ghi_danh_cap_nhat
@@ -443,37 +476,46 @@ GO
 /* ================================================================
    4. BAI HOC - TAI LIEU
    ================================================================ */
-CREATE TABLE dbo.bai_hoc (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    lop_hoc_id    UNIQUEIDENTIFIER NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
-    khoa_hoc_id   UNIQUEIDENTIFIER NULL REFERENCES dbo.khoa_hoc(id) ON DELETE CASCADE,
-    tieu_de       NVARCHAR(200) NOT NULL,
-    noi_dung      NVARCHAR(MAX) NULL,
-    thu_tu        INT NOT NULL,
-    loai_noi_dung NVARCHAR(20) NOT NULL DEFAULT N'van ban',
-    trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'nhap',
-    ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT ck_bai_hoc_parent    CHECK (lop_hoc_id IS NOT NULL OR khoa_hoc_id IS NOT NULL),
-    CONSTRAINT ck_bai_hoc_thu_tu    CHECK (thu_tu > 0),
-    CONSTRAINT ck_bai_hoc_loai      CHECK (loai_noi_dung IN (N'video', N'tai lieu', N'van ban', N'lien ket')),
-    CONSTRAINT ck_bai_hoc_trang_thai CHECK (trang_thai IN (N'nhap', N'da xuat ban'))
-);
+IF OBJECT_ID(N'dbo.bai_hoc', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.bai_hoc (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        lop_hoc_id    UNIQUEIDENTIFIER NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
+        khoa_hoc_id   UNIQUEIDENTIFIER NULL REFERENCES dbo.khoa_hoc(id) ON DELETE CASCADE,
+        tieu_de       NVARCHAR(200) NOT NULL,
+        noi_dung      NVARCHAR(MAX) NULL,
+        thu_tu        INT NOT NULL,
+        loai_noi_dung NVARCHAR(20) NOT NULL DEFAULT N'van ban',
+        trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'nhap',
+        ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT ck_bai_hoc_parent    CHECK (lop_hoc_id IS NOT NULL OR khoa_hoc_id IS NOT NULL),
+        CONSTRAINT ck_bai_hoc_thu_tu    CHECK (thu_tu > 0),
+        CONSTRAINT ck_bai_hoc_loai      CHECK (loai_noi_dung IN (N'video', N'tai lieu', N'van ban', N'lien ket')),
+        CONSTRAINT ck_bai_hoc_trang_thai CHECK (trang_thai IN (N'nhap', N'da xuat ban'))
+    );
+END
 GO
 
-CREATE INDEX idx_bai_hoc_lop  ON dbo.bai_hoc(lop_hoc_id);
-CREATE INDEX idx_bai_hoc_khoa ON dbo.bai_hoc(khoa_hoc_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_bai_hoc_lop' AND object_id = OBJECT_ID(N'dbo.bai_hoc'))
+    CREATE INDEX idx_bai_hoc_lop  ON dbo.bai_hoc(lop_hoc_id);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_bai_hoc_khoa' AND object_id = OBJECT_ID(N'dbo.bai_hoc'))
+    CREATE INDEX idx_bai_hoc_khoa ON dbo.bai_hoc(khoa_hoc_id);
 GO
 
-CREATE TABLE dbo.tai_lieu (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    bai_hoc_id    UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_hoc(id) ON DELETE CASCADE,
-    ten_file      NVARCHAR(255) NULL,
-    duong_dan_tep NVARCHAR(500) NOT NULL,
-    dung_luong_kb INT NOT NULL,
-    nguoi_tai_id  UNIQUEIDENTIFIER NULL REFERENCES dbo.nguoi_dung(id),
-    ngay_tai_len  DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT ck_tai_lieu_dung_luong CHECK (dung_luong_kb > 0 AND dung_luong_kb <= 512000)
-);
+IF OBJECT_ID(N'dbo.tai_lieu', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.tai_lieu (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        bai_hoc_id    UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_hoc(id) ON DELETE CASCADE,
+        ten_file      NVARCHAR(255) NULL,
+        duong_dan_tep NVARCHAR(500) NOT NULL,
+        dung_luong_kb INT NOT NULL,
+        nguoi_tai_id  UNIQUEIDENTIFIER NULL REFERENCES dbo.nguoi_dung(id),
+        ngay_tai_len  DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT ck_tai_lieu_dung_luong CHECK (dung_luong_kb > 0 AND dung_luong_kb <= 512000)
+    );
+END
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_bai_hoc_phan_quyen_xuat_ban
@@ -484,10 +526,14 @@ BEGIN
         SELECT 1 FROM inserted i WHERE i.trang_thai = N'da xuat ban'
           AND NOT EXISTS (
               SELECT 1 FROM dbo.khoa_hoc k
-              LEFT JOIN dbo.lop_hoc l ON l.khoa_hoc_id = k.id
-              WHERE k.id = COALESCE(i.khoa_hoc_id, l.khoa_hoc_id)
-                AND (i.khoa_hoc_id IS NULL OR l.id = i.lop_hoc_id)
-                AND k.trang_thai = N'da xuat ban'
+              WHERE k.trang_thai = N'da xuat ban'
+                AND (
+                    (i.khoa_hoc_id IS NOT NULL AND k.id = i.khoa_hoc_id)
+                    OR
+                    (i.lop_hoc_id IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM dbo.lop_hoc l WHERE l.id = i.lop_hoc_id AND l.khoa_hoc_id = k.id
+                    ))
+                )
           )
     )
         THROW 50020, N'Khong the xuat ban bai hoc khi khoa hoc chua xuat ban.', 1;
@@ -523,33 +569,47 @@ GO
    [FIX-02] Them ngay_bat_dau, ngay_ket_thuc, ngay_cap_nhat
    [FIX-04] Giang vien duoc cap nhat diem_so
    ================================================================ */
-CREATE TABLE dbo.bai_kiem_tra (
-    id               UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    bai_hoc_id       UNIQUEIDENTIFIER NULL REFERENCES dbo.bai_hoc(id) ON DELETE NO ACTION,
-    lop_hoc_id       UNIQUEIDENTIFIER NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
-    tieu_de          NVARCHAR(200) NOT NULL,
-    loai_bai_thi     NVARCHAR(20) NOT NULL DEFAULT N'bai tap thuong',
-    loai_ky_thi      NVARCHAR(20) NOT NULL DEFAULT N'khong ap dung',
-    thoi_gian_phut   INT NOT NULL,
-    diem_dat         DECIMAL(5,2) NOT NULL,
-    so_lan_lam_toi_da INT NOT NULL DEFAULT 1,
-    ngay_bat_dau     DATETIME2 NULL,
-    ngay_ket_thuc    DATETIME2 NULL,
-    ngay_tao         DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    ngay_cap_nhat    DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    /* [FIX-01] Day du CHECK constraints */
-    CONSTRAINT ck_bkt_parent       CHECK (bai_hoc_id IS NOT NULL OR lop_hoc_id IS NOT NULL),
-    CONSTRAINT ck_bkt_loai_bai_thi CHECK (loai_bai_thi IN (N'bai tap thuong', N'giua ky', N'cuoi ky')),
-    CONSTRAINT ck_bkt_loai_ky_thi  CHECK (loai_ky_thi IN (N'TOEIC', N'IELTS', N'khong ap dung')),
-    CONSTRAINT ck_bkt_thoi_gian    CHECK (thoi_gian_phut > 0),
-    CONSTRAINT ck_bkt_diem_dat     CHECK (diem_dat >= 0 AND diem_dat <= 100),
-    CONSTRAINT ck_bkt_so_lan       CHECK (so_lan_lam_toi_da > 0),
-    CONSTRAINT ck_bkt_ngay         CHECK (ngay_bat_dau IS NULL OR ngay_ket_thuc IS NULL
-                                           OR ngay_ket_thuc > ngay_bat_dau)
-);
+IF OBJECT_ID(N'dbo.bai_kiem_tra', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.bai_kiem_tra (
+        id               UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        bai_hoc_id       UNIQUEIDENTIFIER NULL REFERENCES dbo.bai_hoc(id) ON DELETE NO ACTION,
+        lop_hoc_id       UNIQUEIDENTIFIER NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
+        tieu_de          NVARCHAR(200) NOT NULL,
+        loai_bai_thi     NVARCHAR(20) NOT NULL DEFAULT N'bai tap thuong',
+        loai_ky_thi      NVARCHAR(20) NOT NULL DEFAULT N'khong ap dung',
+        thoi_gian_phut   INT NOT NULL,
+        diem_dat         DECIMAL(5,2) NOT NULL,
+        so_lan_lam_toi_da INT NOT NULL DEFAULT 1,
+        ngay_bat_dau     DATETIME2 NULL,
+        ngay_ket_thuc    DATETIME2 NULL,
+        ngay_tao         DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ngay_cap_nhat    DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        /* [FIX-01] Day du CHECK constraints */
+        CONSTRAINT ck_bkt_parent       CHECK (bai_hoc_id IS NOT NULL OR lop_hoc_id IS NOT NULL),
+        CONSTRAINT ck_bkt_loai_bai_thi CHECK (loai_bai_thi IN (N'bai tap thuong', N'giua ky', N'cuoi ky')),
+        CONSTRAINT ck_bkt_loai_ky_thi  CHECK (loai_ky_thi IN (N'TOEIC', N'IELTS', N'khong ap dung')),
+        CONSTRAINT ck_bkt_thoi_gian    CHECK (thoi_gian_phut > 0),
+        CONSTRAINT ck_bkt_diem_dat     CHECK (diem_dat >= 0 AND diem_dat <= 100),
+        CONSTRAINT ck_bkt_so_lan       CHECK (so_lan_lam_toi_da > 0),
+        CONSTRAINT ck_bkt_ngay         CHECK (ngay_bat_dau IS NULL OR ngay_ket_thuc IS NULL
+                                               OR ngay_ket_thuc > ngay_bat_dau)
+    );
+END
 GO
 
-CREATE INDEX idx_bai_kiem_tra_lop ON dbo.bai_kiem_tra(lop_hoc_id);
+IF COL_LENGTH(N'dbo.bai_kiem_tra', N'ngay_bat_dau') IS NULL
+    ALTER TABLE dbo.bai_kiem_tra ADD ngay_bat_dau DATETIME2 NULL;
+GO
+IF COL_LENGTH(N'dbo.bai_kiem_tra', N'ngay_ket_thuc') IS NULL
+    ALTER TABLE dbo.bai_kiem_tra ADD ngay_ket_thuc DATETIME2 NULL;
+GO
+IF COL_LENGTH(N'dbo.bai_kiem_tra', N'ngay_cap_nhat') IS NULL
+    ALTER TABLE dbo.bai_kiem_tra ADD ngay_cap_nhat DATETIME2 NOT NULL CONSTRAINT df_bkt_ngay_cap_nhat DEFAULT SYSDATETIME();
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_bai_kiem_tra_lop' AND object_id = OBJECT_ID(N'dbo.bai_kiem_tra'))
+    CREATE INDEX idx_bai_kiem_tra_lop ON dbo.bai_kiem_tra(lop_hoc_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_bai_kiem_tra_cap_nhat
@@ -561,27 +621,33 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.cau_hoi (
-    id              UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    bai_kiem_tra_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_kiem_tra(id) ON DELETE CASCADE,
-    ky_nang         NVARCHAR(20) NULL,
-    noi_dung        NVARCHAR(MAX) NOT NULL,
-    duong_dan_am_thanh NVARCHAR(255) NULL,
-    loai_cau_hoi    NVARCHAR(30) NOT NULL,
-    diem            DECIMAL(5,2) NOT NULL,
-    CONSTRAINT ck_cau_hoi_skill CHECK (ky_nang IS NULL OR ky_nang IN (N'Nghe', N'Doc', N'Viet', N'Noi')),
-    CONSTRAINT ck_cau_hoi_type  CHECK (loai_cau_hoi IN (N'mot dap an dung', N'nhieu dap an dung', N'tu luan')),
-    CONSTRAINT ck_cau_hoi_diem  CHECK (diem > 0)
-);
+IF OBJECT_ID(N'dbo.cau_hoi', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.cau_hoi (
+        id              UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        bai_kiem_tra_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_kiem_tra(id) ON DELETE CASCADE,
+        ky_nang         NVARCHAR(20) NULL,
+        noi_dung        NVARCHAR(MAX) NOT NULL,
+        duong_dan_am_thanh NVARCHAR(255) NULL,
+        loai_cau_hoi    NVARCHAR(30) NOT NULL,
+        diem            DECIMAL(5,2) NOT NULL,
+        CONSTRAINT ck_cau_hoi_skill CHECK (ky_nang IS NULL OR ky_nang IN (N'Nghe', N'Doc', N'Viet', N'Noi')),
+        CONSTRAINT ck_cau_hoi_type  CHECK (loai_cau_hoi IN (N'mot dap an dung', N'nhieu dap an dung', N'tu luan')),
+        CONSTRAINT ck_cau_hoi_diem  CHECK (diem > 0)
+    );
+END
 GO
 
-CREATE TABLE dbo.dap_an (
-    id         UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    cau_hoi_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.cau_hoi(id) ON DELETE CASCADE,
-    noi_dung   NVARCHAR(MAX) NOT NULL,
-    ket_qua    NVARCHAR(10) NOT NULL DEFAULT N'sai',
-    CONSTRAINT ck_dap_an_ket_qua CHECK (ket_qua IN (N'dung', N'sai'))
-);
+IF OBJECT_ID(N'dbo.dap_an', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.dap_an (
+        id         UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        cau_hoi_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.cau_hoi(id) ON DELETE CASCADE,
+        noi_dung   NVARCHAR(MAX) NOT NULL,
+        ket_qua    NVARCHAR(10) NOT NULL DEFAULT N'sai',
+        CONSTRAINT ck_dap_an_ket_qua CHECK (ket_qua IN (N'dung', N'sai'))
+    );
+END
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_dap_an_kiem_tra_mot_dap_an
@@ -604,20 +670,26 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.bai_lam (
-    id              UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    bai_kiem_tra_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_kiem_tra(id) ON DELETE CASCADE,
-    hoc_vien_id     UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    diem_so         DECIMAL(5,2) NULL,
-    lan_lam_thu     INT NOT NULL,
-    ngay_nop        DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT ck_bai_lam_lan CHECK (lan_lam_thu > 0),
-    CONSTRAINT uq_bai_lam UNIQUE (bai_kiem_tra_id, hoc_vien_id, lan_lam_thu)
-);
+IF OBJECT_ID(N'dbo.bai_lam', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.bai_lam (
+        id              UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        bai_kiem_tra_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_kiem_tra(id) ON DELETE CASCADE,
+        hoc_vien_id     UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        diem_so         DECIMAL(5,2) NULL,
+        lan_lam_thu     INT NOT NULL,
+        ngay_nop        DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT ck_bai_lam_lan CHECK (lan_lam_thu > 0),
+        CONSTRAINT uq_bai_lam UNIQUE (bai_kiem_tra_id, hoc_vien_id, lan_lam_thu)
+    );
+END
 GO
 
-CREATE INDEX idx_bai_lam_hoc_vien     ON dbo.bai_lam(hoc_vien_id);
-CREATE INDEX idx_bai_lam_bai_kiem_tra ON dbo.bai_lam(bai_kiem_tra_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_bai_lam_hoc_vien' AND object_id = OBJECT_ID(N'dbo.bai_lam'))
+    CREATE INDEX idx_bai_lam_hoc_vien     ON dbo.bai_lam(hoc_vien_id);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_bai_lam_bai_kiem_tra' AND object_id = OBJECT_ID(N'dbo.bai_lam'))
+    CREATE INDEX idx_bai_lam_bai_kiem_tra ON dbo.bai_lam(bai_kiem_tra_id);
 GO
 
 /*
@@ -650,21 +722,25 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.ket_qua_ky_nang (
-    id                    UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    bai_lam_id            UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_lam(id) ON DELETE CASCADE,
-    ky_nang               NVARCHAR(20) NOT NULL,
-    diem                  DECIMAL(5,2) NOT NULL,
-    duong_dan_file_ghi_am NVARCHAR(255) NULL,
-    nguoi_cham_id         UNIQUEIDENTIFIER NULL REFERENCES dbo.nguoi_dung(id),
-    nhan_xet              NVARCHAR(MAX) NULL,
-    ngay_cham             DATETIME2 NULL,
-    CONSTRAINT ck_kqkn_skill CHECK (ky_nang IN (N'Nghe', N'Doc', N'Viet', N'Noi')),
-    CONSTRAINT uq_kqkn UNIQUE (bai_lam_id, ky_nang)
-);
+IF OBJECT_ID(N'dbo.ket_qua_ky_nang', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ket_qua_ky_nang (
+        id                    UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        bai_lam_id            UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_lam(id) ON DELETE CASCADE,
+        ky_nang               NVARCHAR(20) NOT NULL,
+        diem                  DECIMAL(5,2) NOT NULL,
+        duong_dan_file_ghi_am NVARCHAR(255) NULL,
+        nguoi_cham_id         UNIQUEIDENTIFIER NULL REFERENCES dbo.nguoi_dung(id),
+        nhan_xet              NVARCHAR(MAX) NULL,
+        ngay_cham             DATETIME2 NULL,
+        CONSTRAINT ck_kqkn_skill CHECK (ky_nang IN (N'Nghe', N'Doc', N'Viet', N'Noi')),
+        CONSTRAINT uq_kqkn UNIQUE (bai_lam_id, ky_nang)
+    );
+END
 GO
 
-CREATE INDEX idx_kq_kn_bai_lam ON dbo.ket_qua_ky_nang(bai_lam_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_kq_kn_bai_lam' AND object_id = OBJECT_ID(N'dbo.ket_qua_ky_nang'))
+    CREATE INDEX idx_kq_kn_bai_lam ON dbo.ket_qua_ky_nang(bai_lam_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_ket_qua_ky_nang
@@ -709,19 +785,27 @@ GO
    [FIX-06] Them ngay_cap_nhat
    [FIX-03] Doi sang AFTER INSERT, UPDATE
    ================================================================ */
-CREATE TABLE dbo.bai_tap (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    lop_hoc_id    UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
-    tieu_de       NVARCHAR(200) NOT NULL,
-    mo_ta         NVARCHAR(MAX) NULL,
-    han_nop       DATETIME2 NULL,
-    nguoi_tao_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME()
-);
+IF OBJECT_ID(N'dbo.bai_tap', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.bai_tap (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        lop_hoc_id    UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
+        tieu_de       NVARCHAR(200) NOT NULL,
+        mo_ta         NVARCHAR(MAX) NULL,
+        han_nop       DATETIME2 NULL,
+        nguoi_tao_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+    );
+END
 GO
 
-CREATE INDEX idx_bai_tap_lop ON dbo.bai_tap(lop_hoc_id);
+IF COL_LENGTH(N'dbo.bai_tap', N'ngay_cap_nhat') IS NULL
+    ALTER TABLE dbo.bai_tap ADD ngay_cap_nhat DATETIME2 NOT NULL CONSTRAINT df_bt_ngay_cap_nhat DEFAULT SYSDATETIME();
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_bai_tap_lop' AND object_id = OBJECT_ID(N'dbo.bai_tap'))
+    CREATE INDEX idx_bai_tap_lop ON dbo.bai_tap(lop_hoc_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_bai_tap_cap_nhat
@@ -749,20 +833,27 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.bai_tap_nop (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    bai_tap_id    UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_tap(id) ON DELETE CASCADE,
-    hoc_vien_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    duong_dan_file NVARCHAR(500) NULL,
-    ngay_nop      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    diem          DECIMAL(5,2) NULL,
-    nhan_xet      NVARCHAR(MAX) NULL,
-    nguoi_cham_id UNIQUEIDENTIFIER NULL REFERENCES dbo.nguoi_dung(id),
-    ngay_cham     DATETIME2 NULL,
-    ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT uq_bai_tap_hoc_vien UNIQUE (bai_tap_id, hoc_vien_id),
-    CONSTRAINT ck_bai_tap_diem CHECK (diem IS NULL OR (diem >= 0 AND diem <= 100))
-);
+IF OBJECT_ID(N'dbo.bai_tap_nop', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.bai_tap_nop (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        bai_tap_id    UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.bai_tap(id) ON DELETE CASCADE,
+        hoc_vien_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        duong_dan_file NVARCHAR(500) NULL,
+        ngay_nop      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        diem          DECIMAL(5,2) NULL,
+        nhan_xet      NVARCHAR(MAX) NULL,
+        nguoi_cham_id UNIQUEIDENTIFIER NULL REFERENCES dbo.nguoi_dung(id),
+        ngay_cham     DATETIME2 NULL,
+        ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT uq_bai_tap_hoc_vien UNIQUE (bai_tap_id, hoc_vien_id),
+        CONSTRAINT ck_bai_tap_diem CHECK (diem IS NULL OR (diem >= 0 AND diem <= 100))
+    );
+END
+GO
+
+IF COL_LENGTH(N'dbo.bai_tap_nop', N'ngay_cap_nhat') IS NULL
+    ALTER TABLE dbo.bai_tap_nop ADD ngay_cap_nhat DATETIME2 NOT NULL CONSTRAINT df_btn_ngay_cap_nhat DEFAULT SYSDATETIME();
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_bai_tap_nop_cap_nhat
@@ -815,21 +906,29 @@ GO
    [FIX-06] Them ngay_cap_nhat
    [FIX-03] Doi sang AFTER INSERT, UPDATE
    ================================================================ */
-CREATE TABLE dbo.quiz (
-    id                UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    lop_hoc_id        UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
-    tieu_de           NVARCHAR(200) NOT NULL,
-    thoi_gian_lam_bai INT NOT NULL DEFAULT 15,
-    so_lan_lam_toi_da INT NOT NULL DEFAULT 1,
-    nguoi_tao_id      UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    ngay_tao          DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    ngay_cap_nhat     DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT ck_quiz_time    CHECK (thoi_gian_lam_bai > 0),
-    CONSTRAINT ck_quiz_attempt CHECK (so_lan_lam_toi_da > 0)
-);
+IF OBJECT_ID(N'dbo.quiz', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.quiz (
+        id                UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        lop_hoc_id        UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
+        tieu_de           NVARCHAR(200) NOT NULL,
+        thoi_gian_lam_bai INT NOT NULL DEFAULT 15,
+        so_lan_lam_toi_da INT NOT NULL DEFAULT 1,
+        nguoi_tao_id      UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        ngay_tao          DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ngay_cap_nhat     DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT ck_quiz_time    CHECK (thoi_gian_lam_bai > 0),
+        CONSTRAINT ck_quiz_attempt CHECK (so_lan_lam_toi_da > 0)
+    );
+END
 GO
 
-CREATE INDEX idx_quiz_lop ON dbo.quiz(lop_hoc_id);
+IF COL_LENGTH(N'dbo.quiz', N'ngay_cap_nhat') IS NULL
+    ALTER TABLE dbo.quiz ADD ngay_cap_nhat DATETIME2 NOT NULL CONSTRAINT df_q_ngay_cap_nhat DEFAULT SYSDATETIME();
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_quiz_lop' AND object_id = OBJECT_ID(N'dbo.quiz'))
+    CREATE INDEX idx_quiz_lop ON dbo.quiz(lop_hoc_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_quiz_cap_nhat
@@ -841,21 +940,27 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.cau_hoi_quiz (
-    id               UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    quiz_id          UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.quiz(id) ON DELETE CASCADE,
-    noi_dung_cau_hoi NVARCHAR(MAX) NOT NULL,
-    thu_tu           INT NOT NULL DEFAULT 0,
-    CONSTRAINT ck_cau_hoi_quiz_order CHECK (thu_tu >= 0)
-);
+IF OBJECT_ID(N'dbo.cau_hoi_quiz', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.cau_hoi_quiz (
+        id               UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        quiz_id          UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.quiz(id) ON DELETE CASCADE,
+        noi_dung_cau_hoi NVARCHAR(MAX) NOT NULL,
+        thu_tu           INT NOT NULL DEFAULT 0,
+        CONSTRAINT ck_cau_hoi_quiz_order CHECK (thu_tu >= 0)
+    );
+END
 GO
 
-CREATE TABLE dbo.dap_an_quiz (
-    id             UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    cau_hoi_id     UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.cau_hoi_quiz(id) ON DELETE CASCADE,
-    noi_dung_dap_an NVARCHAR(500) NOT NULL,
-    la_dap_an_dung BIT NOT NULL DEFAULT 0
-);
+IF OBJECT_ID(N'dbo.dap_an_quiz', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.dap_an_quiz (
+        id             UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        cau_hoi_id     UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.cau_hoi_quiz(id) ON DELETE CASCADE,
+        noi_dung_dap_an NVARCHAR(500) NOT NULL,
+        la_dap_an_dung BIT NOT NULL DEFAULT 0
+    );
+END
 GO
 
 /* [FIX-03] Doi sang AFTER INSERT, UPDATE */
@@ -874,21 +979,29 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.ket_qua_quiz (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    quiz_id       UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.quiz(id) ON DELETE CASCADE,
-    hoc_vien_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    diem          DECIMAL(5,2) NULL,
-    lan_lam_thu   INT NOT NULL DEFAULT 1,
-    ngay_nop      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    CONSTRAINT ck_ket_qua_quiz_lan  CHECK (lan_lam_thu > 0),
-    CONSTRAINT ck_ket_qua_quiz_diem CHECK (diem IS NULL OR (diem >= 0 AND diem <= 100)),
-    CONSTRAINT uq_ket_qua_quiz      UNIQUE (quiz_id, hoc_vien_id, lan_lam_thu)
-);
+IF OBJECT_ID(N'dbo.ket_qua_quiz', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ket_qua_quiz (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        quiz_id       UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.quiz(id) ON DELETE CASCADE,
+        hoc_vien_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        diem          DECIMAL(5,2) NULL,
+        lan_lam_thu   INT NOT NULL DEFAULT 1,
+        ngay_nop      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT ck_ket_qua_quiz_lan  CHECK (lan_lam_thu > 0),
+        CONSTRAINT ck_ket_qua_quiz_diem CHECK (diem IS NULL OR (diem >= 0 AND diem <= 100)),
+        CONSTRAINT uq_ket_qua_quiz      UNIQUE (quiz_id, hoc_vien_id, lan_lam_thu)
+    );
+END
 GO
 
-CREATE INDEX idx_kq_quiz_hoc_vien ON dbo.ket_qua_quiz(hoc_vien_id);
+IF COL_LENGTH(N'dbo.ket_qua_quiz', N'ngay_cap_nhat') IS NULL
+    ALTER TABLE dbo.ket_qua_quiz ADD ngay_cap_nhat DATETIME2 NOT NULL CONSTRAINT df_kq_ngay_cap_nhat DEFAULT SYSDATETIME();
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_kq_quiz_hoc_vien' AND object_id = OBJECT_ID(N'dbo.ket_qua_quiz'))
+    CREATE INDEX idx_kq_quiz_hoc_vien ON dbo.ket_qua_quiz(hoc_vien_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_ket_qua_quiz_cap_nhat
@@ -900,16 +1013,20 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.cau_tra_loi_quiz (
-    id                UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    ket_qua_quiz_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.ket_qua_quiz(id) ON DELETE CASCADE,
-    cau_hoi_id        UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.cau_hoi_quiz(id),
-    dap_an_da_chon_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.dap_an_quiz(id),
-    CONSTRAINT uq_ketqua_cauhoi UNIQUE (ket_qua_quiz_id, cau_hoi_id)
-);
+IF OBJECT_ID(N'dbo.cau_tra_loi_quiz', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.cau_tra_loi_quiz (
+        id                UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        ket_qua_quiz_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.ket_qua_quiz(id) ON DELETE CASCADE,
+        cau_hoi_id        UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.cau_hoi_quiz(id),
+        dap_an_da_chon_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.dap_an_quiz(id),
+        CONSTRAINT uq_ketqua_cauhoi UNIQUE (ket_qua_quiz_id, cau_hoi_id)
+    );
+END
 GO
 
-CREATE INDEX idx_cau_tra_loi_kq ON dbo.cau_tra_loi_quiz(ket_qua_quiz_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_cau_tra_loi_kq' AND object_id = OBJECT_ID(N'dbo.cau_tra_loi_quiz'))
+    CREATE INDEX idx_cau_tra_loi_kq ON dbo.cau_tra_loi_quiz(ket_qua_quiz_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_ket_qua_quiz_phan_quyen
@@ -969,21 +1086,25 @@ GO
    [FIX-05] Sua NULL-safe kiem tra trung phong hoc
    [FIX-09] Them kiem tra ngay_hoc trong khoang lop hoc
    ================================================================ */
-CREATE TABLE dbo.lich_hoc (
-    id                UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    lop_hoc_id        UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
-    giao_vien_id      UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    ngay_hoc          DATE NOT NULL,
-    gio_bat_dau       TIME(0) NOT NULL,
-    gio_ket_thuc      TIME(0) NOT NULL,
-    phong_hoc         NVARCHAR(100) NULL,
-    duong_link_online NVARCHAR(500) NULL,
-    CONSTRAINT ck_lich_hoc_gio      CHECK (gio_ket_thuc > gio_bat_dau),
-    CONSTRAINT ck_lich_hoc_dia_diem CHECK (phong_hoc IS NOT NULL OR duong_link_online IS NOT NULL)
-);
+IF OBJECT_ID(N'dbo.lich_hoc', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.lich_hoc (
+        id                UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        lop_hoc_id        UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lop_hoc(id) ON DELETE CASCADE,
+        giao_vien_id      UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        ngay_hoc          DATE NOT NULL,
+        gio_bat_dau       TIME(0) NOT NULL,
+        gio_ket_thuc      TIME(0) NOT NULL,
+        phong_hoc         NVARCHAR(100) NULL,
+        duong_link_online NVARCHAR(500) NULL,
+        CONSTRAINT ck_lich_hoc_gio      CHECK (gio_ket_thuc > gio_bat_dau),
+        CONSTRAINT ck_lich_hoc_dia_diem CHECK (phong_hoc IS NOT NULL OR duong_link_online IS NOT NULL)
+    );
+END
 GO
 
-CREATE INDEX idx_lich_hoc_lop_ngay ON dbo.lich_hoc(lop_hoc_id, ngay_hoc);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_lich_hoc_lop_ngay' AND object_id = OBJECT_ID(N'dbo.lich_hoc'))
+    CREATE INDEX idx_lich_hoc_lop_ngay ON dbo.lich_hoc(lop_hoc_id, ngay_hoc);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_lich_hoc_phan_quyen_trung
@@ -1038,20 +1159,24 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.diem_danh (
-    id                  UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    lich_hoc_id         UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lich_hoc(id) ON DELETE CASCADE,
-    hoc_vien_id         UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    trang_thai          NVARCHAR(20) NOT NULL,
-    thoi_gian_diem_danh DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    nguoi_diem_danh_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    CONSTRAINT ck_diem_danh_trang_thai
-        CHECK (trang_thai IN (N'co mat', N'vang mat', N'di tre', N'co phep')),
-    CONSTRAINT uq_diem_danh UNIQUE (lich_hoc_id, hoc_vien_id)
-);
+IF OBJECT_ID(N'dbo.diem_danh', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.diem_danh (
+        id                  UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        lich_hoc_id         UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.lich_hoc(id) ON DELETE CASCADE,
+        hoc_vien_id         UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        trang_thai          NVARCHAR(20) NOT NULL,
+        thoi_gian_diem_danh DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        nguoi_diem_danh_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        CONSTRAINT ck_diem_danh_trang_thai
+            CHECK (trang_thai IN (N'co mat', N'vang mat', N'di tre', N'co phep')),
+        CONSTRAINT uq_diem_danh UNIQUE (lich_hoc_id, hoc_vien_id)
+    );
+END
 GO
 
-CREATE INDEX idx_diem_danh_lop ON dbo.diem_danh(lich_hoc_id, hoc_vien_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_diem_danh_lop' AND object_id = OBJECT_ID(N'dbo.diem_danh'))
+    CREATE INDEX idx_diem_danh_lop ON dbo.diem_danh(lich_hoc_id, hoc_vien_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_diem_danh_kiem_tra
@@ -1087,17 +1212,21 @@ GO
 /* ================================================================
    9. THONG BAO  [FIX-03]
    ================================================================ */
-CREATE TABLE dbo.thong_bao (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    nguoi_dung_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id) ON DELETE CASCADE,
-    tieu_de       NVARCHAR(200) NOT NULL,
-    noi_dung      NVARCHAR(MAX) NULL,
-    da_doc        BIT NOT NULL DEFAULT 0,
-    ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME()
-);
+IF OBJECT_ID(N'dbo.thong_bao', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.thong_bao (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        nguoi_dung_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id) ON DELETE CASCADE,
+        tieu_de       NVARCHAR(200) NOT NULL,
+        noi_dung      NVARCHAR(MAX) NULL,
+        da_doc        BIT NOT NULL DEFAULT 0,
+        ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+    );
+END
 GO
 
-CREATE INDEX idx_thong_bao_user ON dbo.thong_bao(nguoi_dung_id);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_thong_bao_user' AND object_id = OBJECT_ID(N'dbo.thong_bao'))
+    CREATE INDEX idx_thong_bao_user ON dbo.thong_bao(nguoi_dung_id);
 GO
 
 /* [FIX-03] Doi sang AFTER INSERT, UPDATE */
@@ -1114,27 +1243,38 @@ GO
 /* ================================================================
    10. HO TRO  [FIX-03] [FIX-06]
    ================================================================ */
-CREATE TABLE dbo.yeu_cau_ho_tro (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    nguoi_dung_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    tieu_de       NVARCHAR(200) NOT NULL,
-    danh_muc      NVARCHAR(20) NOT NULL DEFAULT N'khac',
-    trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'moi',
-    do_uu_tien    NVARCHAR(20) NOT NULL DEFAULT N'trung binh',
-    ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    ngay_xu_ly_xong DATETIME2 NULL,
-    CONSTRAINT ck_yc_danh_muc  CHECK (danh_muc IN (N'ky thuat', N'tai khoan', N'khoa hoc', N'khac')),
-    CONSTRAINT ck_yc_trang_thai CHECK (trang_thai IN (N'moi', N'dang xu ly', N'da xu ly', N'da dong')),
-    CONSTRAINT ck_yc_uu_tien   CHECK (do_uu_tien IN (N'thap', N'trung binh', N'cao')),
-    CONSTRAINT ck_yc_ngay_xu_ly CHECK (
-        (trang_thai IN (N'da xu ly', N'da dong') AND ngay_xu_ly_xong IS NOT NULL)
-        OR (trang_thai NOT IN (N'da xu ly', N'da dong') AND ngay_xu_ly_xong IS NULL)
-    )
-);
+IF OBJECT_ID(N'dbo.yeu_cau_ho_tro', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.yeu_cau_ho_tro (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        nguoi_dung_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        tieu_de       NVARCHAR(200) NOT NULL,
+        danh_muc      NVARCHAR(20) NOT NULL DEFAULT N'khac',
+        trang_thai    NVARCHAR(20) NOT NULL DEFAULT N'moi',
+        do_uu_tien    NVARCHAR(20) NOT NULL DEFAULT N'trung binh',
+        ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ngay_cap_nhat DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ngay_xu_ly_xong DATETIME2 NULL,
+        CONSTRAINT ck_yc_danh_muc  CHECK (danh_muc IN (N'ky thuat', N'tai khoan', N'khoa hoc', N'khac')),
+        CONSTRAINT ck_yc_trang_thai CHECK (trang_thai IN (N'moi', N'dang xu ly', N'da xu ly', N'da dong')),
+        CONSTRAINT ck_yc_uu_tien   CHECK (do_uu_tien IN (N'thap', N'trung binh', N'cao')),
+        CONSTRAINT ck_yc_ngay_xu_ly CHECK (
+            (trang_thai IN (N'da xu ly', N'da dong') AND ngay_xu_ly_xong IS NOT NULL)
+            OR (trang_thai NOT IN (N'da xu ly', N'da dong') AND ngay_xu_ly_xong IS NULL)
+        )
+    );
+END
 GO
 
-CREATE INDEX idx_yeu_cau_user ON dbo.yeu_cau_ho_tro(nguoi_dung_id);
+IF COL_LENGTH(N'dbo.yeu_cau_ho_tro', N'ngay_cap_nhat') IS NULL
+    ALTER TABLE dbo.yeu_cau_ho_tro ADD ngay_cap_nhat DATETIME2 NOT NULL CONSTRAINT df_yc_ngay_cap_nhat DEFAULT SYSDATETIME();
+GO
+IF COL_LENGTH(N'dbo.yeu_cau_ho_tro', N'ngay_xu_ly_xong') IS NULL
+    ALTER TABLE dbo.yeu_cau_ho_tro ADD ngay_xu_ly_xong DATETIME2 NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'idx_yeu_cau_user' AND object_id = OBJECT_ID(N'dbo.yeu_cau_ho_tro'))
+    CREATE INDEX idx_yeu_cau_user ON dbo.yeu_cau_ho_tro(nguoi_dung_id);
 GO
 
 CREATE OR ALTER TRIGGER dbo.trg_yeu_cau_ho_tro_cap_nhat
@@ -1146,13 +1286,16 @@ BEGIN
 END
 GO
 
-CREATE TABLE dbo.phan_hoi_ho_tro (
-    id           UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    yeu_cau_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.yeu_cau_ho_tro(id) ON DELETE CASCADE,
-    nguoi_gui_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    noi_dung     NVARCHAR(MAX) NOT NULL,
-    ngay_gui     DATETIME2 NOT NULL DEFAULT SYSDATETIME()
-);
+IF OBJECT_ID(N'dbo.phan_hoi_ho_tro', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.phan_hoi_ho_tro (
+        id           UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        yeu_cau_id   UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.yeu_cau_ho_tro(id) ON DELETE CASCADE,
+        nguoi_gui_id UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        noi_dung     NVARCHAR(MAX) NOT NULL,
+        ngay_gui     DATETIME2 NOT NULL DEFAULT SYSDATETIME()
+    );
+END
 GO
 
 /* [FIX-03] Doi sang AFTER INSERT, UPDATE */
@@ -1185,17 +1328,20 @@ GO
 /* ================================================================
    11. BAO CAO  [FIX-03]
    ================================================================ */
-CREATE TABLE dbo.bao_cao (
-    id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
-    loai_bao_cao  NVARCHAR(20) NOT NULL,
-    nguoi_tao_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
-    bo_loc        NVARCHAR(MAX) NULL,
-    duong_dan_tep NVARCHAR(255) NULL,
-    ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
-    ngay_het_han  DATETIME2 NOT NULL DEFAULT DATEADD(DAY,30,SYSDATETIME()),
-    CONSTRAINT ck_bao_cao_loai CHECK (loai_bao_cao IN (N'nguoi dung', N'khoa hoc', N'diem danh', N'doanh thu')),
-    CONSTRAINT ck_bao_cao_json CHECK (bo_loc IS NULL OR ISJSON(bo_loc) = 1)
-);
+IF OBJECT_ID(N'dbo.bao_cao', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.bao_cao (
+        id            UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID() PRIMARY KEY,
+        loai_bao_cao  NVARCHAR(20) NOT NULL,
+        nguoi_tao_id  UNIQUEIDENTIFIER NOT NULL REFERENCES dbo.nguoi_dung(id),
+        bo_loc        NVARCHAR(MAX) NULL,
+        duong_dan_tep NVARCHAR(255) NULL,
+        ngay_tao      DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
+        ngay_het_han  DATETIME2 NOT NULL DEFAULT DATEADD(DAY,30,SYSDATETIME()),
+        CONSTRAINT ck_bao_cao_loai CHECK (loai_bao_cao IN (N'nguoi dung', N'khoa hoc', N'diem danh', N'doanh thu')),
+        CONSTRAINT ck_bao_cao_json CHECK (bo_loc IS NULL OR ISJSON(bo_loc) = 1)
+    );
+END
 GO
 
 /* [FIX-03] Doi sang AFTER INSERT, UPDATE */
@@ -1613,10 +1759,30 @@ BEGIN
         ngay_bat_dau DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
         ngay_het_han DATETIME2 NULL,
         trang_thai   NVARCHAR(20) NOT NULL DEFAULT N'dang hoc',
-        CONSTRAINT uq_dkkh_hoc_vien_khoa UNIQUE (ma_hoc_vien, ma_khoa_hoc),
         CONSTRAINT ck_dkkh_trang_thai    CHECK (trang_thai IN (N'dang hoc',N'het han',N'da huy',N'hoan thanh')),
         CONSTRAINT ck_dkkh_ngay          CHECK (ngay_het_han IS NULL OR ngay_het_han > ngay_bat_dau)
     );
+END
+GO
+
+/* Cho phep dang ky lai khi het han/huy: dung Filtered Unique Index thay vi Hard Constraint */
+IF EXISTS (
+    SELECT 1 FROM sys.key_constraints 
+    WHERE name = N'uq_dkkh_hoc_vien_khoa' AND parent_object_id = OBJECT_ID(N'dbo.dang_ky_khoa_hoc')
+)
+BEGIN
+    ALTER TABLE dbo.dang_ky_khoa_hoc DROP CONSTRAINT uq_dkkh_hoc_vien_khoa;
+END
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes 
+    WHERE name = N'uq_dkkh_hoc_vien_active' AND object_id = OBJECT_ID(N'dbo.dang_ky_khoa_hoc')
+)
+BEGIN
+    CREATE UNIQUE INDEX uq_dkkh_hoc_vien_active
+    ON dbo.dang_ky_khoa_hoc(ma_hoc_vien, ma_khoa_hoc)
+    WHERE trang_thai = N'dang hoc';
 END
 GO
 
@@ -1757,15 +1923,22 @@ CREATE OR ALTER TRIGGER dbo.trg_don_hang_ma_giam_gia
 ON dbo.don_hang AFTER INSERT, UPDATE AS
 BEGIN
     SET NOCOUNT ON;
+    IF TRIGGER_NESTLEVEL() > 1 RETURN;
 
-    /* Tang so_luot_da_dung khi don hang lan dau chuyen sang 'da thanh toan' */
+    /* Tang so_luot_da_dung theo tap hop khi don hang lan dau chuyen sang 'da thanh toan' */
+    WITH CouponCounts AS (
+        SELECT i.ma_giam_gia, COUNT(*) AS cnt
+        FROM inserted i
+        LEFT JOIN deleted d ON d.ma_don_hang = i.ma_don_hang
+        WHERE i.trang_thai = N'da thanh toan'
+          AND (d.ma_don_hang IS NULL OR d.trang_thai <> N'da thanh toan')
+          AND i.ma_giam_gia IS NOT NULL
+        GROUP BY i.ma_giam_gia
+    )
     UPDATE mgg
-    SET so_luot_da_dung = mgg.so_luot_da_dung + 1
+    SET so_luot_da_dung = mgg.so_luot_da_dung + c.cnt
     FROM dbo.ma_giam_gia mgg
-    JOIN inserted i ON i.ma_giam_gia = mgg.ma_giam_gia
-    LEFT JOIN deleted d ON d.ma_don_hang = i.ma_don_hang
-    WHERE i.trang_thai = N'da thanh toan'
-      AND (d.ma_don_hang IS NULL OR d.trang_thai <> N'da thanh toan');
+    JOIN CouponCounts c ON c.ma_giam_gia = mgg.ma_giam_gia;
 
     /* Kiem tra gioi han su dung */
     IF EXISTS (
@@ -1776,9 +1949,12 @@ BEGIN
     )
         THROW 50120, N'Ma giam gia da het luot su dung.', 1;
 
-    /* Cap nhat ngay_cap_nhat */
-    UPDATE dh SET ngay_cap_nhat = SYSDATETIME()
-    FROM dbo.don_hang dh JOIN inserted i ON i.ma_don_hang = dh.ma_don_hang;
+    /* Cap nhat ngay_cap_nhat neu chua cap nhat */
+    IF NOT UPDATE(ngay_cap_nhat)
+    BEGIN
+        UPDATE dh SET ngay_cap_nhat = SYSDATETIME()
+        FROM dbo.don_hang dh JOIN inserted i ON i.ma_don_hang = dh.ma_don_hang;
+    END
 END
 GO
 
@@ -1802,26 +1978,444 @@ GO
    ================================================================ */
 GO
 
--- BEGIN DEMO DATA SEED
--- Demo SQL export: sample accounts, courses, enrollments, payments, schedules, and attendance.
--- Passwords: sample learners = 12345678; sample teachers = 123456789.
--- Safe to re-run: inserts are guarded; existing course enrollments are linked to their sample orders.
+/* ================================================================
+   18. DU LIEU KHOA HOC & HOC TAP MAC DINH (CHUAN HOA TU SQL SERVER)
+   ================================================================ */
 USE [QuanLyDaoTao_HopNhat];
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 BEGIN TRY
   BEGIN TRANSACTION;
 
-  -- danh_muc_khoa_hoc: 1 rows
-  IF NOT EXISTS (SELECT 1 FROM dbo.[danh_muc_khoa_hoc] WHERE [id]=N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C' OR [ten_danh_muc]=N'luyen thi toeic cap toc')
+  DECLARE @adminId UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.nguoi_dung WHERE email = N'admin@demo.local');
+  DECLARE @teacherId UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.nguoi_dung WHERE email = N'teacher@demo.local');
+  DECLARE @studentId UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.nguoi_dung WHERE email = N'student@demo.local');
+  DECLARE @vnpayId UNIQUEIDENTIFIER = (SELECT TOP 1 ma_cong FROM dbo.cong_thanh_toan WHERE [ten_cong] = N'VNPay' OR [ma_cong] = N'3851D084-E960-4858-9299-CE38D79DC964');
+  DECLARE @catToeicId UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.danh_muc_khoa_hoc WHERE [id] = N'885BC057-8578-48D2-817D-5DE48F1D340F' OR [ten_danh_muc] = N'Luyện thi TOEIC 4 Kỹ Năng');
+  DECLARE @catIeltsId UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.danh_muc_khoa_hoc WHERE [id] = N'3A7C7069-E422-4AB7-B403-80D6FD1F096B' OR [ten_danh_muc] = N'Luyện thi IELTS Academic');
+
+  IF @vnpayId IS NULL
   BEGIN
-    INSERT dbo.[danh_muc_khoa_hoc] ([id], [ten_danh_muc], [ngay_tao]) VALUES (N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C', N'luyen thi toeic cap toc', CONVERT(datetime2(7), N'2026-12-03T18:07:04.2731417', 126));
+    SET @vnpayId = N'3851D084-E960-4858-9299-CE38D79DC964';
+    INSERT dbo.[cong_thanh_toan] ([ma_cong], [ten_cong], [phi_giao_dich], [kich_hoat], [ngay_tao]) VALUES (@vnpayId, N'VNPay', 0, 1, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5150082', 126));
+  END;
+  IF @catToeicId IS NULL
+  BEGIN
+    SET @catToeicId = N'885BC057-8578-48D2-817D-5DE48F1D340F';
+    INSERT dbo.[danh_muc_khoa_hoc] ([id], [ten_danh_muc], [ngay_tao]) VALUES (@catToeicId, N'Luyện thi TOEIC 4 Kỹ Năng', CONVERT(datetime2(7), N'2026-11-20T17:15:26.4284790', 126));
+  END;
+  IF @catIeltsId IS NULL
+  BEGIN
+    SET @catIeltsId = N'3A7C7069-E422-4AB7-B403-80D6FD1F096B';
+    INSERT dbo.[danh_muc_khoa_hoc] ([id], [ten_danh_muc], [ngay_tao]) VALUES (@catIeltsId, N'Luyện thi IELTS Academic', CONVERT(datetime2(7), N'2026-11-20T17:15:26.4284790', 126));
   END;
 
-  -- cong_thanh_toan: 1 rows
-  IF NOT EXISTS (SELECT 1 FROM dbo.[cong_thanh_toan] WHERE [ma_cong]=N'8DF581AD-6A60-419D-B38F-2E449492F6C1' OR [ten_cong]=N'VNPay')
+  -- khoa_hoc: 3 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'11111111-1111-4111-8111-111111111101' OR ([danh_muc_id]=@catToeicId AND [ten_khoa_hoc]=N'TOEIC Intensive 650+ (Listening & Reading ETS 2026)'))
   BEGIN
-    INSERT dbo.[cong_thanh_toan] ([ma_cong], [ten_cong], [phi_giao_dich], [kich_hoat], [ngay_tao]) VALUES (N'8DF581AD-6A60-419D-B38F-2E449492F6C1', N'VNPay', 0, 1, CONVERT(datetime2(7), N'2026-12-03T18:41:52.6540444', 126));
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'11111111-1111-4111-8111-111111111101', N'TOEIC Intensive 650+ (Listening & Reading ETS 2026)', @catToeicId, N'Khóa học chiến thuật giải đề TOEIC ETS chuẩn quốc tế, nắm vững 7 Parts Listening & Reading và bộ từ vựng ăn điểm 650-750+.', N'trung cap', N'da xuat ban', N'TOEIC', 1500000, @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.4284790', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.4284790', 126), N'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80', N'TOEIC 400+', 650, N'ket hop', 45, 365, 1, N'da duyet');
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'11111111-1111-4111-8111-111111111102' OR ([danh_muc_id]=@catToeicId AND [ten_khoa_hoc]=N'TOEIC Master 800+ Toàn Diện & Giải Đề Thực Chiến'))
+  BEGIN
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'11111111-1111-4111-8111-111111111102', N'TOEIC Master 800+ Toàn Diện & Giải Đề Thực Chiến', @catToeicId, N'Chinh phục mốc 800-900+ TOEIC với bộ đề ETS mới nhất, phân tích bẫy Part 3, 4, 7 và luyện phản xạ tốc độ cao.', N'nang cao', N'da xuat ban', N'TOEIC', 2200000, @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.4284790', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.4284790', 126), N'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', N'TOEIC 600+', 800, N'tu hoc', 60, 365, 1, N'da duyet');
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'11111111-1111-4111-8111-111111111103' OR ([danh_muc_id]=@catIeltsId AND [ten_khoa_hoc]=N'IELTS Academic 6.5+ Foundation to Intensive'))
+  BEGIN
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'11111111-1111-4111-8111-111111111103', N'IELTS Academic 6.5+ Foundation to Intensive', @catIeltsId, N'Lộ trình bài bản 4 kỹ năng Nghe - Nói - Đọc - Viết chuẩn Cambridge, chấm chữa Writing Task 1 & 2 chi tiết.', N'trung cap', N'da xuat ban', N'IELTS', 3200000, @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.4284790', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.4284790', 126), N'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&auto=format&fit=crop&q=80', N'IELTS 4.5+', 6.5, N'ket hop', 72, 365, 1, N'da duyet');
+  END;
+
+  -- chuong_khoa_hoc: 3 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[chuong_khoa_hoc] WHERE [ma_chuong]=N'22222222-2222-4222-8222-222222222201')
+  BEGIN
+    INSERT dbo.[chuong_khoa_hoc] ([ma_chuong], [ma_khoa_hoc], [ten_chuong], [mo_ta], [thu_tu], [ngay_tao], [ngay_cap_nhat]) VALUES (N'22222222-2222-4222-8222-222222222201', N'11111111-1111-4111-8111-111111111101', N'Chương 1: Chiến thuật Listening Part 1 & Part 2', N'Phương pháp loại trừ bẫy âm thanh và câu hỏi Wh-Questions', 1, CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[chuong_khoa_hoc] WHERE [ma_chuong]=N'22222222-2222-4222-8222-222222222202')
+  BEGIN
+    INSERT dbo.[chuong_khoa_hoc] ([ma_chuong], [ma_khoa_hoc], [ten_chuong], [mo_ta], [thu_tu], [ngay_tao], [ngay_cap_nhat]) VALUES (N'22222222-2222-4222-8222-222222222202', N'11111111-1111-4111-8111-111111111101', N'Chương 2: Kỹ năng Skimming & Scanning Reading Part 5, 6, 7', N'Ngữ pháp trọng tâm và đọc hiểu đoạn văn đôi/ba', 2, CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[chuong_khoa_hoc] WHERE [ma_chuong]=N'22222222-2222-4222-8222-222222222203')
+  BEGIN
+    INSERT dbo.[chuong_khoa_hoc] ([ma_chuong], [ma_khoa_hoc], [ten_chuong], [mo_ta], [thu_tu], [ngay_tao], [ngay_cap_nhat]) VALUES (N'22222222-2222-4222-8222-222222222203', N'11111111-1111-4111-8111-111111111102', N'Chương 1: Chuyên đề Bẫy hội thoại Part 3 & Bài nói chuyện Part 4', N'Kỹ thuật đọc trước câu hỏi và bắt từ khóa đồng nghĩa (Paraphrasing)', 1, CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126));
+  END;
+
+  -- noi_dung_khoa_hoc: 4 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[noi_dung_khoa_hoc] WHERE [ma_noi_dung]=N'33333333-3333-4333-8333-333333333301')
+  BEGIN
+    INSERT dbo.[noi_dung_khoa_hoc] ([ma_noi_dung], [ma_chuong], [tieu_de], [loai_noi_dung], [noi_dung], [duong_dan_video], [tai_lieu_dinh_kem], [thoi_luong_phut], [thu_tu], [trang_thai_duyet], [ngay_tao]) VALUES (N'33333333-3333-4333-8333-333333333301', N'22222222-2222-4222-8222-222222222201', N'Bài 1: Bí quyết xử lý tranh tả người & tả vật trong TOEIC Part 1', N'video', N'Tổng hợp 50 động từ thường gặp nhất trong tranh tả người (wearing vs. putting on, holding, examining) và bẫy thì hiện tại tiếp diễn bị động (is being + V3/ed).', N'https://www.youtube.com/embed/dQw4w9WgXcQ', N'/uploads/docs/TOEIC_Part1_Vocabulary_ETS2026.pdf', 15, 1, N'da duyet', CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[noi_dung_khoa_hoc] WHERE [ma_noi_dung]=N'33333333-3333-4333-8333-333333333302')
+  BEGIN
+    INSERT dbo.[noi_dung_khoa_hoc] ([ma_noi_dung], [ma_chuong], [tieu_de], [loai_noi_dung], [noi_dung], [duong_dan_video], [tai_lieu_dinh_kem], [thoi_luong_phut], [thu_tu], [trang_thai_duyet], [ngay_tao]) VALUES (N'33333333-3333-4333-8333-333333333302', N'22222222-2222-4222-8222-222222222201', N'Bài 2: Tuyệt chiêu bắt câu trả lời gián tiếp trong TOEIC Part 2', N'video', N'Phân tích các dạng câu trả lời gián tiếp: "I am not sure", "Let me check the schedule", "Ask Ms. Parker" luôn đúng trên 85% trong đề thi thật.', N'https://www.youtube.com/embed/dQw4w9WgXcQ', N'/uploads/docs/TOEIC_Part2_QuestionResponse.pdf', 20, 2, N'da duyet', CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[noi_dung_khoa_hoc] WHERE [ma_noi_dung]=N'33333333-3333-4333-8333-333333333303')
+  BEGIN
+    INSERT dbo.[noi_dung_khoa_hoc] ([ma_noi_dung], [ma_chuong], [tieu_de], [loai_noi_dung], [noi_dung], [duong_dan_video], [tai_lieu_dinh_kem], [thoi_luong_phut], [thu_tu], [trang_thai_duyet], [ngay_tao]) VALUES (N'33333333-3333-4333-8333-333333333303', N'22222222-2222-4222-8222-222222222202', N'Bài 3: Hệ thống Từ loại & Chia động từ siêu tốc trong 10 giây (Part 5)', N'video', N'Công thức nhận biết hậu tố Danh - Động - Tính - Trạng và các cấu trúc giả định thức, đảo ngữ câu điều kiện loại 1, 2, 3.', N'https://www.youtube.com/embed/dQw4w9WgXcQ', N'/uploads/docs/TOEIC_Part5_Grammar_Formulas.pdf', 25, 1, N'da duyet', CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[noi_dung_khoa_hoc] WHERE [ma_noi_dung]=N'33333333-3333-4333-8333-333333333304')
+  BEGIN
+    INSERT dbo.[noi_dung_khoa_hoc] ([ma_noi_dung], [ma_chuong], [tieu_de], [loai_noi_dung], [noi_dung], [tai_lieu_dinh_kem], [thoi_luong_phut], [thu_tu], [trang_thai_duyet], [ngay_tao]) VALUES (N'33333333-3333-4333-8333-333333333304', N'22222222-2222-4222-8222-222222222202', N'Bài 4: Chiến thuật giải nhanh đoạn văn kép & ba (Double/Triple Passages - Part 7)', N'bai doc', N'Cách liên kết thông tin giữa Email - Bảng biểu - Thông báo để tìm đáp án câu suy luận (Inference Questions) không tốn thời gian.', N'/uploads/docs/TOEIC_Part7_Reading_Strategies.pdf', 30, 2, N'da duyet', CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126));
+  END;
+
+  -- lop_hoc: 2 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[lop_hoc] WHERE [id]=N'44444444-4444-4444-8444-444444444401' OR ([khoa_hoc_id]=N'11111111-1111-4111-8111-111111111101' AND [ten_lop]=N'TOEIC-650-K26A'))
+  BEGIN
+    INSERT dbo.[lop_hoc] ([id], [khoa_hoc_id], [ten_lop], [giao_vien_id], [si_so_toi_da], [ngay_bat_dau], [ngay_ket_thuc], [trang_thai], [ngay_tao], [ngay_cap_nhat]) VALUES (N'44444444-4444-4444-8444-444444444401', N'11111111-1111-4111-8111-111111111101', N'TOEIC-650-K26A', @teacherId, 35, CAST(N'2026-10-21' AS date), CAST(N'2027-01-19' AS date), N'dang dien ra', CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[lop_hoc] WHERE [id]=N'44444444-4444-4444-8444-444444444402' OR ([khoa_hoc_id]=N'11111111-1111-4111-8111-111111111102' AND [ten_lop]=N'TOEIC-800-K26B'))
+  BEGIN
+    INSERT dbo.[lop_hoc] ([id], [khoa_hoc_id], [ten_lop], [giao_vien_id], [si_so_toi_da], [ngay_bat_dau], [ngay_ket_thuc], [trang_thai], [ngay_tao], [ngay_cap_nhat]) VALUES (N'44444444-4444-4444-8444-444444444402', N'11111111-1111-4111-8111-111111111102', N'TOEIC-800-K26B', @teacherId, 30, CAST(N'2026-11-27' AS date), CAST(N'2027-02-18' AS date), N'sap dien ra', CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.4450732', 126));
+  END;
+
+  -- ghi_danh: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[ghi_danh] WHERE [lop_hoc_id]=N'44444444-4444-4444-8444-444444444401' AND [hoc_vien_id]=@studentId)
+  BEGIN
+    INSERT dbo.[ghi_danh] ([lop_hoc_id], [hoc_vien_id], [ngay_ghi_danh], [trang_thai], [diem_muc_tieu], [ngay_cap_nhat]) VALUES (N'44444444-4444-4444-8444-444444444401', @studentId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.4616634', 126), N'dang hoc', 700, CONVERT(datetime2(7), N'2026-11-20T17:15:26.4616634', 126));
+  END;
+
+  -- bai_hoc: 2 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[bai_hoc] WHERE [id]=N'88888888-8888-4888-8888-888888888801')
+  BEGIN
+    INSERT dbo.[bai_hoc] ([id], [lop_hoc_id], [khoa_hoc_id], [tieu_de], [noi_dung], [thu_tu], [loai_noi_dung], [trang_thai], [ngay_tao]) VALUES (N'88888888-8888-4888-8888-888888888801', N'44444444-4444-4444-8444-444444444401', N'11111111-1111-4111-8111-111111111101', N'Tài liệu Chiến thuật Listening Part 1 & 2', N'Bộ slide và PDF từ vựng Listening ETS 2026', 1, N'tai lieu', N'da xuat ban', CONVERT(datetime2(7), N'2026-11-20T17:15:26.5468827', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[bai_hoc] WHERE [id]=N'88888888-8888-4888-8888-888888888802')
+  BEGIN
+    INSERT dbo.[bai_hoc] ([id], [lop_hoc_id], [khoa_hoc_id], [tieu_de], [noi_dung], [thu_tu], [loai_noi_dung], [trang_thai], [ngay_tao]) VALUES (N'88888888-8888-4888-8888-888888888802', N'44444444-4444-4444-8444-444444444401', N'11111111-1111-4111-8111-111111111101', N'Tài liệu Ngữ pháp & Đọc hiểu Reading Part 5 - 7', N'Tổng hợp công thức ngữ pháp và bộ đề Reading', 2, N'tai lieu', N'da xuat ban', CONVERT(datetime2(7), N'2026-11-20T17:15:26.5468827', 126));
+  END;
+
+  -- tai_lieu: 3 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[tai_lieu] WHERE [id]=N'88888888-8888-4888-8888-888888888811')
+  BEGIN
+    INSERT dbo.[tai_lieu] ([id], [bai_hoc_id], [ten_file], [duong_dan_tep], [dung_luong_kb], [nguoi_tai_id], [ngay_tai_len]) VALUES (N'88888888-8888-4888-8888-888888888811', N'88888888-8888-4888-8888-888888888801', N'ETS_2026_Listening_Part1_2_Workbook.pdf', N'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', 2450, @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5605613', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[tai_lieu] WHERE [id]=N'88888888-8888-4888-8888-888888888812')
+  BEGIN
+    INSERT dbo.[tai_lieu] ([id], [bai_hoc_id], [ten_file], [duong_dan_tep], [dung_luong_kb], [nguoi_tai_id], [ngay_tai_len]) VALUES (N'88888888-8888-4888-8888-888888888812', N'88888888-8888-4888-8888-888888888801', N'600_Essential_Words_For_TOEIC.pdf', N'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', 5120, @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5605613', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[tai_lieu] WHERE [id]=N'88888888-8888-4888-8888-888888888813')
+  BEGIN
+    INSERT dbo.[tai_lieu] ([id], [bai_hoc_id], [ten_file], [duong_dan_tep], [dung_luong_kb], [nguoi_tai_id], [ngay_tai_len]) VALUES (N'88888888-8888-4888-8888-888888888813', N'88888888-8888-4888-8888-888888888802', N'TOEIC_Part5_6_7_Grammar_And_Reading_Key.pdf', N'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf', 3840, @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5605613', 126));
+  END;
+
+  -- bai_tap: 2 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[bai_tap] WHERE [id]=N'99999999-9999-4999-8999-999999999901')
+  BEGIN
+    INSERT dbo.[bai_tap] ([id], [lop_hoc_id], [tieu_de], [mo_ta], [han_nop], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat]) VALUES (N'99999999-9999-4999-8999-999999999901', N'44444444-4444-4444-8444-444444444401', N'Bài tập 1: Phân tích & Chép chính tả 30 câu Listening Part 2', N'Nghe file audio đính kèm, chép chính tả (Dictation) và dịch nghĩa 30 câu hỏi - đáp Part 2. Nộp file .pdf, .docx hoặc .zip dưới 50MB.', CONVERT(datetime2(7), N'2026-11-30T17:15:26.5700529', 126), @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5700529', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.5700529', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[bai_tap] WHERE [id]=N'99999999-9999-4999-8999-999999999902')
+  BEGIN
+    INSERT dbo.[bai_tap] ([id], [lop_hoc_id], [tieu_de], [mo_ta], [han_nop], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat]) VALUES (N'99999999-9999-4999-8999-999999999902', N'44444444-4444-4444-8444-444444444401', N'Bài tập 2: Giải chi tiết 40 câu ngữ pháp Part 5 (Đề ETS Test 01)', N'Trình bày rõ lý do chọn đáp án và từ loại của 40 câu Part 5 trong đề ETS Test 01.', CONVERT(datetime2(7), N'2026-12-04T17:15:26.5700529', 126), @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5700529', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.5700529', 126));
+  END;
+
+  -- bai_tap_nop: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[bai_tap_nop] WHERE [id]=N'EADD06DC-7096-4C4E-A122-21D82FA06C65')
+  BEGIN
+    INSERT dbo.[bai_tap_nop] ([id], [bai_tap_id], [hoc_vien_id], [duong_dan_file], [ngay_nop], [diem], [nhan_xet], [nguoi_cham_id], [ngay_cham], [ngay_cap_nhat]) VALUES (N'EADD06DC-7096-4C4E-A122-21D82FA06C65', N'99999999-9999-4999-8999-999999999901', @studentId, N'/uploads/assignments/BaiTap1_Dictation_Part2_HocVienDemo.pdf', CONVERT(datetime2(7), N'2026-11-20T17:15:26.5740705', 126), 85, N'Chép chính tả rất tốt, chú ý phát âm nối âm ở câu 14 và 22.', @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5740705', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.5740705', 126));
+  END;
+
+  -- bai_kiem_tra: 2 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[bai_kiem_tra] WHERE [id]=N'BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBB01')
+  BEGIN
+    INSERT dbo.[bai_kiem_tra] ([id], [lop_hoc_id], [tieu_de], [loai_bai_thi], [loai_ky_thi], [thoi_gian_phut], [diem_dat], [so_lan_lam_toi_da], [ngay_bat_dau], [ngay_ket_thuc], [ngay_tao], [ngay_cap_nhat]) VALUES (N'BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBB01', N'44444444-4444-4444-8444-444444444401', N'Thi Giữa Kỳ: TOEIC Progress Test (100 câu)', N'giua ky', N'TOEIC', 60, 50, 1, CONVERT(datetime2(7), N'2026-11-15T17:15:26.6161124', 126), CONVERT(datetime2(7), N'2026-11-16T17:15:26.6161124', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.6161124', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.6161124', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[bai_kiem_tra] WHERE [id]=N'BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBB02')
+  BEGIN
+    INSERT dbo.[bai_kiem_tra] ([id], [lop_hoc_id], [tieu_de], [loai_bai_thi], [loai_ky_thi], [thoi_gian_phut], [diem_dat], [so_lan_lam_toi_da], [ngay_bat_dau], [ngay_ket_thuc], [ngay_tao], [ngay_cap_nhat]) VALUES (N'BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBB02', N'44444444-4444-4444-8444-444444444401', N'Thi Cuối Kỳ: TOEIC Full Actual Test ETS (200 câu)', N'cuoi ky', N'TOEIC', 120, 60, 1, CONVERT(datetime2(7), N'2026-11-27T17:15:26.6161124', 126), CONVERT(datetime2(7), N'2026-11-28T17:15:26.6161124', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.6161124', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.6161124', 126));
+  END;
+
+  -- bai_lam: 2 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[bai_lam] WHERE [id]=N'6C335EF2-B375-43E7-B7BC-A78C836A081B')
+  BEGIN
+    INSERT dbo.[bai_lam] ([id], [bai_kiem_tra_id], [hoc_vien_id], [diem_so], [lan_lam_thu], [ngay_nop]) VALUES (N'6C335EF2-B375-43E7-B7BC-A78C836A081B', N'BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBB01', @studentId, 78, 1, CONVERT(datetime2(7), N'2026-11-20T17:15:26.6161124', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[bai_lam] WHERE [id]=N'D698A203-D0E0-46F6-8D93-C668CD72DB59')
+  BEGIN
+    INSERT dbo.[bai_lam] ([id], [bai_kiem_tra_id], [hoc_vien_id], [diem_so], [lan_lam_thu], [ngay_nop]) VALUES (N'D698A203-D0E0-46F6-8D93-C668CD72DB59', N'BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBB02', @studentId, 82, 1, CONVERT(datetime2(7), N'2026-11-20T17:15:26.6161124', 126));
+  END;
+
+  -- quiz: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[quiz] WHERE [id]=N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA01')
+  BEGIN
+    INSERT dbo.[quiz] ([id], [lop_hoc_id], [tieu_de], [thoi_gian_lam_bai], [so_lan_lam_toi_da], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat]) VALUES (N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA01', N'44444444-4444-4444-8444-444444444401', N'Mini Test 01: Ngữ pháp & Từ vựng TOEIC Part 5 (Chuẩn ETS)', 15, 5, @teacherId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5929475', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.5929475', 126));
+  END;
+
+  -- cau_hoi_quiz: 5 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[cau_hoi_quiz] WHERE [id]=N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA11')
+  BEGIN
+    INSERT dbo.[cau_hoi_quiz] ([id], [quiz_id], [noi_dung_cau_hoi], [thu_tu]) VALUES (N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA11', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA01', N'Câu 1: Ms.akawa will _______ the quarterly financial report before presenting it to the board of directors.', 1);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[cau_hoi_quiz] WHERE [id]=N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA12')
+  BEGIN
+    INSERT dbo.[cau_hoi_quiz] ([id], [quiz_id], [noi_dung_cau_hoi], [thu_tu]) VALUES (N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA12', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA01', N'Câu 2: All employees are required to submit their travel expense claims _______ Friday afternoon.', 2);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[cau_hoi_quiz] WHERE [id]=N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA13')
+  BEGIN
+    INSERT dbo.[cau_hoi_quiz] ([id], [quiz_id], [noi_dung_cau_hoi], [thu_tu]) VALUES (N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA13', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA01', N'Câu 3: The new marketing campaign was _______ successful that sales increased by 35% in one month.', 3);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[cau_hoi_quiz] WHERE [id]=N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA14')
+  BEGIN
+    INSERT dbo.[cau_hoi_quiz] ([id], [quiz_id], [noi_dung_cau_hoi], [thu_tu]) VALUES (N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA14', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA01', N'Câu 4: _______ the inclement weather, the outdoor charity concert proceeded as scheduled.', 4);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[cau_hoi_quiz] WHERE [id]=N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA15')
+  BEGIN
+    INSERT dbo.[cau_hoi_quiz] ([id], [quiz_id], [noi_dung_cau_hoi], [thu_tu]) VALUES (N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA15', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA01', N'Câu 5: Customers who purchase the premium software package will receive complimentary technical _______.', 5);
+  END;
+
+  -- dap_an_quiz: 20 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'0F397387-83CB-44AF-852A-128207FC348A')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'0F397387-83CB-44AF-852A-128207FC348A', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA14', N'(B) Although', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'FF93A70C-DCE2-429F-976A-389BC127326D')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'FF93A70C-DCE2-429F-976A-389BC127326D', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA13', N'(B) such', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'C992BDC0-806B-4CD1-8F2A-3BA5D4FFB438')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'C992BDC0-806B-4CD1-8F2A-3BA5D4FFB438', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA11', N'(C) reviewing', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'F5538D42-E786-4C2A-B910-460EA3C322A8')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'F5538D42-E786-4C2A-B910-460EA3C322A8', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA15', N'(C) assisted', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'E13EA0EB-A937-46DB-92D6-52503E0E3DF2')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'E13EA0EB-A937-46DB-92D6-52503E0E3DF2', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA11', N'(A) review', 1);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'84CAEAEE-597E-4718-944A-52E316C64C1D')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'84CAEAEE-597E-4718-944A-52E316C64C1D', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA12', N'(C) during', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'19A338D7-1CD7-47E9-A55A-608F0F2AB1F5')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'19A338D7-1CD7-47E9-A55A-608F0F2AB1F5', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA15', N'(D) assisting', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'0235515B-8150-422F-AC5E-8536CDB9E04B')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'0235515B-8150-422F-AC5E-8536CDB9E04B', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA11', N'(B) reviewed', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'6D65F935-3BFC-4FA2-BB8A-9D03020728C4')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'6D65F935-3BFC-4FA2-BB8A-9D03020728C4', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA15', N'(B) assist', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'5723CD03-8C2B-4220-B97C-A679700C6A56')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'5723CD03-8C2B-4220-B97C-A679700C6A56', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA13', N'(D) too', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'452C0661-D90C-452C-9E9F-AC49D28EB5A1')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'452C0661-D90C-452C-9E9F-AC49D28EB5A1', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA11', N'(D) reviewer', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'6552E2D0-0512-4F0F-ACBD-B0188A137A32')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'6552E2D0-0512-4F0F-ACBD-B0188A137A32', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA15', N'(A) assistance', 1);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'EF1EED93-3F2A-4273-863B-B1D77D6ABE4A')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'EF1EED93-3F2A-4273-863B-B1D77D6ABE4A', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA14', N'(A) Despite', 1);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'907FAEC2-41F4-41EC-B3E3-BDCFA70F45B2')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'907FAEC2-41F4-41EC-B3E3-BDCFA70F45B2', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA12', N'(D) while', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'8FF73ADA-B840-4351-9151-BF95AB103D27')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'8FF73ADA-B840-4351-9151-BF95AB103D27', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA14', N'(C) Because', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'0D9B032A-1884-4104-A129-C14C4A24C31E')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'0D9B032A-1884-4104-A129-C14C4A24C31E', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA12', N'(B) until', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'02D75C12-FCCD-409A-A2AB-C4B4D19DD82B')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'02D75C12-FCCD-409A-A2AB-C4B4D19DD82B', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA13', N'(C) very', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'E5C8A296-B496-45D3-8FBD-C4FD1940E6A5')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'E5C8A296-B496-45D3-8FBD-C4FD1940E6A5', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA14', N'(D) Even though', 0);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'7090E00A-1CB9-4A1C-803A-EF8E4AE76062')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'7090E00A-1CB9-4A1C-803A-EF8E4AE76062', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA12', N'(A) by', 1);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dap_an_quiz] WHERE [id]=N'25A88CBF-3B3D-4CE0-9A79-F3753F96D847')
+  BEGIN
+    INSERT dbo.[dap_an_quiz] ([id], [cau_hoi_id], [noi_dung_dap_an], [la_dap_an_dung]) VALUES (N'25A88CBF-3B3D-4CE0-9A79-F3753F96D847', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA13', N'(A) so', 1);
+  END;
+
+  -- ket_qua_quiz: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[ket_qua_quiz] WHERE [id]=N'3337ED42-4EBE-47C0-8618-B5652190BA98')
+  BEGIN
+    INSERT dbo.[ket_qua_quiz] ([id], [quiz_id], [hoc_vien_id], [diem], [lan_lam_thu], [ngay_nop], [ngay_cap_nhat]) VALUES (N'3337ED42-4EBE-47C0-8618-B5652190BA98', N'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAA01', @studentId, 80, 1, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5973220', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.5973220', 126));
+  END;
+
+  -- lich_hoc: 5 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[lich_hoc] WHERE [id]=N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC01')
+  BEGIN
+    INSERT dbo.[lich_hoc] ([id], [lop_hoc_id], [giao_vien_id], [ngay_hoc], [gio_bat_dau], [gio_ket_thuc], [phong_hoc], [duong_link_online]) VALUES (N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC01', N'44444444-4444-4444-8444-444444444401', @teacherId, CAST(N'2026-11-06' AS date), CAST(N'18:30:00' AS time(7)), CAST(N'20:30:00' AS time(7)), N'Phòng A201', N'https://meet.google.com/toeic-k26a-01');
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[lich_hoc] WHERE [id]=N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC02')
+  BEGIN
+    INSERT dbo.[lich_hoc] ([id], [lop_hoc_id], [giao_vien_id], [ngay_hoc], [gio_bat_dau], [gio_ket_thuc], [phong_hoc], [duong_link_online]) VALUES (N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC02', N'44444444-4444-4444-8444-444444444401', @teacherId, CAST(N'2026-11-10' AS date), CAST(N'18:30:00' AS time(7)), CAST(N'20:30:00' AS time(7)), N'Phòng A201', N'https://meet.google.com/toeic-k26a-02');
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[lich_hoc] WHERE [id]=N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC03')
+  BEGIN
+    INSERT dbo.[lich_hoc] ([id], [lop_hoc_id], [giao_vien_id], [ngay_hoc], [gio_bat_dau], [gio_ket_thuc], [phong_hoc], [duong_link_online]) VALUES (N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC03', N'44444444-4444-4444-8444-444444444401', @teacherId, CAST(N'2026-11-13' AS date), CAST(N'18:30:00' AS time(7)), CAST(N'20:30:00' AS time(7)), N'Phòng A201', N'https://meet.google.com/toeic-k26a-03');
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[lich_hoc] WHERE [id]=N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC04')
+  BEGIN
+    INSERT dbo.[lich_hoc] ([id], [lop_hoc_id], [giao_vien_id], [ngay_hoc], [gio_bat_dau], [gio_ket_thuc], [phong_hoc], [duong_link_online]) VALUES (N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC04', N'44444444-4444-4444-8444-444444444401', @teacherId, CAST(N'2026-11-17' AS date), CAST(N'18:30:00' AS time(7)), CAST(N'20:30:00' AS time(7)), N'Phòng A201', N'https://meet.google.com/toeic-k26a-04');
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[lich_hoc] WHERE [id]=N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC05')
+  BEGIN
+    INSERT dbo.[lich_hoc] ([id], [lop_hoc_id], [giao_vien_id], [ngay_hoc], [gio_bat_dau], [gio_ket_thuc], [phong_hoc], [duong_link_online]) VALUES (N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC05', N'44444444-4444-4444-8444-444444444401', @teacherId, CAST(N'2026-11-22' AS date), CAST(N'18:30:00' AS time(7)), CAST(N'20:30:00' AS time(7)), N'Phòng A201', N'https://meet.google.com/toeic-k26a-05');
+  END;
+
+  -- diem_danh: 4 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[diem_danh] WHERE [id]=N'278B34F8-31B2-4715-B98A-557AFAABE446')
+  BEGIN
+    INSERT dbo.[diem_danh] ([id], [lich_hoc_id], [hoc_vien_id], [trang_thai], [thoi_gian_diem_danh], [nguoi_diem_danh_id]) VALUES (N'278B34F8-31B2-4715-B98A-557AFAABE446', N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC02', @studentId, N'co mat', CONVERT(datetime2(7), N'2026-11-20T17:15:26.6587673', 126), @teacherId);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[diem_danh] WHERE [id]=N'0BFF57B9-3EFD-4FEB-9328-5D58158F0261')
+  BEGIN
+    INSERT dbo.[diem_danh] ([id], [lich_hoc_id], [hoc_vien_id], [trang_thai], [thoi_gian_diem_danh], [nguoi_diem_danh_id]) VALUES (N'0BFF57B9-3EFD-4FEB-9328-5D58158F0261', N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC01', @studentId, N'co mat', CONVERT(datetime2(7), N'2026-11-20T17:15:26.6587673', 126), @teacherId);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[diem_danh] WHERE [id]=N'62DF8CF6-02CF-4BE3-B074-6E822FD0EC7A')
+  BEGIN
+    INSERT dbo.[diem_danh] ([id], [lich_hoc_id], [hoc_vien_id], [trang_thai], [thoi_gian_diem_danh], [nguoi_diem_danh_id]) VALUES (N'62DF8CF6-02CF-4BE3-B074-6E822FD0EC7A', N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC04', @studentId, N'co mat', CONVERT(datetime2(7), N'2026-11-20T17:15:26.6587673', 126), @teacherId);
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[diem_danh] WHERE [id]=N'82755C6D-9E20-44D3-9891-BA04E0F0BC43')
+  BEGIN
+    INSERT dbo.[diem_danh] ([id], [lich_hoc_id], [hoc_vien_id], [trang_thai], [thoi_gian_diem_danh], [nguoi_diem_danh_id]) VALUES (N'82755C6D-9E20-44D3-9891-BA04E0F0BC43', N'CCCCCCCC-CCCC-4CCC-8CCC-CCCCCCCCCC03', @studentId, N'di tre', CONVERT(datetime2(7), N'2026-11-20T17:15:26.6587673', 126), @teacherId);
+  END;
+
+  -- ma_giam_gia: 2 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[ma_giam_gia] WHERE [ma_giam_gia]=N'55555555-5555-4555-8555-555555555501' OR [ma_code]=N'TOEIC20')
+  BEGIN
+    INSERT dbo.[ma_giam_gia] ([ma_giam_gia], [ma_code], [loai_giam], [gia_tri_giam], [ngay_bat_dau], [ngay_ket_thuc], [so_luong_toi_da], [so_luot_da_dung], [kich_hoat], [ma_admin_tao], [ngay_tao]) VALUES (N'55555555-5555-4555-8555-555555555501', N'TOEIC20', N'phan tram', 20, CONVERT(datetime2(7), N'2026-11-05T17:15:26.5127399', 126), CONVERT(datetime2(7), N'2027-01-19T17:15:26.5127399', 126), 100, 1, 1, @adminId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5127399', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[ma_giam_gia] WHERE [ma_giam_gia]=N'55555555-5555-4555-8555-555555555502' OR [ma_code]=N'GIAM300K')
+  BEGIN
+    INSERT dbo.[ma_giam_gia] ([ma_giam_gia], [ma_code], [loai_giam], [gia_tri_giam], [ngay_bat_dau], [ngay_ket_thuc], [so_luong_toi_da], [so_luot_da_dung], [kich_hoat], [ma_admin_tao], [ngay_tao]) VALUES (N'55555555-5555-4555-8555-555555555502', N'GIAM300K', N'tien mat', 300000, CONVERT(datetime2(7), N'2026-11-05T17:15:26.5127399', 126), CONVERT(datetime2(7), N'2027-01-19T17:15:26.5127399', 126), 50, 0, 1, @adminId, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5127399', 126));
+  END;
+
+  -- don_hang: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[don_hang] WHERE [ma_don_hang]=N'66666666-6666-4666-8666-666666666601')
+  BEGIN
+    INSERT dbo.[don_hang] ([ma_don_hang], [ma_hoc_vien], [ma_giam_gia], [tong_tien], [so_tien_giam], [so_tien_phai_tra], [trang_thai], [ngay_tao], [ngay_cap_nhat]) VALUES (N'66666666-6666-4666-8666-666666666601', @studentId, N'55555555-5555-4555-8555-555555555501', 1500000, 300000, 1200000, N'da thanh toan', CONVERT(datetime2(7), N'2026-11-20T17:15:26.5150082', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.5418006', 126));
+  END;
+
+  -- chi_tiet_don_hang: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[chi_tiet_don_hang] WHERE [ma_chi_tiet]=N'FCAD33F3-9EB9-4C49-8AF7-E3B987962562')
+  BEGIN
+    INSERT dbo.[chi_tiet_don_hang] ([ma_chi_tiet], [ma_don_hang], [ma_khoa_hoc], [don_gia]) VALUES (N'FCAD33F3-9EB9-4C49-8AF7-E3B987962562', N'66666666-6666-4666-8666-666666666601', N'11111111-1111-4111-8111-111111111101', 1500000);
+  END;
+
+  -- thanh_toan: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'962B6CC8-5A83-4CCB-8081-0915CD4DDF9C')
+  BEGIN
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [thoi_gian_xac_nhan]) VALUES (N'962B6CC8-5A83-4CCB-8081-0915CD4DDF9C', N'66666666-6666-4666-8666-666666666601', @vnpayId, 1200000, N'TXN-DEMO-001', N'thanh cong', CONVERT(datetime2(7), N'2026-11-20T17:15:26.5436066', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.5436066', 126));
+  END;
+
+  -- hoa_don: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[hoa_don] WHERE [ma_hoa_don]=N'1688BAF6-9791-49B3-9DB0-9D4B43C0D695' OR [so_hoa_don]=N'INV-2026-0001')
+  BEGIN
+    INSERT dbo.[hoa_don] ([ma_hoa_don], [so_hoa_don], [ma_don_hang], [ngay_xuat]) VALUES (N'1688BAF6-9791-49B3-9DB0-9D4B43C0D695', N'INV-2026-0001', N'66666666-6666-4666-8666-666666666601', CONVERT(datetime2(7), N'2026-11-20T17:15:26.5445009', 126));
+  END;
+
+  -- dang_ky_khoa_hoc: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[dang_ky_khoa_hoc] WHERE [ma_dang_ky]=N'77777777-7777-4777-8777-777777777701' OR ([ma_hoc_vien]=@studentId AND [ma_khoa_hoc]=N'11111111-1111-4111-8111-111111111101'))
+  BEGIN
+    INSERT dbo.[dang_ky_khoa_hoc] ([ma_dang_ky], [ma_hoc_vien], [ma_khoa_hoc], [ma_don_hang], [ngay_bat_dau], [ngay_het_han], [trang_thai]) VALUES (N'77777777-7777-4777-8777-777777777701', @studentId, N'11111111-1111-4111-8111-111111111101', N'66666666-6666-4666-8666-666666666601', CONVERT(datetime2(7), N'2026-11-05T17:15:26.5445009', 126), CONVERT(datetime2(7), N'2027-11-05T17:15:26.5445009', 126), N'dang hoc');
+  END;
+
+  -- tien_do_hoc: 2 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[tien_do_hoc] WHERE [ma_dang_ky]=N'77777777-7777-4777-8777-777777777701' AND [ma_noi_dung]=N'33333333-3333-4333-8333-333333333301')
+  BEGIN
+    INSERT dbo.[tien_do_hoc] ([ma_dang_ky], [ma_noi_dung], [da_hoan_thanh], [thoi_gian_xem], [ngay_cap_nhat]) VALUES (N'77777777-7777-4777-8777-777777777701', N'33333333-3333-4333-8333-333333333301', 1, 900, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5468827', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[tien_do_hoc] WHERE [ma_dang_ky]=N'77777777-7777-4777-8777-777777777701' AND [ma_noi_dung]=N'33333333-3333-4333-8333-333333333302')
+  BEGIN
+    INSERT dbo.[tien_do_hoc] ([ma_dang_ky], [ma_noi_dung], [da_hoan_thanh], [thoi_gian_xem], [ngay_cap_nhat]) VALUES (N'77777777-7777-4777-8777-777777777701', N'33333333-3333-4333-8333-333333333302', 1, 1200, CONVERT(datetime2(7), N'2026-11-20T17:15:26.5468827', 126));
+  END;
+
+  -- ghi_chu_bai_hoc: 2 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[ghi_chu_bai_hoc] WHERE [id]=N'DD162D62-DEB9-4201-A2E0-D36584639948')
+  BEGIN
+    INSERT dbo.[ghi_chu_bai_hoc] ([id], [hoc_vien_id], [ma_noi_dung], [moc_thoi_gian], [noi_dung], [ngay_tao]) VALUES (N'DD162D62-DEB9-4201-A2E0-D36584639948', @studentId, N'33333333-3333-4333-8333-333333333301', N'04:15', N'Lưu ý phân biệt "putting on" (hành động đang mặc) và "wearing" (trạng thái đã mặc xong).', CONVERT(datetime2(7), N'2026-11-20T17:15:26.5468827', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[ghi_chu_bai_hoc] WHERE [id]=N'DD1F75D7-A663-423E-BA0E-D8A6C10BBA31')
+  BEGIN
+    INSERT dbo.[ghi_chu_bai_hoc] ([id], [hoc_vien_id], [ma_noi_dung], [moc_thoi_gian], [noi_dung], [ngay_tao]) VALUES (N'DD1F75D7-A663-423E-BA0E-D8A6C10BBA31', @studentId, N'33333333-3333-4333-8333-333333333301', N'09:30', N'Tranh không có người thì đáp án có "being" chắc chắn SAI (trừ "being displayed").', CONVERT(datetime2(7), N'2026-11-20T17:15:26.5468827', 126));
+  END;
+
+  -- thong_bao: 3 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[thong_bao] WHERE [id]=N'E69CED0E-389F-471D-B529-7D676C36B228')
+  BEGIN
+    INSERT dbo.[thong_bao] ([id], [nguoi_dung_id], [tieu_de], [noi_dung], [da_doc], [ngay_tao]) VALUES (N'E69CED0E-389F-471D-B529-7D676C36B228', @studentId, N'Giảng viên đã chấm điểm Bài tập 1 của bạn', N'Bạn đạt 85/100 điểm cho Bài tập 1: Phân tích & Chép chính tả 30 câu Listening Part 2.', 1, CONVERT(datetime2(7), N'2026-11-20T17:15:26.6782169', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[thong_bao] WHERE [id]=N'15118556-1289-4BCA-AFBA-995A3523DDD6')
+  BEGIN
+    INSERT dbo.[thong_bao] ([id], [nguoi_dung_id], [tieu_de], [noi_dung], [da_doc], [ngay_tao]) VALUES (N'15118556-1289-4BCA-AFBA-995A3523DDD6', @studentId, N'Nhắc nhở hạn nộp Bài tập 2: Giải chi tiết 40 câu Part 5', N'Bài tập 2 của lớp TOEIC-650-K26A sắp đến hạn nộp. Bạn nhớ hoàn thành đúng hạn nhé!', 0, CONVERT(datetime2(7), N'2026-11-20T17:15:26.6782169', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[thong_bao] WHERE [id]=N'E32245D7-A3EA-45FD-8C45-DB0102D2E73D')
+  BEGIN
+    INSERT dbo.[thong_bao] ([id], [nguoi_dung_id], [tieu_de], [noi_dung], [da_doc], [ngay_tao]) VALUES (N'E32245D7-A3EA-45FD-8C45-DB0102D2E73D', @studentId, N'Chào mừng bạn đến với khóa học TOEIC Intensive 650+!', N'Tài khoản của bạn đã được kích hoạt đầy đủ học liệu, bài tập và đề luyện thi ETS 2026.', 0, CONVERT(datetime2(7), N'2026-11-20T17:15:26.6782169', 126));
+  END;
+
+  -- yeu_cau_ho_tro: 1 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[yeu_cau_ho_tro] WHERE [id]=N'DDDDDDDD-DDDD-4DDD-8DDD-DDDDDDDDDD01')
+  BEGIN
+    INSERT dbo.[yeu_cau_ho_tro] ([id], [nguoi_dung_id], [tieu_de], [danh_muc], [trang_thai], [do_uu_tien], [ngay_tao], [ngay_cap_nhat]) VALUES (N'DDDDDDDD-DDDD-4DDD-8DDD-DDDDDDDDDD01', @studentId, N'Hỗ trợ tải file Audio Listening Part 2', N'ky thuat', N'dang xu ly', N'trung binh', CONVERT(datetime2(7), N'2026-11-20T17:15:26.6833700', 126), CONVERT(datetime2(7), N'2026-11-20T17:15:26.6833700', 126));
+  END;
+
+  -- phan_hoi_ho_tro: 2 rows
+  IF NOT EXISTS (SELECT 1 FROM dbo.[phan_hoi_ho_tro] WHERE [id]=N'73F62B4A-B7FE-4D8E-A7ED-0D89FEAE7B60')
+  BEGIN
+    INSERT dbo.[phan_hoi_ho_tro] ([id], [yeu_cau_id], [nguoi_gui_id], [noi_dung], [ngay_gui]) VALUES (N'73F62B4A-B7FE-4D8E-A7ED-0D89FEAE7B60', N'DDDDDDDD-DDDD-4DDD-8DDD-DDDDDDDDDD01', @studentId, N'Em muốn xin thêm link tải dự phòng file Audio MP3 của bài tập tuần 2 ạ.', CONVERT(datetime2(7), N'2026-11-20T17:15:26.6873921', 126));
+  END;
+  IF NOT EXISTS (SELECT 1 FROM dbo.[phan_hoi_ho_tro] WHERE [id]=N'E2130AAC-3932-414B-8C93-9D95B159BC85')
+  BEGIN
+    INSERT dbo.[phan_hoi_ho_tro] ([id], [yeu_cau_id], [nguoi_gui_id], [noi_dung], [ngay_gui]) VALUES (N'E2130AAC-3932-414B-8C93-9D95B159BC85', N'DDDDDDDD-DDDD-4DDD-8DDD-DDDDDDDDDD01', @adminId, N'Chào bạn, Ban quản trị đã cập nhật thêm link Google Drive tốc độ cao trong mục Tài liệu khóa học nhé!', CONVERT(datetime2(7), N'2026-11-20T17:15:26.6873921', 126));
+  END;
+
+  COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+  IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+  THROW;
+END CATCH;
+GO
+
+-- BEGIN DEMO DATA SEED
+-- Demo SQL export: sample accounts, courses, enrollments, payments, schedules, and attendance.
+-- Passwords: sample learners = 12345678; sample teachers = 123456789.
+-- Safe to re-run: inserts are guarded; existing course enrollments are linked to their sample orders.
+USE [QuanLyDaoTao_HopNhat];
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+BEGIN TRY
+  BEGIN TRANSACTION;
+
+  -- danh_muc_khoa_hoc: resolve existing ID or insert
+  DECLARE @dm_demo_id UNIQUEIDENTIFIER = (SELECT TOP 1 [id] FROM dbo.[danh_muc_khoa_hoc] WHERE [id]=N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C' OR [ten_danh_muc]=N'luyen thi toeic cap toc');
+  IF @dm_demo_id IS NULL
+  BEGIN
+    SET @dm_demo_id = N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C';
+    INSERT dbo.[danh_muc_khoa_hoc] ([id], [ten_danh_muc], [ngay_tao]) VALUES (@dm_demo_id, N'luyen thi toeic cap toc', CONVERT(datetime2(7), N'2026-12-03T18:07:04.2731417', 126));
+  END;
+
+  -- cong_thanh_toan: resolve existing VNPay gateway ID or insert
+  DECLARE @vnpay_ma_cong UNIQUEIDENTIFIER = (SELECT TOP 1 [ma_cong] FROM dbo.[cong_thanh_toan] WHERE [ma_cong]=N'8DF581AD-6A60-419D-B38F-2E449492F6C1' OR [ten_cong]=N'VNPay');
+  IF @vnpay_ma_cong IS NULL
+  BEGIN
+    SET @vnpay_ma_cong = N'8DF581AD-6A60-419D-B38F-2E449492F6C1';
+    INSERT dbo.[cong_thanh_toan] ([ma_cong], [ten_cong], [phi_giao_dich], [kich_hoat], [ngay_tao]) VALUES (@vnpay_ma_cong, N'VNPay', 0, 1, CONVERT(datetime2(7), N'2026-12-03T18:41:52.6540444', 126));
   END;
 
   -- nguoi_dung: 8 rows
@@ -1861,31 +2455,31 @@ BEGIN TRY
   -- khoa_hoc: 7 rows
   IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'4ADE7933-81CA-42A7-BE7D-09269B3C7A10')
   BEGIN
-    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'4ADE7933-81CA-42A7-BE7D-09269B3C7A10', N'DEMO 20261212 - TOEIC: Luyện đề tổng hợp mục tiêu 800+', N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C', N'Khóa luyện đề tổng hợp TOEIC hướng tới mục tiêu 800+, kết hợp Listening và Reading, quản lý thời gian và phân tích câu hỏi suy luận bằng đề thực hành.', N'nang cao', N'da xuat ban', N'TOEIC', 20000, N'A7310031-9284-4AFD-82B8-E54FD0A42325', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9648583', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.6249873', 126), NULL, N'Co ban', 800, N'tu hoc', 20, 180, 1, N'da duyet');
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'4ADE7933-81CA-42A7-BE7D-09269B3C7A10', N'DEMO 20261212 - TOEIC: Luyện đề tổng hợp mục tiêu 800+', @dm_demo_id, N'Khóa luyện đề tổng hợp TOEIC hướng tới mục tiêu 800+, kết hợp Listening và Reading, quản lý thời gian và phân tích câu hỏi suy luận bằng đề thực hành.', N'nang cao', N'da xuat ban', N'TOEIC', 20000, N'A7310031-9284-4AFD-82B8-E54FD0A42325', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9648583', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.6249873', 126), NULL, N'Co ban', 800, N'tu hoc', 20, 180, 1, N'da duyet');
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'CA1CC288-BF58-4B5F-937A-584BC9A21CBB')
   BEGIN
-    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'CA1CC288-BF58-4B5F-937A-584BC9A21CBB', N'DEMO 20261212 - TOEIC: Đọc hiểu Part 6–7 tốc độ cao', N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C', N'Khóa học luyện đọc TOEIC Part 6–7, thực hành hoàn thành đoạn văn, đọc lướt, xác định ý chính và đối chiếu thông tin trong nhiều văn bản.', N'trung cap', N'da xuat ban', N'TOEIC', 18000, N'499F10BF-AA05-40E1-A512-A3289A8F854E', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9583368', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.6671489', 126), NULL, N'Co ban', 650, N'tu hoc', 16, 180, 1, N'da duyet');
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'CA1CC288-BF58-4B5F-937A-584BC9A21CBB', N'DEMO 20261212 - TOEIC: Đọc hiểu Part 6–7 tốc độ cao', @dm_demo_id, N'Khóa học luyện đọc TOEIC Part 6–7, thực hành hoàn thành đoạn văn, đọc lướt, xác định ý chính và đối chiếu thông tin trong nhiều văn bản.', N'trung cap', N'da xuat ban', N'TOEIC', 18000, N'499F10BF-AA05-40E1-A512-A3289A8F854E', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9583368', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.6671489', 126), NULL, N'Co ban', 650, N'tu hoc', 16, 180, 1, N'da duyet');
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'41A3A8EE-FF30-4136-8C94-84B592691069')
   BEGIN
-    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'41A3A8EE-FF30-4136-8C94-84B592691069', N'DEMO 20261212 - TOEIC: Ngữ pháp trọng điểm Part 5', N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C', N'Khóa học TOEIC mẫu tập trung vào ngữ pháp Part 5, gồm cấu trúc câu, từ loại, hòa hợp chủ vị, liên từ và mệnh đề. Bài học giúp học viên chọn đáp án đúng theo ngữ cảnh.', N'trung cap', N'da xuat ban', N'TOEIC', 16000, N'A7310031-9284-4AFD-82B8-E54FD0A42325', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9553382', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.5323800', 126), NULL, N'Co ban', 600, N'tu hoc', 15, 180, 1, N'da duyet');
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'41A3A8EE-FF30-4136-8C94-84B592691069', N'DEMO 20261212 - TOEIC: Ngữ pháp trọng điểm Part 5', @dm_demo_id, N'Khóa học TOEIC mẫu tập trung vào ngữ pháp Part 5, gồm cấu trúc câu, từ loại, hòa hợp chủ vị, liên từ và mệnh đề. Bài học giúp học viên chọn đáp án đúng theo ngữ cảnh.', N'trung cap', N'da xuat ban', N'TOEIC', 16000, N'A7310031-9284-4AFD-82B8-E54FD0A42325', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9553382', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.5323800', 126), NULL, N'Co ban', 600, N'tu hoc', 15, 180, 1, N'da duyet');
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'2B5CC664-344F-4EC9-A4A9-A8AEA1901563')
   BEGIN
-    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'2B5CC664-344F-4EC9-A4A9-A8AEA1901563', N'DEMO 20261212 - TOEIC: Nghe hội thoại Part 3–4', N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C', N'Khóa học luyện nghe TOEIC Part 3–4, tập trung theo dõi người nói, mục đích, thời gian, địa điểm và thông tin chính trong hội thoại, thông báo và bài nói ngắn.', N'trung cap', N'da xuat ban', N'TOEIC', 14000, N'9EDDEFF0-F76C-4FF8-8523-7902A10573BC', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9498743', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.6004565', 126), NULL, N'Co ban', 550, N'tu hoc', 14, 180, 1, N'da duyet');
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'2B5CC664-344F-4EC9-A4A9-A8AEA1901563', N'DEMO 20261212 - TOEIC: Nghe hội thoại Part 3–4', @dm_demo_id, N'Khóa học luyện nghe TOEIC Part 3–4, tập trung theo dõi người nói, mục đích, thời gian, địa điểm và thông tin chính trong hội thoại, thông báo và bài nói ngắn.', N'trung cap', N'da xuat ban', N'TOEIC', 14000, N'9EDDEFF0-F76C-4FF8-8523-7902A10573BC', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9498743', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.6004565', 126), NULL, N'Co ban', 550, N'tu hoc', 14, 180, 1, N'da duyet');
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'383AFA60-8DCF-4F34-9A88-A926F8CA6EDA')
   BEGIN
-    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'383AFA60-8DCF-4F34-9A88-A926F8CA6EDA', N'DEMO 20261212 - TOEIC: Nghe hiểu Part 1–2 căn bản', N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C', N'Khóa học luyện nghe TOEIC Part 1–2, rèn khả năng nhận diện hành động trong tranh và phản xạ với câu hỏi ngắn, câu hỏi Wh-, Yes/No và câu hỏi lựa chọn.', N'co ban', N'da xuat ban', N'TOEIC', 12000, N'499F10BF-AA05-40E1-A512-A3289A8F854E', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9448709', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.5704581', 126), NULL, N'Co ban', 450, N'tu hoc', 12, 180, 1, N'da duyet');
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'383AFA60-8DCF-4F34-9A88-A926F8CA6EDA', N'DEMO 20261212 - TOEIC: Nghe hiểu Part 1–2 căn bản', @dm_demo_id, N'Khóa học luyện nghe TOEIC Part 1–2, rèn khả năng nhận diện hành động trong tranh và phản xạ với câu hỏi ngắn, câu hỏi Wh-, Yes/No và câu hỏi lựa chọn.', N'co ban', N'da xuat ban', N'TOEIC', 12000, N'499F10BF-AA05-40E1-A512-A3289A8F854E', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9448709', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.5704581', 126), NULL, N'Co ban', 450, N'tu hoc', 12, 180, 1, N'da duyet');
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'B9ED67AC-EFAA-4837-AE46-C6DC4C17BBA4')
   BEGIN
-    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'B9ED67AC-EFAA-4837-AE46-C6DC4C17BBA4', N'DEMO 20261212 - TOEIC: Nền tảng từ vựng và ngữ pháp 350+', N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C', N'Khóa học nền tảng TOEIC 350+, củng cố từ vựng công việc, cấu trúc câu, từ loại và ngữ pháp cơ bản qua các tình huống quen thuộc.', N'co ban', N'da xuat ban', N'TOEIC', 10000, N'A7310031-9284-4AFD-82B8-E54FD0A42325', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9123727', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.6471541', 126), NULL, N'Co ban', 350, N'tu hoc', 10, 180, 1, N'da duyet');
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'B9ED67AC-EFAA-4837-AE46-C6DC4C17BBA4', N'DEMO 20261212 - TOEIC: Nền tảng từ vựng và ngữ pháp 350+', @dm_demo_id, N'Khóa học nền tảng TOEIC 350+, củng cố từ vựng công việc, cấu trúc câu, từ loại và ngữ pháp cơ bản qua các tình huống quen thuộc.', N'co ban', N'da xuat ban', N'TOEIC', 10000, N'A7310031-9284-4AFD-82B8-E54FD0A42325', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9123727', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.6471541', 126), NULL, N'Co ban', 350, N'tu hoc', 10, 180, 1, N'da duyet');
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[khoa_hoc] WHERE [id]=N'F8BC4D24-318F-44EB-9646-D03D397471C1')
   BEGIN
-    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'F8BC4D24-318F-44EB-9646-D03D397471C1', N'DEMO 20261212 - TOEIC: Từ vựng thương mại 700+', N'01B0B38F-AD42-4867-BF58-F9E2A22CB80C', N'Khóa học TOEIC mẫu tập trung vào từ vựng thương mại, công sở và dịch vụ. Học viên thực hành từ vựng về đơn hàng, vận chuyển, hóa đơn, họp hành và chăm sóc khách hàng.', N'nang cao', N'da xuat ban', N'TOEIC', 19000, N'9EDDEFF0-F76C-4FF8-8523-7902A10573BC', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9613398', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.3893075', 126), NULL, N'Co ban', 700, N'tu hoc', 18, 180, 1, N'da duyet');
+    INSERT dbo.[khoa_hoc] ([id], [ten_khoa_hoc], [danh_muc_id], [mo_ta], [trinh_do], [trang_thai], [loai_ky_thi], [gia], [nguoi_tao_id], [ngay_tao], [ngay_cap_nhat], [anh_dai_dien], [trinh_do_dau_vao], [diem_muc_tieu], [hinh_thuc], [thoi_luong_gio], [so_ngay_truy_cap], [hien_thi], [trang_thai_duyet]) VALUES (N'F8BC4D24-318F-44EB-9646-D03D397471C1', N'DEMO 20261212 - TOEIC: Từ vựng thương mại 700+', @dm_demo_id, N'Khóa học TOEIC mẫu tập trung vào từ vựng thương mại, công sở và dịch vụ. Học viên thực hành từ vựng về đơn hàng, vận chuyển, hóa đơn, họp hành và chăm sóc khách hàng.', N'nang cao', N'da xuat ban', N'TOEIC', 19000, N'9EDDEFF0-F76C-4FF8-8523-7902A10573BC', CONVERT(datetime2(7), N'2026-12-12T18:49:13.9613398', 126), CONVERT(datetime2(7), N'2026-12-12T19:07:16.3893075', 126), NULL, N'Co ban', 700, N'tu hoc', 18, 180, 1, N'da duyet');
   END;
 
   -- lop_hoc: 7 rows
@@ -2347,143 +2941,143 @@ BEGIN TRY
   -- thanh_toan: 35 rows
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'84EE549E-A2ED-4B9C-9505-0280D9F81013')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'84EE549E-A2ED-4B9C-9505-0280D9F81013', N'19B647B8-4CC9-465D-B66C-BD528E0FE407', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 19000, N'SAMPLE-19B647B84CC9465DB66CBD528E0FE407', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'84EE549E-A2ED-4B9C-9505-0280D9F81013', N'19B647B8-4CC9-465D-B66C-BD528E0FE407', @vnpay_ma_cong, 19000, N'SAMPLE-19B647B84CC9465DB66CBD528E0FE407', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'10E643F0-2D8B-4FF0-9515-05F3F372A012')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'10E643F0-2D8B-4FF0-9515-05F3F372A012', N'11EF4844-9584-412D-9A58-79207110BC78', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 10000, N'SAMPLE-11EF48449584412D9A5879207110BC78', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'10E643F0-2D8B-4FF0-9515-05F3F372A012', N'11EF4844-9584-412D-9A58-79207110BC78', @vnpay_ma_cong, 10000, N'SAMPLE-11EF48449584412D9A5879207110BC78', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'CDB228B7-2295-4051-99AA-150A0790B485')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'CDB228B7-2295-4051-99AA-150A0790B485', N'3701F56E-3FA1-4DB8-BAC6-C5B45BA3314A', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 10000, N'SAMPLE-3701F56E3FA14DB8BAC6C5B45BA3314A', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'CDB228B7-2295-4051-99AA-150A0790B485', N'3701F56E-3FA1-4DB8-BAC6-C5B45BA3314A', @vnpay_ma_cong, 10000, N'SAMPLE-3701F56E3FA14DB8BAC6C5B45BA3314A', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'58E5E5E8-3E29-44C1-B12F-2312A5FAFD08')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'58E5E5E8-3E29-44C1-B12F-2312A5FAFD08', N'1875A7C9-66AD-4DA2-8293-4EAB7F195A44', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 20000, N'SAMPLE-1875A7C966AD4DA282934EAB7F195A44', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'58E5E5E8-3E29-44C1-B12F-2312A5FAFD08', N'1875A7C9-66AD-4DA2-8293-4EAB7F195A44', @vnpay_ma_cong, 20000, N'SAMPLE-1875A7C966AD4DA282934EAB7F195A44', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'C698614D-9D94-4F28-9185-353DE9D4722A')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'C698614D-9D94-4F28-9185-353DE9D4722A', N'74FEB3EE-4FCB-406E-9C81-DAB5998F52A4', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 12000, N'SAMPLE-74FEB3EE4FCB406E9C81DAB5998F52A4', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'C698614D-9D94-4F28-9185-353DE9D4722A', N'74FEB3EE-4FCB-406E-9C81-DAB5998F52A4', @vnpay_ma_cong, 12000, N'SAMPLE-74FEB3EE4FCB406E9C81DAB5998F52A4', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'B1471B14-95D8-4464-AE44-3A8156A3BEFF')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'B1471B14-95D8-4464-AE44-3A8156A3BEFF', N'BC9A42BF-0A1F-45CB-BC67-085B845D9D0A', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 19000, N'SAMPLE-BC9A42BF0A1F45CBBC67085B845D9D0A', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'B1471B14-95D8-4464-AE44-3A8156A3BEFF', N'BC9A42BF-0A1F-45CB-BC67-085B845D9D0A', @vnpay_ma_cong, 19000, N'SAMPLE-BC9A42BF0A1F45CBBC67085B845D9D0A', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'2BB5A63A-80FE-4244-BE20-3FC2AAAE0D44')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'2BB5A63A-80FE-4244-BE20-3FC2AAAE0D44', N'0C3C99A0-9D16-495C-9455-2FE54295B51A', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 18000, N'SAMPLE-0C3C99A09D16495C94552FE54295B51A', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'2BB5A63A-80FE-4244-BE20-3FC2AAAE0D44', N'0C3C99A0-9D16-495C-9455-2FE54295B51A', @vnpay_ma_cong, 18000, N'SAMPLE-0C3C99A09D16495C94552FE54295B51A', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'93A9D241-7664-4706-9DA5-420FF0C82F5E')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'93A9D241-7664-4706-9DA5-420FF0C82F5E', N'F9102CF6-39DB-4ADA-92BF-87B5F1A4CFF5', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 20000, N'SAMPLE-F9102CF639DB4ADA92BF87B5F1A4CFF5', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'93A9D241-7664-4706-9DA5-420FF0C82F5E', N'F9102CF6-39DB-4ADA-92BF-87B5F1A4CFF5', @vnpay_ma_cong, 20000, N'SAMPLE-F9102CF639DB4ADA92BF87B5F1A4CFF5', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'AC6B0A33-EB98-4B38-B774-424011EC3079')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'AC6B0A33-EB98-4B38-B774-424011EC3079', N'DE59A072-C8E2-4173-ADCE-29439A0768DE', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 10000, N'SAMPLE-DE59A072C8E24173ADCE29439A0768DE', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'AC6B0A33-EB98-4B38-B774-424011EC3079', N'DE59A072-C8E2-4173-ADCE-29439A0768DE', @vnpay_ma_cong, 10000, N'SAMPLE-DE59A072C8E24173ADCE29439A0768DE', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'1ED4F3B4-C473-461D-9A9E-444BBF74C1A2')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'1ED4F3B4-C473-461D-9A9E-444BBF74C1A2', N'2CF29714-E3F6-48B8-BD60-9ED0CFE20F5B', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 18000, N'SAMPLE-2CF29714E3F648B8BD609ED0CFE20F5B', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'1ED4F3B4-C473-461D-9A9E-444BBF74C1A2', N'2CF29714-E3F6-48B8-BD60-9ED0CFE20F5B', @vnpay_ma_cong, 18000, N'SAMPLE-2CF29714E3F648B8BD609ED0CFE20F5B', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'EF4DB9D3-DAB8-4ECF-B994-473F488E1851')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'EF4DB9D3-DAB8-4ECF-B994-473F488E1851', N'F613C5FB-BB4F-44CD-B05D-49CA96AB0546', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 20000, N'SAMPLE-F613C5FBBB4F44CDB05D49CA96AB0546', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'EF4DB9D3-DAB8-4ECF-B994-473F488E1851', N'F613C5FB-BB4F-44CD-B05D-49CA96AB0546', @vnpay_ma_cong, 20000, N'SAMPLE-F613C5FBBB4F44CDB05D49CA96AB0546', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'F1036F74-9D5E-4661-A770-4F99DCF95A96')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'F1036F74-9D5E-4661-A770-4F99DCF95A96', N'BE203107-05D0-47DE-8747-E09CC0C1AAAF', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 19000, N'SAMPLE-BE20310705D047DE8747E09CC0C1AAAF', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'F1036F74-9D5E-4661-A770-4F99DCF95A96', N'BE203107-05D0-47DE-8747-E09CC0C1AAAF', @vnpay_ma_cong, 19000, N'SAMPLE-BE20310705D047DE8747E09CC0C1AAAF', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'1CBFCA3B-C9D2-476F-8D33-5BB0E22AF235')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'1CBFCA3B-C9D2-476F-8D33-5BB0E22AF235', N'5D263CFE-63D4-44BB-8B9F-A4E13D778889', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 14000, N'SAMPLE-5D263CFE63D444BB8B9FA4E13D778889', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'1CBFCA3B-C9D2-476F-8D33-5BB0E22AF235', N'5D263CFE-63D4-44BB-8B9F-A4E13D778889', @vnpay_ma_cong, 14000, N'SAMPLE-5D263CFE63D444BB8B9FA4E13D778889', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'33DDF71F-52BA-476A-8D4C-5F75892618C2')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'33DDF71F-52BA-476A-8D4C-5F75892618C2', N'F892E996-A03C-4BEF-8946-332EAE5F0694', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 16000, N'SAMPLE-F892E996A03C4BEF8946332EAE5F0694', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'33DDF71F-52BA-476A-8D4C-5F75892618C2', N'F892E996-A03C-4BEF-8946-332EAE5F0694', @vnpay_ma_cong, 16000, N'SAMPLE-F892E996A03C4BEF8946332EAE5F0694', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'3773436F-C365-4162-BAAC-60B91AE7F20B')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'3773436F-C365-4162-BAAC-60B91AE7F20B', N'91A54D9B-759D-4E30-A038-02F7D6ADD1B3', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 19000, N'SAMPLE-91A54D9B759D4E30A03802F7D6ADD1B3', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'3773436F-C365-4162-BAAC-60B91AE7F20B', N'91A54D9B-759D-4E30-A038-02F7D6ADD1B3', @vnpay_ma_cong, 19000, N'SAMPLE-91A54D9B759D4E30A03802F7D6ADD1B3', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'7DF7F74F-B906-4747-8FD7-625E01A8D663')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'7DF7F74F-B906-4747-8FD7-625E01A8D663', N'64D75691-4A0C-4148-BC90-2D39A6C2C7DF', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 14000, N'SAMPLE-64D756914A0C4148BC902D39A6C2C7DF', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'7DF7F74F-B906-4747-8FD7-625E01A8D663', N'64D75691-4A0C-4148-BC90-2D39A6C2C7DF', @vnpay_ma_cong, 14000, N'SAMPLE-64D756914A0C4148BC902D39A6C2C7DF', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'3D90CEBA-070F-41EE-9B95-62B86B865B13')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'3D90CEBA-070F-41EE-9B95-62B86B865B13', N'7E3E37B7-4E50-482B-9C39-D8F07EDEC986', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 18000, N'SAMPLE-7E3E37B74E50482B9C39D8F07EDEC986', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'3D90CEBA-070F-41EE-9B95-62B86B865B13', N'7E3E37B7-4E50-482B-9C39-D8F07EDEC986', @vnpay_ma_cong, 18000, N'SAMPLE-7E3E37B74E50482B9C39D8F07EDEC986', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'735FD08A-1E1E-4700-B060-64CD0576CD77')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'735FD08A-1E1E-4700-B060-64CD0576CD77', N'E3FB54BE-0884-44CE-B521-C30112FA1327', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 14000, N'SAMPLE-E3FB54BE088444CEB521C30112FA1327', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'735FD08A-1E1E-4700-B060-64CD0576CD77', N'E3FB54BE-0884-44CE-B521-C30112FA1327', @vnpay_ma_cong, 14000, N'SAMPLE-E3FB54BE088444CEB521C30112FA1327', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'05633783-1DEB-43C2-83F2-685A267A0224')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'05633783-1DEB-43C2-83F2-685A267A0224', N'3946F161-712F-43CD-B2C1-314149ED0CF6', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 12000, N'SAMPLE-3946F161712F43CDB2C1314149ED0CF6', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'05633783-1DEB-43C2-83F2-685A267A0224', N'3946F161-712F-43CD-B2C1-314149ED0CF6', @vnpay_ma_cong, 12000, N'SAMPLE-3946F161712F43CDB2C1314149ED0CF6', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'0174FDE8-6CD1-43E3-93C6-697B08CFD25C')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'0174FDE8-6CD1-43E3-93C6-697B08CFD25C', N'FC3F042D-C5A4-4780-AEEE-CCA67754BFAD', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 16000, N'SAMPLE-FC3F042DC5A44780AEEECCA67754BFAD', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'0174FDE8-6CD1-43E3-93C6-697B08CFD25C', N'FC3F042D-C5A4-4780-AEEE-CCA67754BFAD', @vnpay_ma_cong, 16000, N'SAMPLE-FC3F042DC5A44780AEEECCA67754BFAD', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'5CFE2C7C-90DA-4F04-B85D-6C1C1E91020A')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'5CFE2C7C-90DA-4F04-B85D-6C1C1E91020A', N'81AAD190-95CB-440C-A69F-7AD2A1E00A06', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 12000, N'SAMPLE-81AAD19095CB440CA69F7AD2A1E00A06', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'5CFE2C7C-90DA-4F04-B85D-6C1C1E91020A', N'81AAD190-95CB-440C-A69F-7AD2A1E00A06', @vnpay_ma_cong, 12000, N'SAMPLE-81AAD19095CB440CA69F7AD2A1E00A06', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'90C1CBBD-FD6C-49D0-BBDE-7E31C653C08C')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'90C1CBBD-FD6C-49D0-BBDE-7E31C653C08C', N'EE61D1A5-5069-4F03-98CA-DCDDC19D962B', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 12000, N'SAMPLE-EE61D1A550694F0398CADCDDC19D962B', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'90C1CBBD-FD6C-49D0-BBDE-7E31C653C08C', N'EE61D1A5-5069-4F03-98CA-DCDDC19D962B', @vnpay_ma_cong, 12000, N'SAMPLE-EE61D1A550694F0398CADCDDC19D962B', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'25D16DD3-4F5E-4745-9777-873059CDF23E')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'25D16DD3-4F5E-4745-9777-873059CDF23E', N'0B990524-73FD-4D24-B00C-961D31493C29', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 16000, N'SAMPLE-0B99052473FD4D24B00C961D31493C29', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'25D16DD3-4F5E-4745-9777-873059CDF23E', N'0B990524-73FD-4D24-B00C-961D31493C29', @vnpay_ma_cong, 16000, N'SAMPLE-0B99052473FD4D24B00C961D31493C29', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'FE468057-9A07-4EBE-B332-9BD908A1FC2D')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'FE468057-9A07-4EBE-B332-9BD908A1FC2D', N'C795F952-7877-483E-8159-257631B3BC17', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 10000, N'SAMPLE-C795F9527877483E8159257631B3BC17', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'FE468057-9A07-4EBE-B332-9BD908A1FC2D', N'C795F952-7877-483E-8159-257631B3BC17', @vnpay_ma_cong, 10000, N'SAMPLE-C795F9527877483E8159257631B3BC17', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'9B48C1E0-0F15-4EB6-B1D6-B2625F326EBA')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'9B48C1E0-0F15-4EB6-B1D6-B2625F326EBA', N'ACD41D45-1D07-41AD-B0D2-FAA7B1D14731', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 18000, N'SAMPLE-ACD41D451D0741ADB0D2FAA7B1D14731', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'9B48C1E0-0F15-4EB6-B1D6-B2625F326EBA', N'ACD41D45-1D07-41AD-B0D2-FAA7B1D14731', @vnpay_ma_cong, 18000, N'SAMPLE-ACD41D451D0741ADB0D2FAA7B1D14731', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'7DBFC045-9FA4-47F4-BDAF-D00A26E8771B')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'7DBFC045-9FA4-47F4-BDAF-D00A26E8771B', N'D1B09EFA-BCF0-4358-83FC-316E5493DAD4', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 16000, N'SAMPLE-D1B09EFABCF0435883FC316E5493DAD4', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'7DBFC045-9FA4-47F4-BDAF-D00A26E8771B', N'D1B09EFA-BCF0-4358-83FC-316E5493DAD4', @vnpay_ma_cong, 16000, N'SAMPLE-D1B09EFABCF0435883FC316E5493DAD4', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'099BD655-F029-48CE-89FD-D1B423DE2817')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'099BD655-F029-48CE-89FD-D1B423DE2817', N'E1065D2C-B89A-4924-82B2-26DF61591DE9', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 20000, N'SAMPLE-E1065D2CB89A492482B226DF61591DE9', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'099BD655-F029-48CE-89FD-D1B423DE2817', N'E1065D2C-B89A-4924-82B2-26DF61591DE9', @vnpay_ma_cong, 20000, N'SAMPLE-E1065D2CB89A492482B226DF61591DE9', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'F44438B8-E138-4145-B825-D54084DFE654')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'F44438B8-E138-4145-B825-D54084DFE654', N'F98B7467-388F-42E0-8335-F7D09EC316CE', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 19000, N'SAMPLE-F98B7467388F42E08335F7D09EC316CE', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'F44438B8-E138-4145-B825-D54084DFE654', N'F98B7467-388F-42E0-8335-F7D09EC316CE', @vnpay_ma_cong, 19000, N'SAMPLE-F98B7467388F42E08335F7D09EC316CE', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'1C521C56-63B2-49CC-8E1B-DD4BEA653EF7')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'1C521C56-63B2-49CC-8E1B-DD4BEA653EF7', N'5F164ED7-05C0-4F8E-9F02-16EDCEF8C6A4', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 14000, N'SAMPLE-5F164ED705C04F8E9F0216EDCEF8C6A4', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'1C521C56-63B2-49CC-8E1B-DD4BEA653EF7', N'5F164ED7-05C0-4F8E-9F02-16EDCEF8C6A4', @vnpay_ma_cong, 14000, N'SAMPLE-5F164ED705C04F8E9F0216EDCEF8C6A4', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'0FDB8CDC-3FCA-46DC-A46C-E9F2C81C62EF')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'0FDB8CDC-3FCA-46DC-A46C-E9F2C81C62EF', N'4347598D-3F17-4521-AAAF-7CB3BC9B1E8E', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 16000, N'SAMPLE-4347598D3F174521AAAF7CB3BC9B1E8E', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'0FDB8CDC-3FCA-46DC-A46C-E9F2C81C62EF', N'4347598D-3F17-4521-AAAF-7CB3BC9B1E8E', @vnpay_ma_cong, 16000, N'SAMPLE-4347598D3F174521AAAF7CB3BC9B1E8E', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'67DCA0CC-7280-42B3-86B3-EB5F0F30EEAA')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'67DCA0CC-7280-42B3-86B3-EB5F0F30EEAA', N'375C4838-1479-4630-A8C6-0894CA631ACF', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 14000, N'SAMPLE-375C483814794630A8C60894CA631ACF', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'67DCA0CC-7280-42B3-86B3-EB5F0F30EEAA', N'375C4838-1479-4630-A8C6-0894CA631ACF', @vnpay_ma_cong, 14000, N'SAMPLE-375C483814794630A8C60894CA631ACF', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'EA78A9E6-BD29-4B2C-97DF-EE6757708A5A')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'EA78A9E6-BD29-4B2C-97DF-EE6757708A5A', N'BDD07471-90F7-4EF3-81EA-469D1FF08C0E', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 12000, N'SAMPLE-BDD0747190F74EF381EA469D1FF08C0E', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'EA78A9E6-BD29-4B2C-97DF-EE6757708A5A', N'BDD07471-90F7-4EF3-81EA-469D1FF08C0E', @vnpay_ma_cong, 12000, N'SAMPLE-BDD0747190F74EF381EA469D1FF08C0E', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'EFB0012D-5846-46C4-908A-EF20FCB04687')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'EFB0012D-5846-46C4-908A-EF20FCB04687', N'69B1EE58-5958-4600-901A-5DAD987BA9B5', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 18000, N'SAMPLE-69B1EE5859584600901A5DAD987BA9B5', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'EFB0012D-5846-46C4-908A-EF20FCB04687', N'69B1EE58-5958-4600-901A-5DAD987BA9B5', @vnpay_ma_cong, 18000, N'SAMPLE-69B1EE5859584600901A5DAD987BA9B5', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'004A7DF1-F2D5-484D-B3A5-F669F0A9BB65')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'004A7DF1-F2D5-484D-B3A5-F669F0A9BB65', N'F0AEC136-278D-4E2C-8A3F-06E581BF5C27', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 20000, N'SAMPLE-F0AEC136278D4E2C8A3F06E581BF5C27', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'004A7DF1-F2D5-484D-B3A5-F669F0A9BB65', N'F0AEC136-278D-4E2C-8A3F-06E581BF5C27', @vnpay_ma_cong, 20000, N'SAMPLE-F0AEC136278D4E2C8A3F06E581BF5C27', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
   IF NOT EXISTS (SELECT 1 FROM dbo.[thanh_toan] WHERE [ma_thanh_toan]=N'A82F6551-BE2A-4722-AC4B-FECE8456E56F')
   BEGIN
-    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'A82F6551-BE2A-4722-AC4B-FECE8456E56F', N'F878B093-ED46-4820-8ED5-237FF7B34B17', N'8DF581AD-6A60-419D-B38F-2E449492F6C1', 10000, N'SAMPLE-F878B093ED4648208ED5237FF7B34B17', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
+    INSERT dbo.[thanh_toan] ([ma_thanh_toan], [ma_don_hang], [ma_cong], [so_tien], [ma_giao_dich_cong], [trang_thai], [thoi_gian_tao], [ma_admin_xac_nhan], [thoi_gian_xac_nhan]) VALUES (N'A82F6551-BE2A-4722-AC4B-FECE8456E56F', N'F878B093-ED46-4820-8ED5-237FF7B34B17', @vnpay_ma_cong, 10000, N'SAMPLE-F878B093ED4648208ED5237FF7B34B17', N'thanh cong', CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126), NULL, CONVERT(datetime2(7), N'2026-12-12T19:27:04.2538108', 126));
   END;
 
   -- lich_hoc: 21 rows
@@ -3020,3 +3614,4 @@ BEGIN CATCH
   IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
   THROW;
 END CATCH;
+GO

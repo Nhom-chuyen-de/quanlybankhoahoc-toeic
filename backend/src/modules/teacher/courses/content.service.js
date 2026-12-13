@@ -445,7 +445,7 @@ export async function updateContent(teacherId, contentId, payload = {}) {
     let finalTrangThaiDuyet = current.trang_thai_duyet;
     let resetApproval = false;
 
-    if (current.trang_thai_duyet === 'da duyet' && hasCoreContentChanged) {
+    if ((current.trang_thai_duyet === 'da duyet' || current.trang_thai_duyet === 'tu choi') && hasCoreContentChanged) {
       finalTrangThaiDuyet = 'cho duyet';
       resetApproval = true;
     }
@@ -472,6 +472,7 @@ export async function updateContent(teacherId, contentId, payload = {}) {
         thoi_luong_phut = @ThoiLuongPhut,
         thu_tu = @ThuTu,
         trang_thai_duyet = @TrangThaiDuyet,
+        ly_do_tu_choi = CASE WHEN @ResetApproval = 1 THEN NULL ELSE ly_do_tu_choi END,
         ma_admin_duyet = CASE WHEN @ResetApproval = 1 THEN NULL ELSE ma_admin_duyet END,
         ngay_duyet = CASE WHEN @ResetApproval = 1 THEN NULL ELSE ngay_duyet END
       OUTPUT 

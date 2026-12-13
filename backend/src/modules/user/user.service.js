@@ -38,40 +38,49 @@ export const userService = {
 
   async updateProfile(userId, updateData) {
     const hoTen = String(updateData.hoTen || updateData.fullName || updateData.name || '').trim();
-    const email = String(updateData.email || '').toLowerCase().trim();
-    const soDienThoai = sanitizePhoneForSql(
-      updateData.soDienThoai || updateData.phoneNumber || updateData.phone
-    );
-    const anhDaiDien = updateData.anhDaiDien || updateData.avatar || null;
+    if (hoTen && hoTen.length > 120) {
+      throw new Error('Họ và tên không được vượt quá 120 ký tự');
+    }
 
-    if (email) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        throw new Error('Địa chỉ email không đúng định dạng');
+    const hasPhoneField =
+      Object.prototype.hasOwnProperty.call(updateData || {}, 'soDienThoai') ||
+      Object.prototype.hasOwnProperty.call(updateData || {}, 'phoneNumber') ||
+      Object.prototype.hasOwnProperty.call(updateData || {}, 'phone');
+    const rawPhone = updateData.soDienThoai ?? updateData.phoneNumber ?? updateData.phone;
+    const soDienThoai = sanitizePhoneForSql(rawPhone);
+    const clearPhone = hasPhoneField && !soDienThoai ? 1 : 0;
+
+    if (rawPhone && String(rawPhone).trim() && !soDienThoai) {
+      throw new Error('Số điện thoại không hợp lệ (cần 8-20 chữ số)');
+    }
+
+    const rawAvatar = updateData.anhDaiDien ?? updateData.avatar;
+    let anhDaiDien = null;
+    if (rawAvatar) {
+      const candidate = String(rawAvatar).trim();
+      const isSafeUrl =
+        /^https?:\/\//i.test(candidate) ||
+        candidate.startsWith('/uploads/') ||
+        /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(candidate);
+      if (!isSafeUrl || candidate.length > 500000) {
+        throw new Error('Ảnh đại diện không hợp lệ hoặc vượt quá kích thước cho phép');
       }
-      const dupRes = await sqlQuery(
-        `SELECT TOP 1 id FROM dbo.nguoi_dung WHERE email = @email AND id <> @userId AND trang_thai <> N'da xoa'`,
-        { email, userId }
-      );
-      if (dupRes.rows.length > 0) {
-        throw new Error('Email này đã được sử dụng bởi một tài khoản khác');
-      }
+      anhDaiDien = candidate;
     }
 
     await sqlQuery(
       `
       UPDATE dbo.nguoi_dung
       SET ho_ten = COALESCE(NULLIF(@hoTen, N''), ho_ten),
-          email = COALESCE(NULLIF(@email, N''), email),
-          so_dien_thoai = COALESCE(@soDienThoai, so_dien_thoai),
+          so_dien_thoai = CASE WHEN @clearPhone = 1 THEN NULL ELSE COALESCE(@soDienThoai, so_dien_thoai) END,
           anh_dai_dien = COALESCE(@anhDaiDien, anh_dai_dien)
       WHERE id = @userId
       `,
       {
         userId,
         hoTen,
-        email,
         soDienThoai,
+        clearPhone,
         anhDaiDien,
       }
     );
@@ -88,6 +97,9 @@ export const userService = {
     }
     if (String(newPwd).length < 6) {
       throw new Error('Mật khẩu mới phải có ít nhất 6 ký tự');
+    }
+    if (Buffer.byteLength(String(newPwd), 'utf8') > 72) {
+      throw new Error('Mật khẩu mới không được vượt quá 72 byte');
     }
 
     const res = await sqlQuery(

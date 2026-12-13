@@ -1,5 +1,6 @@
 // src/pages/admin/DashboardPage.jsx
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Users, BookOpen, TrendingUp, HelpCircle,
   ArrowUpRight, Check, X, Clock, AlertTriangle,
@@ -83,6 +84,7 @@ const EnrollmentTooltip = ({ active, payload, label }) => {
 };
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const toast = useToastContext();
   const [stats, setStats] = useState([]);
   const [revenue, setRevenue] = useState([]);
@@ -124,6 +126,7 @@ export default function DashboardPage() {
     try {
       await reviewService.approveContent(id);
       setReviews((prev) => prev.filter((r) => r.id !== id));
+      window.dispatchEvent(new Event('admin-moderation-updated'));
       toast.success(`Đã phê duyệt "${title}"`);
     } catch (error) { toast.error(error.message); }
   };
@@ -132,6 +135,7 @@ export default function DashboardPage() {
     try {
       await reviewService.rejectContent(id, 'Từ chối từ Dashboard');
       setReviews((prev) => prev.filter((r) => r.id !== id));
+      window.dispatchEvent(new Event('admin-moderation-updated'));
       toast.info(`Đã từ chối "${title}"`);
     } catch (error) { toast.error(error.message); }
   };
@@ -401,7 +405,7 @@ export default function DashboardPage() {
             </div>
             <button
               type="button"
-              onClick={() => toast.wip()}
+              onClick={() => navigate('/admin/don-hang')}
               className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline flex items-center gap-0.5"
             >
               Xem tất cả <ArrowUpRight className="h-3 w-3" />
@@ -493,7 +497,7 @@ export default function DashboardPage() {
             </div>
             <button
               type="button"
-              onClick={() => toast.wip()}
+              onClick={() => navigate('/admin/ho-tro')}
               className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline flex items-center gap-0.5"
             >
               Xem ticket <ArrowUpRight className="h-3 w-3" />

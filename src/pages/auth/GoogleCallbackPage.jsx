@@ -29,6 +29,15 @@ export default function GoogleCallbackPage() {
         }
 
         const accessToken = hashParams.get('access_token');
+        const returnedState = hashParams.get('state') || queryParams.get('state');
+        let expectedState = null;
+        try {
+          expectedState = localStorage.getItem('google_oauth_state');
+          localStorage.removeItem('google_oauth_state');
+        } catch {
+          // ignore
+        }
+
         if (!accessToken) {
           const existingUser = getSavedUserFromStorage();
           if (existingUser) {
@@ -41,6 +50,10 @@ export default function GoogleCallbackPage() {
           return;
         }
 
+        if (expectedState && returnedState !== expectedState) {
+          throw new Error('Phiên xác thực Google không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.');
+        }
+
         // Gửi accessToken về Backend để xác thực trực tiếp với Google OAuth2 API và nhận JWT
         const res = await studentAuthService.googleLogin({ accessToken });
 
@@ -49,10 +62,13 @@ export default function GoogleCallbackPage() {
         }
 
         const jwtToken = res.data.token;
+        if (!res.data.user.vaiTro) {
+          throw new Error('Không xác định được vai trò tài khoản Google.');
+        }
         const authedUser = login(
           {
             ...res.data.user,
-            vaiTro: res.data.user.vaiTro || ROLES.STUDENT,
+            vaiTro: res.data.user.vaiTro,
             authProvider: 'Google',
           },
           jwtToken

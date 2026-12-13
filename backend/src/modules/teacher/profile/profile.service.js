@@ -69,13 +69,14 @@ export async function updateTeacherProfile(teacherId, payload = {}) {
   }
 
   if (soDienThoai !== undefined) {
-    if (soDienThoai !== null && (typeof soDienThoai !== 'string' || soDienThoai.trim().length > 20)) {
-      const err = new Error('Số điện thoại không được vượt quá 20 ký tự.');
+    const cleanPhone = soDienThoai === null ? null : String(soDienThoai).replace(/[^0-9+()-]/g, '').trim();
+    if (cleanPhone !== null && cleanPhone.length > 0 && (cleanPhone.length < 8 || cleanPhone.length > 20)) {
+      const err = new Error('Số điện thoại phải gồm 8 đến 20 ký tự số hợp lệ.');
       err.statusCode = 400;
       err.isSafeMessage = true;
       throw err;
     }
-    updates.soDienThoai = soDienThoai ? soDienThoai.trim() : null;
+    updates.soDienThoai = cleanPhone && cleanPhone.length > 0 ? cleanPhone : null;
   }
 
   if (anhDaiDien !== undefined) {

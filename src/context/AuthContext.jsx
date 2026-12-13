@@ -12,18 +12,21 @@ export function normalizeRole(rawRole) {
     if (r === ROLES.TEACHER || r === 'teacher' || r === 'giang_vien') return ROLES.TEACHER;
     if (r === ROLES.STUDENT || r === 'student' || r === 'hoc_vien') return ROLES.STUDENT;
   }
-  return ROLES.STUDENT;
+  return null;
 }
 
 export function getSavedUserFromStorage() {
   try {
+    const savedToken = localStorage.getItem('auth_token');
     const savedUser = localStorage.getItem('auth_user');
-    if (!savedUser) return null;
+    if (!savedToken || !savedUser) return null;
     const parsed = JSON.parse(savedUser);
     if (!parsed) return null;
+    const vaiTro = normalizeRole(parsed.vaiTro || parsed.role);
+    if (!vaiTro) return null;
     return {
       ...parsed,
-      vaiTro: normalizeRole(parsed.vaiTro || parsed.role),
+      vaiTro,
     };
   } catch {
     return null;
@@ -36,6 +39,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback((userData, authToken = null) => {
     const normalizedVaiTro = normalizeRole(userData?.vaiTro || userData?.role);
+    if (!normalizedVaiTro) return null;
     const fullUser = {
       id: userData?.id || 'USR-001',
       hoTen: userData?.hoTen || userData?.fullName || 'Học viên',
@@ -89,17 +93,18 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  const activeUser = user || getSavedUserFromStorage();
+  const activeToken = token || localStorage.getItem('auth_token') || null;
+  const activeUser = activeToken ? (user || getSavedUserFromStorage()) : null;
 
   return (
     <AuthContext.Provider
       value={{
         user: activeUser,
-        token,
+        token: activeToken,
         login,
         logout,
         updateUser,
-        isAuthenticated: !!activeUser,
+        isAuthenticated: !!activeUser && !!activeToken,
       }}
     >
       {children}

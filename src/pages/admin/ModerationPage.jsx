@@ -14,6 +14,7 @@ import Textarea from '../../components/ui/Textarea';
 import EmptyState from '../../components/shared/EmptyState';
 import { useToastContext } from '../../contexts/ToastContext';
 import { moderationService } from '../../services/adminService';
+import { resolveBackendAssetUrl } from '../../services/apiClient';
 
 const typeBadgeMap = {
   course: { color: 'indigo', label: 'Khóa học' },
@@ -42,15 +43,18 @@ const isPdfUrl = (value) => {
   }
 };
 
-// Cột "Thời lượng / quy mô": video, âm thanh, bài đọc hiện số phút; tài liệu và bài tập hiện "—"
+// Cột "Thời lượng / quy mô": video, âm thanh, bài đọc hiện số phút; khóa học hiện số giờ; tài liệu và bài tập hiện "—"
 const formatDuration = (row) => {
+  if (row.typeKey === 'course') {
+    return row.duration || '—';
+  }
   if (['video', 'audio', 'reading'].includes(row.typeKey)) {
     const match = String(row.duration).match(/(\d+)\s*phút/i);
     if (match) return `${match[1]} phút`;
     const numMatch = String(row.duration).match(/\d+/);
     return numMatch ? `${numMatch[0]} phút` : row.duration;
   }
-  if (['document', 'exercise', 'course'].includes(row.typeKey)) {
+  if (['document', 'exercise'].includes(row.typeKey)) {
     return '—';
   }
   return '—';
@@ -89,8 +93,8 @@ export default function ModerationPage() {
   const pendingItems = useMemo(() => items.filter((i) => i.status === 'pending'), [items]);
   const approvedItems = useMemo(() => items.filter((i) => i.status === 'approved'), [items]);
   const rejectedItems = useMemo(() => items.filter((i) => i.status === 'rejected'), [items]);
-  const previewMediaUrl = normalizePreviewUrl(previewItem?.mediaUrl);
-  const previewAttachmentUrl = normalizePreviewUrl(previewItem?.attachmentUrl);
+  const previewMediaUrl = normalizePreviewUrl(resolveBackendAssetUrl(previewItem?.mediaUrl));
+  const previewAttachmentUrl = normalizePreviewUrl(resolveBackendAssetUrl(previewItem?.attachmentUrl));
   const previewPdfUrl = isPdfUrl(previewMediaUrl)
     ? previewMediaUrl
     : isPdfUrl(previewAttachmentUrl)
@@ -354,6 +358,13 @@ export default function ModerationPage() {
                 Nội dung gửi duyệt
               </h4>
               <div className="space-y-3">
+                {previewItem.typeKey === 'course' && previewMediaUrl && (
+                  <img
+                    src={previewMediaUrl}
+                    alt={previewItem.title}
+                    className="w-full max-h-60 object-cover rounded-xl border border-slate-200 dark:border-slate-700"
+                  />
+                )}
                 {previewItem.typeKey === 'video' && previewMediaUrl && (
                   <video
                     controls

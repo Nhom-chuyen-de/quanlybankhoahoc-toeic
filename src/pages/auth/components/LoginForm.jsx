@@ -91,10 +91,22 @@ export default function LoginForm({ onForgotPassword }) {
     const googleClientId =
       import.meta.env.VITE_GOOGLE_CLIENT_ID ||
       '1090097218269-pbtsgcrjfi2j7occtqonga8lk5btio20.apps.googleusercontent.com';
+    const envRedirectUri = import.meta.env.VITE_GOOGLE_REDIRECT_URI;
+    const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
     const redirectUri =
-      import.meta.env.VITE_GOOGLE_REDIRECT_URI ||
-      `${window.location.origin}/auth/google/callback`;
+      envRedirectUri && (!/localhost|127\.0\.0\.1/i.test(envRedirectUri) || isLocalHost)
+        ? envRedirectUri
+        : `${window.location.origin}/auth/google/callback`;
     const scope = 'openid email profile';
+    const oauthState =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    try {
+      localStorage.setItem('google_oauth_state', oauthState);
+    } catch {
+      // ignore
+    }
 
     const authUrl =
       `https://accounts.google.com/o/oauth2/v2/auth` +
@@ -102,6 +114,7 @@ export default function LoginForm({ onForgotPassword }) {
       `&redirect_uri=${encodeURIComponent(redirectUri)}` +
       `&response_type=token` +
       `&scope=${encodeURIComponent(scope)}` +
+      `&state=${encodeURIComponent(oauthState)}` +
       `&prompt=select_account`;
 
     const newTab = window.open(authUrl, '_blank');
@@ -134,7 +147,7 @@ export default function LoginForm({ onForgotPassword }) {
     setIsLoading(true);
 
     try {
-      const res = await studentAuthService.login({ email, password });
+      const res = await studentAuthService.login({ email, password, rememberMe });
       setIsLoading(false);
 
       if (res.success && res.data) {

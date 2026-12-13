@@ -11,6 +11,7 @@ import { useNotifications } from '../context/NotificationContext';
 const breadcrumbLabels = {
   admin: 'Admin',
   dashboard: 'Dashboard',
+  'thong-bao': 'Thông báo của tôi',
   'thong-bao-cua-toi': 'Thông báo của tôi',
   'nguoi-dung': 'Người dùng',
   users: 'Người dùng',
@@ -62,7 +63,7 @@ export default function Topbar({ darkMode, onToggleDark }) {
   const [avatarOpen, setAvatarOpen] = useState(false);
 
   const displayName = user?.hoTen || 'Quản trị viên';
-  const displayEmail = user?.email || 'admin@toeic.vn';
+  const displayEmail = user?.email || 'admin@demo.local';
   const initial = displayName.trim().charAt(0).toUpperCase() || 'A';
 
   const notifRef = useRef(null);
@@ -227,7 +228,7 @@ export default function Topbar({ darkMode, onToggleDark }) {
 
               <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/60 text-center border-t border-slate-100 dark:border-slate-800">
                 <Link
-                  to="/admin/thong-bao-cua-toi"
+                  to="/admin/thong-bao"
                   onClick={() => setNotifOpen(false)}
                   className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline block"
                 >

@@ -42,7 +42,7 @@ async function getTransporter() {
   };
 }
 
-function buildResetPasswordHtml({ fullName, email, resetUrl, expiresInMinutes = 15 }) {
+function buildResetPasswordHtml({ fullName, email, resetUrl, otpCode, expiresInMinutes = 15 }) {
   return `
 <!DOCTYPE html>
 <html lang="vi">
@@ -82,6 +82,7 @@ function buildResetPasswordHtml({ fullName, email, resetUrl, expiresInMinutes = 
                   Xác nhận đổi mật khẩu
                 </a>
               </div>
+              ${otpCode ? `<div style="margin:0 0 20px;padding:14px 16px;border-radius:10px;background:#f1f5f9;border:1px solid #cbd5e1;text-align:center;"><div style="font-size:12px;color:#475569;margin-bottom:4px;">Hoặc nhập mã xác thực OTP 6 chữ số:</div><div style="font-size:24px;font-weight:700;letter-spacing:6px;color:#1e293b;">${otpCode}</div></div>` : ''}
               <p style="margin:0 0 12px;font-size:12px;line-height:1.6;color:#64748b;">
                 Hoặc mở đường dẫn trực tiếp trên trình duyệt:<br/>
                 <a href="${resetUrl}" style="color:#4f46e5;word-break:break-all;">${resetUrl}</a>
@@ -101,11 +102,12 @@ function buildResetPasswordHtml({ fullName, email, resetUrl, expiresInMinutes = 
   `.trim();
 }
 
-export async function sendPasswordResetEmail({ to, fullName, resetUrl, expiresInMinutes = 15 }) {
+export async function sendPasswordResetEmail({ to, fullName, resetUrl, otpCode, expiresInMinutes = 15 }) {
   const html = buildResetPasswordHtml({
     fullName,
     email: to,
     resetUrl,
+    otpCode,
     expiresInMinutes,
   });
 
@@ -124,7 +126,7 @@ export async function sendPasswordResetEmail({ to, fullName, resetUrl, expiresIn
       to,
       priority: 'high',
       subject: `Xác nhận yêu cầu đặt lại mật khẩu tài khoản TOEIC Master`,
-      text: `Xin chào ${fullName || to},\n\nHệ thống TOEIC Master vừa nhận được yêu cầu đặt lại mật khẩu cho tài khoản ${to}.\nVui lòng mở liên kết sau để xác nhận và đổi mật khẩu mới trên website (hiệu lực ${expiresInMinutes} phút):\n${resetUrl}\n\nTrân trọng,\nTOEIC Master`,
+      text: `Xin chào ${fullName || to},\n\nHệ thống TOEIC Master vừa nhận được yêu cầu đặt lại mật khẩu cho tài khoản ${to}.\nVui lòng mở liên kết sau để xác nhận và đổi mật khẩu mới trên website (hiệu lực ${expiresInMinutes} phút):\n${resetUrl}${otpCode ? `\n\nHoặc sử dụng mã OTP: ${otpCode}` : ''}\n\nTrân trọng,\nTOEIC Master`,
       html,
       headers: {
         'X-Priority': '1 (Highest)',

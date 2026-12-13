@@ -1,6 +1,6 @@
 // src/pages/admin/CoursesPage.jsx
 import { useState, useMemo, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   BookOpen, Plus, LayoutGrid, List, Eye, Pencil, Trash2,
   Search, Image as ImageIcon, Info, Clock, Calendar,
@@ -35,7 +35,7 @@ const formatVnd = (value) => {
 };
 
 const hasPrice = (price) =>
-  price !== null && price !== undefined && price !== '' && Number(price) > 0;
+  price !== null && price !== undefined && price !== '' && Number(price) >= 0;
 
 // ─── Options bộ lọc ──────────────────────────────────────────────────────────
 const levelOptions = [
@@ -129,6 +129,7 @@ function ModerationBadge({ status, size = 'xs' }) {
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function CoursesPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToastContext();
   const [courses, setCourses] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -183,6 +184,18 @@ export default function CoursesPage() {
     } catch (error) { toast.error(error.message || 'Không tải được danh sách khóa học.'); }
   };
   useEffect(() => { loadCourses(); }, []);
+
+  useEffect(() => {
+    const editId = searchParams.get('edit');
+    if (!editId || courses.length === 0) return;
+    const match = courses.find((c) => String(c.id).toLowerCase() === String(editId).toLowerCase());
+    if (match) {
+      handleOpenEdit(match);
+      const next = new URLSearchParams(searchParams);
+      next.delete('edit');
+      setSearchParams(next, { replace: true });
+    }
+  }, [courses, searchParams, setSearchParams]);
 
   const categoryOptions = useMemo(() => [
     { value: '', label: 'Chọn danh mục...' },

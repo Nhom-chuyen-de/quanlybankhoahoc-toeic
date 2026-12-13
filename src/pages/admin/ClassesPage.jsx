@@ -76,13 +76,17 @@ export default function ClassesPage() {
     item: null,
   });
 
+  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const plusDaysIso = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+
   const [formData, setFormData] = useState({
     name: '',
-    courseName: 'TOEIC 650+ Listening & Reading Cấp tốc',
-    teacher: 'ThS. Trần Thị Mai Phương',
+    courseName: '',
+    teacher: '',
     maxStudents: 25,
-    startDate: '2024-11-15',
-    endDate: '2025-01-30',
+    startDate: todayIso(),
+    endDate: plusDaysIso(90),
+    status: 'upcoming',
   });
 
   const [formErrors, setFormErrors] = useState({});
@@ -114,8 +118,9 @@ export default function ClassesPage() {
       courseName: courses[0]?.title || '',
       teacher: teachers[0]?.name || '',
       maxStudents: 25,
-      startDate: '2024-11-15',
-      endDate: '2025-01-30',
+      startDate: todayIso(),
+      endDate: plusDaysIso(90),
+      status: 'upcoming',
     });
     setFormErrors({});
     setModalState({ isOpen: true, mode: 'create', item: null });
@@ -129,6 +134,7 @@ export default function ClassesPage() {
       maxStudents: item.maxStudents,
       startDate: item.startDate,
       endDate: item.endDate,
+      status: item.status || 'upcoming',
     });
     setFormErrors({});
     setModalState({ isOpen: true, mode: 'edit', item });
@@ -141,6 +147,9 @@ export default function ClassesPage() {
     if (!formData.maxStudents || Number(formData.maxStudents) <= 0) {
       errors.maxStudents = 'Sĩ số tối đa phải lớn hơn 0';
     }
+    if (!formData.startDate || !formData.endDate || formData.endDate <= formData.startDate) {
+      errors.endDate = 'Ngày kết thúc phải sau ngày bắt đầu';
+    }
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);
@@ -150,7 +159,7 @@ export default function ClassesPage() {
 
     const course = courses.find((item) => item.title === formData.courseName), teacher = teachers.find((item) => item.name === formData.teacher);
     if (!course || !teacher) { toast.error('Chọn khóa học và giảng viên có trong hệ thống.'); return; }
-    const payload = { name: formData.name, courseId: course.id, teacherId: teacher.id, capacity: Number(formData.maxStudents), startDate: formData.startDate, endDate: formData.endDate };
+    const payload = { name: formData.name, courseId: course.id, teacherId: teacher.id, capacity: Number(formData.maxStudents), startDate: formData.startDate, endDate: formData.endDate, status: formData.status };
     try {
       if (modalState.mode === 'create') { await classService.create(payload); toast.success(`Đã tạo lớp học "${formData.name}"`); }
       else { await classService.update(modalState.item.id, payload); toast.success(`Đã cập nhật lớp học "${formData.name}"`); }
@@ -428,10 +437,25 @@ export default function ClassesPage() {
                 required
                 type="date"
                 value={formData.endDate}
-                onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, endDate: e.target.value });
+                  if (formErrors.endDate) setFormErrors({ ...formErrors, endDate: '' });
+                }}
+                error={formErrors.endDate}
               />
             </div>
           </div>
+
+          {modalState.mode === 'edit' && (
+            <div>
+              <Select
+                label="Trạng thái lớp học"
+                value={formData.status}
+                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                options={statusOptions.filter((o) => o.value !== '')}
+              />
+            </div>
+          )}
         </form>
       </Modal>
 

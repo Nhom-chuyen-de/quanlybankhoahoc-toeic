@@ -19,181 +19,157 @@ import QrPaymentModal from '../../components/shared/QrPaymentModal';
 
 const STORE_COURSES = [
   {
-    id: 'CRS-01',
-    title: 'TOEIC Bứt Phá 750+ Toàn Diện (Listening & Reading)',
+    id: '11111111-1111-4111-8111-111111111101',
+    title: 'TOEIC Intensive 650+ (Listening & Reading ETS 2026)',
     category: 'intermediate',
-    level: 'Mục tiêu 750 - 850+',
+    level: 'TOEIC 400+ -> 650+',
     badge: 'Bán chạy nhất',
-    teacher: 'ThS. Nguyễn Minh Quân',
-    teacherTitle: 'Chuyên gia 985/990 TOEIC',
+    teacher: 'Giang Vien Demo',
+    teacherTitle: 'Giảng viên TOEIC Master',
     teacherAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    thumbnail: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=600&auto=format&fit=crop&q=80',
-    price: 2490000,
-    originalPrice: 4200000,
-    discountPercent: 41,
-    rating: 4.95,
-    reviewsCount: 1240,
-    studentsCount: 3820,
-    lessonsCount: 48,
-    durationHours: 65,
-    format: 'Video + Lớp Zoom Trực Tuyến',
-    description: 'Chiến thuật bẻ khóa bẫy hội thoại Part 3 & 4, tối ưu tốc độ đọc Part 7 kép/ba 60s/đoạn, nắm trọn 1200+ từ vựng thương mại cao cấp.',
-    syllabus: [
-      { chapter: 'Chương 1', title: 'Chiến thuật xử lý bẫy Listening Part 1 & 2', lessons: 8 },
-      { chapter: 'Chương 2', title: 'Phân tích biểu đồ và hội thoại 3 người Part 3', lessons: 12 },
-      { chapter: 'Chương 3', title: 'Đột phá ngữ pháp & bẫy từ loại Part 5 & 6', lessons: 14 },
-      { chapter: 'Chương 4', title: 'Tốc độ Skimming & Scanning bài đọc Part 7', lessons: 14 },
-    ],
-    perks: ['Tặng bộ 10 đề thi ETS 2024 độc quyền', 'Hỗ trợ giải đáp 24/7 từ Giảng viên', 'Cam kết hoàn tiền nếu không tăng ít nhất 150 điểm']
-  },
-  {
-    id: 'CRS-02',
-    title: 'Khóa TOEIC Nền Tảng Cho Người Mất Gốc (0 - 450+)',
-    category: 'beginner',
-    level: 'Mất gốc đến 450+',
-    badge: 'Khuyên dùng',
-    teacher: 'Thầy Lê Hoàng Nam',
-    teacherTitle: 'Giảng viên Sư Phạm 960 TOEIC',
-    teacherAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-    thumbnail: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=600&auto=format&fit=crop&q=80',
-    price: 1390000,
+    thumbnail: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80',
+    price: 1500000,
     originalPrice: 2200000,
-    discountPercent: 37,
-    rating: 4.88,
-    reviewsCount: 920,
-    studentsCount: 5120,
-    lessonsCount: 36,
+    discountPercent: 32,
+    rating: 4.9,
+    reviewsCount: 120,
+    studentsCount: 2,
+    lessonsCount: 4,
     durationHours: 45,
-    format: 'Video Tự Học Kèm Mentor',
-    description: 'Xây lại toàn bộ nền tảng ngữ âm chuẩn IPA, 8 chủ điểm ngữ pháp cốt lõi và 600 từ vựng căn bản thường xuyên xuất hiện trong đề thi.',
+    format: 'Kết hợp Online + Lớp TOEIC-650-K26A',
+    description: 'Khóa học chiến thuật giải đề TOEIC ETS chuẩn quốc tế, nắm vững 7 Parts Listening & Reading và bộ từ vựng ăn điểm 650-750+.',
     syllabus: [
-      { chapter: 'Chương 1', title: 'Phát âm chuẩn IPA & Nghe âm đuôi cốt lõi', lessons: 8 },
-      { chapter: 'Chương 2', title: '8 Chủ điểm ngữ pháp sống còn trong Part 5', lessons: 10 },
-      { chapter: 'Chương 3', title: 'Chiến thuật ăn trọn điểm Part 1 & Part 2', lessons: 10 },
-      { chapter: 'Chương 4', title: 'Phương pháp đọc hiểu không cần dịch từng từ', lessons: 8 },
+      { chapter: 'Chương 1', title: 'Chiến thuật Listening Part 1 & Part 2', lessons: 2 },
+      { chapter: 'Chương 2', title: 'Kỹ năng Skimming & Scanning Reading Part 5, 6, 7', lessons: 2 },
     ],
-    perks: ['Ebook 600 từ vựng TOEIC căn bản có audio', 'Lộ trình cá nhân hóa theo điểm test đầu vào', 'Được học lại miễn phí nếu chưa đạt 450']
+    perks: ['Bộ tài liệu ETS 2026 độc quyền', 'Lịch học kèm trực tiếp lớp TOEIC-650-K26A', 'Hỗ trợ luyện đề & giải đáp chi tiết']
   },
   {
-    id: 'CRS-03',
-    title: 'Chiến Binh TOEIC Speaking & Writing 300+ / 400',
-    category: 'speaking_writing',
-    level: 'SW Mục tiêu 300+',
-    badge: 'Chấm 1-1',
-    teacher: 'Cô Emma Vũ',
-    teacherTitle: 'IELTS 8.5 / TOEIC 990 Full Band',
-    teacherAvatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80',
-    thumbnail: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=600&auto=format&fit=crop&q=80',
-    price: 2990000,
-    originalPrice: 4800000,
-    discountPercent: 38,
-    rating: 4.92,
-    reviewsCount: 460,
-    studentsCount: 1650,
-    lessonsCount: 32,
-    durationHours: 50,
-    format: 'Lớp Học Tương Tác Kèm Chấm Bài 1-1',
-    description: 'Rèn luyện ngữ điệu tự nhiên, công thức trả lời 3 bước cho Part 1-5 Speaking và kỹ thuật viết Email thương mại & Viết luận quan điểm Part 2-3 Writing.',
-    syllabus: [
-      { chapter: 'Chương 1', title: 'Phát âm nhấn trọng âm, nối âm tự nhiên', lessons: 6 },
-      { chapter: 'Chương 2', title: 'Mô tả tranh & Trả lời câu hỏi Part 1-3 Speaking', lessons: 8 },
-      { chapter: 'Chương 3', title: 'Kỹ năng đề xuất giải pháp & Trình bày quan điểm', lessons: 8 },
-      { chapter: 'Chương 4', title: 'Viết thư điện tử & Bài luận quan điểm Writing', lessons: 10 },
-    ],
-    perks: ['Giáo viên trực tiếp sửa phát âm & bài viết 1-1', 'Kho template câu trả lời ăn điểm cao', 'Phòng luyện nói AI chấm điểm phản xạ']
-  },
-  {
-    id: 'CRS-04',
-    title: 'Giải Đề Thi Thật ETS 2024 & Bẻ Khóa Bẫy Mới Nhất',
+    id: '11111111-1111-4111-8111-111111111102',
+    title: 'TOEIC Master 800+ Toàn Diện & Giải Đề Thực Chiến',
     category: 'practice',
-    level: 'Luyện đề cấp tốc (550 - 850)',
-    badge: 'Mới nhất 2024',
-    teacher: 'ThS. Nguyễn Minh Quân',
-    teacherTitle: 'Chuyên gia 985/990 TOEIC',
+    level: 'TOEIC 600+ -> 800+',
+    badge: 'Nâng cao',
+    teacher: 'Giang Vien Demo',
+    teacherTitle: 'Giảng viên TOEIC Master',
     teacherAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    thumbnail: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=600&auto=format&fit=crop&q=80',
-    price: 1890000,
+    thumbnail: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80',
+    price: 2200000,
     originalPrice: 3000000,
-    discountPercent: 37,
-    rating: 4.98,
-    reviewsCount: 880,
-    studentsCount: 2940,
-    lessonsCount: 28,
-    durationHours: 42,
-    format: 'Video Chữa Chi Tiết Từng Câu',
-    description: 'Chữa chi tiết 10 đề thi thật ETS 2024 mới nhất, phân tích toàn bộ bẫy từ vựng đồng âm, ngữ pháp lạ và mẹo phân bổ thời gian phòng thi.',
+    discountPercent: 27,
+    rating: 4.95,
+    reviewsCount: 86,
+    studentsCount: 1,
+    lessonsCount: 1,
+    durationHours: 60,
+    format: 'Tự học + Lớp TOEIC-800-K26B',
+    description: 'Chinh phục mốc 800-900+ TOEIC với bộ đề ETS mới nhất, phân tích bẫy Part 3, 4, 7 và luyện phản xạ tốc độ cao.',
     syllabus: [
-      { chapter: 'Chương 1', title: 'Chiến thuật phòng thi & Phân bổ 120 phút', lessons: 4 },
-      { chapter: 'Chương 2', title: 'Giải đề ETS 2024 Test 01 - 04 (Chi tiết LC & RC)', lessons: 8 },
-      { chapter: 'Chương 3', title: 'Giải đề ETS 2024 Test 05 - 08 (Nâng cao)', lessons: 8 },
-      { chapter: 'Chương 4', title: 'Giải đề ETS 2024 Test 09 - 10 & Tổng kết bẫy', lessons: 8 },
+      { chapter: 'Chương 1', title: 'Chuyên đề Bẫy hội thoại Part 3 & Bài nói chuyện Part 4', lessons: 1 },
     ],
-    perks: ['File PDF 10 đề bản quyền kèm audio chuẩn ETS', 'Bảng giải thích song ngữ từng câu chi tiết', 'Thi thử online bấm giờ thi thật không giới hạn']
+    perks: ['Chiến thuật giải đề ETS tốc độ cao', 'Phân tích chuyên sâu bẫy Part 3, 4, 7', 'Truy cập 365 ngày']
   },
   {
-    id: 'CRS-05',
-    title: 'Kho 1000 Từ Vựng TOEIC Cốt Lõi Đi Thi Chắc Chắn Gặp',
-    category: 'vocabulary',
-    level: 'Mọi cấp độ',
-    badge: 'Khóa bổ trợ',
-    teacher: 'Cô Trần Mai Lan',
-    teacherTitle: '990 TOEIC Tuyệt Đối',
-    teacherAvatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
-    thumbnail: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80',
-    price: 690000,
-    originalPrice: 1200000,
-    discountPercent: 43,
-    rating: 4.85,
-    reviewsCount: 650,
-    studentsCount: 4200,
-    lessonsCount: 20,
-    durationHours: 25,
-    format: 'Video + Flashcard Thông Minh',
-    description: 'Nắm chắc 1000 từ vựng cốt lõi phân theo 20 chủ đề thương mại (Finance, Marketing, Office, Travel, Human Resources...) kèm ví dụ câu ngữ cảnh.',
-    syllabus: [
-      { chapter: 'Chương 1', title: 'Từ vựng Hợp đồng, Mua sắm & Bảo hành', lessons: 5 },
-      { chapter: 'Chương 2', title: 'Từ vựng Tài chính, Ngân hàng & Kế toán', lessons: 5 },
-      { chapter: 'Chương 3', title: 'Từ vựng Nhân sự, Tuyển dụng & Đào tạo', lessons: 5 },
-      { chapter: 'Chương 4', title: 'Từ vựng Du lịch, Sự kiện & Nhà hàng', lessons: 5 },
-    ],
-    perks: ['Tặng bộ Flashcard học từ vựng thông minh', 'Bài kiểm tra trắc nghiệm sau mỗi bài học', 'Audio phát âm giọng Anh - Mỹ chuẩn']
-  },
-  {
-    id: 'CRS-06',
-    title: 'COMBO Toàn Năng: Từ Mất Gốc Lên 800+ TOEIC Chuyên Sâu',
-    category: 'combo',
-    level: '0 đến 800+ Điểm Cao',
-    badge: 'Tiết kiệm 50%',
-    teacher: 'Đội Ngũ Giảng Viên 980+ TOEIC',
-    teacherTitle: 'Hội đồng chuyên môn TOEIC Master',
+    id: '11111111-1111-4111-8111-111111111103',
+    title: 'IELTS Academic 6.5+ Foundation to Intensive',
+    category: 'ielts',
+    level: 'IELTS 4.5+ -> 6.5+',
+    badge: '4 Kỹ năng',
+    teacher: 'Giang Vien Demo',
+    teacherTitle: 'Giảng viên IELTS & TOEIC',
     teacherAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+    thumbnail: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&auto=format&fit=crop&q=80',
+    price: 3200000,
+    originalPrice: 4500000,
+    discountPercent: 29,
+    rating: 4.92,
+    reviewsCount: 64,
+    studentsCount: 1,
+    lessonsCount: 0,
+    durationHours: 72,
+    format: 'Kết hợp 4 kỹ năng',
+    description: 'Lộ trình bài bản 4 kỹ năng Nghe - Nói - Đọc - Viết chuẩn Cambridge, chấm chữa Writing Task 1 & 2 chi tiết.',
+    syllabus: [],
+    perks: ['Lộ trình 4 kỹ năng chuẩn Cambridge', 'Chấm chữa Writing Task 1 & 2', 'Truy cập 365 ngày']
+  },
+  {
+    id: '4ADE7933-81CA-42A7-BE7D-09269B3C7A10',
+    title: 'DEMO 20261212 - TOEIC: Luyện đề tổng hợp mục tiêu 800+',
+    category: 'practice',
+    level: 'Cơ bản -> 800+',
+    badge: 'Demo SQL',
+    teacher: 'GV Demo 01 (20261212)',
+    teacherTitle: 'Giảng viên Demo',
+    teacherAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+    thumbnail: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=600&auto=format&fit=crop&q=80',
+    price: 20000,
+    originalPrice: 20000,
+    discountPercent: 0,
+    rating: 4.9,
+    reviewsCount: 5,
+    studentsCount: 5,
+    lessonsCount: 0,
+    durationHours: 20,
+    format: 'Tự học • 180 ngày',
+    description: 'Khóa luyện đề tổng hợp TOEIC hướng tới mục tiêu 800+, kết hợp Listening và Reading, quản lý thời gian và phân tích câu hỏi suy luận bằng đề thực hành.',
+    syllabus: [],
+    perks: ['Đề thực hành tổng hợp Listening & Reading', 'Lớp TOEIC Luyện đề mục tiêu 800+']
+  },
+  {
+    id: 'F8BC4D24-318F-44EB-9646-D03D397471C1',
+    title: 'DEMO 20261212 - TOEIC: Từ vựng thương mại 700+',
+    category: 'vocabulary',
+    level: 'Cơ bản -> 700+',
+    badge: 'Demo SQL',
+    teacher: 'GV Demo 03 (20261212)',
+    teacherTitle: 'Giảng viên Demo',
+    teacherAvatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+    thumbnail: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=600&auto=format&fit=crop&q=80',
+    price: 19000,
+    originalPrice: 19000,
+    discountPercent: 0,
+    rating: 4.85,
+    reviewsCount: 5,
+    studentsCount: 5,
+    lessonsCount: 0,
+    durationHours: 18,
+    format: 'Tự học • 180 ngày',
+    description: 'Khóa học TOEIC mẫu tập trung vào từ vựng thương mại, công sở và dịch vụ. Học viên thực hành từ vựng về đơn hàng, vận chuyển, hóa đơn, họp hành và chăm sóc khách hàng.',
+    syllabus: [],
+    perks: ['Từ vựng thương mại & công sở trọng tâm', 'Lớp TOEIC Từ vựng thương mại 700+']
+  },
+  {
+    id: 'B9ED67AC-EFAA-4837-AE46-C6DC4C17BBA4',
+    title: 'DEMO 20261212 - TOEIC: Nền tảng từ vựng và ngữ pháp 350+',
+    category: 'beginner',
+    level: 'Cơ bản -> 350+',
+    badge: 'Demo SQL',
+    teacher: 'GV Demo 01 (20261212)',
+    teacherTitle: 'Giảng viên Demo',
+    teacherAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
     thumbnail: 'https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?w=600&auto=format&fit=crop&q=80',
-    price: 3690000,
-    originalPrice: 7400000,
-    discountPercent: 50,
-    rating: 4.99,
-    reviewsCount: 1820,
-    studentsCount: 6300,
-    lessonsCount: 94,
-    durationHours: 130,
-    format: 'Trọn Gói 3 Khóa Học Toàn Diện',
-    description: 'Gói giải pháp trọn đời gồm: Khóa Nền tảng (0-450) + Khóa Bứt phá (750+) + Khóa Luyện đề ETS 2024. Tiết kiệm 50% chi phí.',
-    syllabus: [
-      { chapter: 'Khóa 1', title: 'Giai đoạn 1: Nền tảng ngữ âm & ngữ pháp (0-450)', lessons: 36 },
-      { chapter: 'Khóa 2', title: 'Giai đoạn 2: Bứt phá kỹ năng & bẻ bẫy (450-750+)', lessons: 48 },
-      { chapter: 'Khóa 3', title: 'Giai đoạn 3: Luyện 10 đề ETS thi thật (750-850+)', lessons: 10 },
-    ],
-    perks: ['Tặng đầy đủ Ebook + Flashcard + 20 đề thi online', 'Gặp gỡ giảng viên giải đáp thắc mắc hàng tuần', 'Cam kết đầu ra bằng văn bản có giá trị pháp lý']
+    price: 10000,
+    originalPrice: 10000,
+    discountPercent: 0,
+    rating: 4.88,
+    reviewsCount: 5,
+    studentsCount: 5,
+    lessonsCount: 0,
+    durationHours: 10,
+    format: 'Tự học • 180 ngày',
+    description: 'Khóa học nền tảng TOEIC 350+, củng cố từ vựng công việc, cấu trúc câu, từ loại và ngữ pháp cơ bản qua các tình huống quen thuộc.',
+    syllabus: [],
+    perks: ['Xây dựng nền tảng ngữ pháp & từ vựng công việc', 'Lớp TOEIC Nền tảng 350+']
   }
 ];
 
 const CATEGORIES = [
   { id: 'all', label: 'Tất cả' },
-  { id: 'beginner', label: 'Mất gốc (0-450+)' },
-  { id: 'intermediate', label: 'Bứt phá (750+)' },
-  { id: 'practice', label: 'Giải đề ETS 2024' },
-  { id: 'speaking_writing', label: 'Speaking & Writing' },
-  { id: 'combo', label: 'Combo tiết kiệm' },
+  { id: 'beginner', label: 'Cơ bản (350 - 450+)' },
+  { id: 'intermediate', label: 'Trung cấp (550 - 650+)' },
+  { id: 'practice', label: 'Luyện đề (800+)' },
+  { id: 'vocabulary', label: 'Từ vựng (700+)' },
+  { id: 'ielts', label: 'IELTS Academic' },
 ];
 
 export default function CourseStorePage() {
@@ -299,7 +275,7 @@ export default function CourseStorePage() {
     }
   }, [location.search, isAuthenticated, user?.vaiTro, navigate, toast]);
 
-  const [couponCode, setCouponCode] = useState('TOEICMASTER2026');
+  const [couponCode, setCouponCode] = useState('TOEIC20');
   const [couponApplied, setCouponApplied] = useState(false);
   const [couponDiscountValue, setCouponDiscountValue] = useState(0);
   const [couponTargetCourseId, setCouponTargetCourseId] = useState(null);
@@ -333,9 +309,10 @@ export default function CourseStorePage() {
             : [];
         const nextPending = {};
         for (const row of orderRows) {
-          const st = String(row.trang_thai || '').toLowerCase();
-          if ((st === 'cho thanh toan' || st === 'pending') && row.ma_khoa_hoc) {
-            nextPending[String(row.ma_khoa_hoc).toLowerCase()] = row;
+          const st = String(row.trangThai || row.trang_thai || '').toLowerCase();
+          const cId = row.khoaHoc?.id || row.ma_khoa_hoc;
+          if ((st === 'cho thanh toan' || st === 'pending') && cId) {
+            nextPending[String(cId).toLowerCase()] = row;
           }
         }
         setPendingOrdersByCourse(nextPending);
@@ -432,13 +409,22 @@ export default function CourseStorePage() {
   const getPendingOrderForCourse = (courseId) => pendingOrdersByCourse[String(courseId || '').toLowerCase()] || null;
 
   const handleOpenPendingOrderQr = async (pendingOrder, course) => {
-    const orderId = pendingOrder?.ma_don_hang;
+    const orderId = pendingOrder?.id || pendingOrder?.ma_don_hang;
     if (!orderId) return;
     try {
       const res = await studentPortalService.getOrderQrPayment(orderId);
       const qrData = res?.data || res;
       if (qrData) {
-        setQrOrders([{ ...qrData, courseId: course?.id || pendingOrder?.ma_khoa_hoc }]);
+        setQrOrders([
+          {
+            ...qrData,
+            orderId: qrData.orderId || orderId,
+            courseId: course?.id || qrData.courseId || pendingOrder?.khoaHoc?.id || pendingOrder?.ma_khoa_hoc,
+            courseTitle: qrData.courseTitle || course?.title || pendingOrder?.khoaHoc?.tieuDe,
+            finalAmount: qrData.finalAmount ?? pendingOrder?.thanhTien,
+            transferContent: qrData.paymentInfo?.transferContent || pendingOrder?.transferContent,
+          },
+        ]);
         setIsQrModalOpen(true);
         return;
       }
@@ -496,7 +482,7 @@ export default function CourseStorePage() {
   const flashSaleCourse =
     activeCourseList.find((c) => c.category === 'combo') ||
     activeCourseList[0] ||
-    STORE_COURSES[5];
+    STORE_COURSES[0];
   const cartContainsUnavailableCourse = cart.some(
     (item) => !sqlCourses.some((course) => String(course.id).toLowerCase() === String(item.id).toLowerCase())
   );
@@ -606,8 +592,9 @@ export default function CourseStorePage() {
           {/* Logo TOEIC Master */}
           <button
             type="button"
-            onClick={() => navigate('/store')}
-            className="flex items-center gap-2.5 text-left shrink-0 rounded-lg focus-visible:outline-none"
+            onClick={() => navigate('/')}
+            title="Về trang chủ Landing Page"
+            className="flex items-center gap-2.5 text-left shrink-0 rounded-lg hover:opacity-90 transition-opacity focus-visible:outline-none cursor-pointer"
           >
             <div className="w-9 h-9 rounded-lg bg-blue-700 flex items-center justify-center text-white">
               <Award className="w-5 h-5" />
@@ -835,11 +822,15 @@ export default function CourseStorePage() {
               <div className="flex items-center justify-between gap-3 pt-1">
                 <div>
                   <span className="text-base font-bold text-slate-900 dark:text-white tabular-nums">
-                    {Number(flashSaleCourse.price || 0).toLocaleString('vi-VN')} đ
+                    {Number(flashSaleCourse.price || 0) === 0
+                      ? 'Miễn phí'
+                      : `${Number(flashSaleCourse.price || 0).toLocaleString('vi-VN')} đ`}
                   </span>
-                  <span className="text-xs text-slate-400 line-through ml-2 tabular-nums">
-                    {Number(flashSaleCourse.originalPrice || 0).toLocaleString('vi-VN')} đ
-                  </span>
+                  {Number(flashSaleCourse.originalPrice || 0) > Number(flashSaleCourse.price || 0) && (
+                    <span className="text-xs text-slate-400 line-through ml-2 tabular-nums">
+                      {Number(flashSaleCourse.originalPrice || 0).toLocaleString('vi-VN')} đ
+                    </span>
+                  )}
                 </div>
                 {renderCourseCta(flashSaleCourse, { compact: true })}
               </div>
@@ -1051,18 +1042,22 @@ export default function CourseStorePage() {
                 <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-base font-bold text-slate-900 dark:text-white tabular-nums">
-                      {Number(course.price || 0).toLocaleString('vi-VN')} đ
+                      {Number(course.price || 0) === 0
+                        ? 'Miễn phí'
+                        : `${Number(course.price || 0).toLocaleString('vi-VN')} đ`}
                     </div>
-                    <div className="flex items-center gap-1.5 text-xs tabular-nums">
-                      <span className="text-slate-400 line-through">
-                        {Number(course.originalPrice || 0).toLocaleString('vi-VN')} đ
-                      </span>
-                      {course.discountPercent > 0 && (
-                        <span className="font-semibold text-rose-600 dark:text-rose-400">
-                          -{course.discountPercent}%
+                    {Number(course.originalPrice || 0) > Number(course.price || 0) && (
+                      <div className="flex items-center gap-1.5 text-xs tabular-nums">
+                        <span className="text-slate-400 line-through">
+                          {Number(course.originalPrice || 0).toLocaleString('vi-VN')} đ
                         </span>
-                      )}
-                    </div>
+                        {course.discountPercent > 0 && (
+                          <span className="font-semibold text-rose-600 dark:text-rose-400">
+                            -{course.discountPercent}%
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {renderCourseCta(course)}
@@ -1184,11 +1179,15 @@ export default function CourseStorePage() {
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <span className="text-xl font-bold text-slate-900 dark:text-white tabular-nums">
-                  {Number(selectedCourseDetail.price || 0).toLocaleString('vi-VN')} đ
+                  {Number(selectedCourseDetail.price || 0) === 0
+                    ? 'Miễn phí'
+                    : `${Number(selectedCourseDetail.price || 0).toLocaleString('vi-VN')} đ`}
                 </span>
-                <span className="text-xs text-slate-400 line-through ml-2 tabular-nums">
-                  {Number(selectedCourseDetail.originalPrice || 0).toLocaleString('vi-VN')} đ
-                </span>
+                {Number(selectedCourseDetail.originalPrice || 0) > Number(selectedCourseDetail.price || 0) && (
+                  <span className="text-xs text-slate-400 line-through ml-2 tabular-nums">
+                    {Number(selectedCourseDetail.originalPrice || 0).toLocaleString('vi-VN')} đ
+                  </span>
+                )}
               </div>
               <div className="flex gap-2">
                 {isCourseOwned(selectedCourseDetail.id) ? (

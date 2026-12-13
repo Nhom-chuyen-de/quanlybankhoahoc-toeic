@@ -4,7 +4,8 @@
  * Sử dụng Fetch API tiêu chuẩn, tự động gắn JWT Bearer token và chuẩn hóa phản hồi/lỗi.
  */
 
-const BASE_URL = import.meta.env?.VITE_API_URL || 'http://localhost:5000/api/v1';
+const BASE_URL =
+  import.meta.env?.VITE_API_URL || (import.meta.env?.PROD ? '/api/v1' : 'http://localhost:5000/api/v1');
 
 /**
  * Lấy token xác thực từ LocalStorage
@@ -109,7 +110,7 @@ export const teacherService = {
   getCourses: (params = {}) => {
     const qs = new URLSearchParams();
     if (params.q) qs.append('q', params.q);
-    if (params.status) qs.append('status', params.status);
+    if (params.trangThai || params.status) qs.append('trangThai', params.trangThai || params.status);
     if (params.page) qs.append('page', params.page);
     if (params.limit) qs.append('limit', params.limit);
     const query = qs.toString();
@@ -203,7 +204,7 @@ export const teacherService = {
   getClasses: (params = {}) => {
     const qs = new URLSearchParams();
     if (params.q) qs.append('q', params.q);
-    if (params.status) qs.append('status', params.status);
+    if (params.trangThai || params.status) qs.append('trangThai', params.trangThai || params.status);
     if (params.page) qs.append('page', params.page);
     if (params.limit) qs.append('limit', params.limit);
     const query = qs.toString();
@@ -265,6 +266,7 @@ export const teacherService = {
   getGradingPending: (params = {}) => {
     const qs = new URLSearchParams();
     if (params.classId) qs.append('classId', params.classId);
+    if (params.status) qs.append('status', params.status);
     if (params.page) qs.append('page', params.page);
     if (params.limit) qs.append('limit', params.limit);
     const query = qs.toString();
@@ -328,6 +330,9 @@ export const teacherService = {
   /* ==========================================================================
      GIAI ĐOẠN 5: REPORTS & SUPPORT
      ========================================================================== */
+  getReports: () =>
+    teacherRequest('/reports'),
+
   getOverviewReport: () =>
     teacherRequest('/reports/overview'),
 
@@ -342,7 +347,7 @@ export const teacherService = {
 
   getTickets: (params = {}) => {
     const qs = new URLSearchParams();
-    if (params.status) qs.append('status', params.status);
+    if (params.trangThai || params.status) qs.append('trangThai', params.trangThai || params.status);
     const query = qs.toString();
     return teacherRequest(`/support/tickets${query ? `?${query}` : ''}`);
   },

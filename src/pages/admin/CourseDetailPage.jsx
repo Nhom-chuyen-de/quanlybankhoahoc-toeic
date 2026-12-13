@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, BookOpen, Layers, Users, School, Video, FileText,
-  Headphones, HelpCircle, Plus, Clock, Award,
+  Headphones, HelpCircle, Clock, Award,
   Calendar, DollarSign, Tag, ChevronDown, ChevronRight,
   Pencil, ExternalLink, Info, Eye, EyeOff, Target, Monitor,
   Search, CheckCircle2, XCircle
@@ -17,7 +17,6 @@ import Modal from '../../components/ui/Modal';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import { useToastContext } from '../../contexts/ToastContext';
-import { mockCoursesList, mockCourseEnrollments } from '../../mock/training';
 import { courseService } from '../../services/adminService';
 import { COURSE_LEVEL, COURSE_FORMAT, MODERATION_STATUS } from '../../constants/enums';
 
@@ -112,19 +111,36 @@ export default function CourseDetailPage() {
   const navigate = useNavigate();
   const toast = useToastContext();
 
-  const fallbackCourse = useMemo(() => mockCoursesList.find((c) => c.id === id) || mockCoursesList[0], [id]);
-  const [course, setCourse] = useState(fallbackCourse);
+  const [course, setCourse] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [previewLesson, setPreviewLesson] = useState(null);
+  const [students, setStudents] = useState([]);
+
   useEffect(() => {
     let cancelled = false;
+    setIsLoading(true);
     Promise.all([courseService.getCourseById(id), courseService.getEnrollments(id)])
       .then(([courseData, enrollmentData]) => {
         if (cancelled) return;
-        const toDate = (value) => value ? new Date(value).toLocaleDateString('vi-VN') : null;
+        const toDate = (value) => (value ? new Date(value).toLocaleDateString('vi-VN') : null);
         setCourse(courseData);
-        setStudents(enrollmentData.map((student) => ({ ...student, expireDate: toDate(student.expireDate), startDate: toDate(student.startDate) })));
+        setStudents(
+          (enrollmentData || []).map((student) => ({
+            ...student,
+            expireDate: toDate(student.expireDate),
+            startDate: toDate(student.startDate),
+          }))
+        );
       })
-      .catch((error) => toast.error(error.message || 'Không tải được dữ liệu khóa học.'));
-    return () => { cancelled = true; };
+      .catch((error) => {
+        if (!cancelled) toast.error(error.message || 'Không tải được dữ liệu khóa học.');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   const [collapsedChapters, setCollapsedChapters] = useState({});
@@ -133,14 +149,7 @@ export default function CourseDetailPage() {
     setCollapsedChapters((prev) => ({ ...prev, [chapterId]: !prev[chapterId] }));
   };
 
-  const modCfg = MODERATION_STATUS[course.moderationStatus] || MODERATION_STATUS.pending;
-
-  // ── State quản lý tab Học viên đăng ký ──
-  const [students, setStudents] = useState(() => {
-    return course.students && course.students.length > 0
-      ? course.students
-      : mockCourseEnrollments;
-  });
+  const modCfg = MODERATION_STATUS[course?.moderationStatus] || MODERATION_STATUS.pending;
 
   const [studentSearch, setStudentSearch] = useState('');
   const [studentStatusFilter, setStudentStatusFilter] = useState('');
@@ -299,6 +308,22 @@ export default function CourseDetailPage() {
     return formatYyyyMmDd(minD);
   }, [extendStudent, today]);
 
+  if (isLoading && !course) {
+    return (
+      <div className="p-8 text-center text-sm text-slate-500">Đang tải chi tiết khóa học...</div>
+    );
+  }
+  if (!course) {
+    return (
+      <div className="p-8 text-center space-y-3">
+        <p className="text-sm text-slate-500">Không tìm thấy khóa học hoặc dữ liệu đã bị xóa.</p>
+        <Button size="sm" variant="secondary" onClick={() => navigate('/admin/khoa-hoc')}>
+          Quay lại danh sách khóa học
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* ─── Breadcrumb + Header ──────────────────────────────────────────────── */}
@@ -335,7 +360,7 @@ export default function CourseDetailPage() {
               )}
               {/* Trạng thái duyệt */}
               <ModerationBadge status={course.moderationStatus} />
-              <Button size="sm" variant="secondary" icon={Pencil} onClick={() => toast.wip()}>
+              <Button size="sm" variant="secondary" icon={Pencil} onClick={() => navigate(`/admin/khoa-hoc?edit=${course.id}`)}>
                 Chỉnh sửa
               </Button>
             </div>
@@ -412,7 +437,7 @@ export default function CourseDetailPage() {
                             label="Học phí"
                             icon={DollarSign}
                             value={
-                              <span className={`font-semibold text-sm ${!course.price ? 'text-amber-600' : 'text-blue-700 dark:text-blue-400'}`}>
+                              <span className={`font-semibold text-sm ${course.price === null || course.price === undefined ? 'text-amber-600' : 'text-blue-700 dark:text-blue-400'}`}>
                                 {formatVnd(course.price)}
                               </span>
                             }
@@ -509,9 +534,6 @@ export default function CourseDetailPage() {
                         Tổng số {course.chapters?.length || 0} chương • {course.totalLessons || 0} bài học
                       </p>
                     </div>
-                    <Button size="sm" icon={Plus} onClick={() => toast.wip()}>
-                      Thêm chương mới
-                    </Button>
                   </div>
 
                   {(!course.chapters || course.chapters.length === 0) ? (
@@ -540,17 +562,10 @@ export default function CourseDetailPage() {
                                 <div>
                                   <span className="font-semibold text-gray-900 dark:text-gray-100 text-sm">{chp.title}</span>
                                   <span className="text-xs text-gray-400 ml-2 font-mono">
-                                    ({chp.lessons?.length || 0} bài học • {chp.duration})
+                                    ({chp.lessons?.length || 0} bài học • {chp.duration || '0 phút'})
                                   </span>
                                 </div>
                               </div>
-                              <Button
-                                size="xs"
-                                variant="ghost"
-                                onClick={(e) => { e.stopPropagation(); toast.wip(); }}
-                              >
-                                + Bài học
-                              </Button>
                             </div>
 
                             {!isCollapsed && (
@@ -576,7 +591,7 @@ export default function CourseDetailPage() {
                                         <span className="font-mono text-[11px]">{lesson.duration}</span>
                                         <button
                                           type="button"
-                                          onClick={() => toast.wip()}
+                                          onClick={() => setPreviewLesson({ ...lesson, chapterTitle: chp.title })}
                                           className="text-blue-700 dark:text-blue-400 hover:underline text-xs font-medium"
                                         >
                                           Xem trước
@@ -1010,6 +1025,35 @@ export default function CourseDetailPage() {
         cancelLabel="Hủy"
         variant="danger"
       />
+
+      <Modal
+        isOpen={!!previewLesson}
+        onClose={() => setPreviewLesson(null)}
+        title={previewLesson ? `Chi tiết bài học: ${previewLesson.title}` : 'Chi tiết bài học'}
+        size="md"
+        footer={
+          <div className="flex justify-end w-full gap-2">
+            <Link to="/admin/kiem-duyet">
+              <Button variant="secondary" size="sm">Đi tới Duyệt nội dung</Button>
+            </Link>
+            <Button size="sm" onClick={() => setPreviewLesson(null)}>Đóng</Button>
+          </div>
+        }
+      >
+        {previewLesson && (
+          <div className="space-y-3 text-sm">
+            <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-1.5 text-xs">
+              <p><span className="text-slate-400">Chương:</span> <strong>{previewLesson.chapterTitle}</strong></p>
+              <p><span className="text-slate-400">Loại bài:</span> <strong>{lessonTypeConfig[previewLesson.type]?.label || previewLesson.type}</strong></p>
+              <p><span className="text-slate-400">Thời lượng:</span> <strong>{previewLesson.duration || '—'}</strong></p>
+              <p><span className="text-slate-400">Kiểm duyệt:</span> <strong>{previewLesson.moderationStatus || 'pending'}</strong></p>
+              {previewLesson.rejectionReason && (
+                <p className="text-rose-600"><span className="text-slate-400">Lý do từ chối:</span> {previewLesson.rejectionReason}</p>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -119,35 +119,29 @@ export default function CertificatesPage() {
 
     const enrollment = completedEnrollments.find((en) => en.id === selectedEnrollmentId);
     if (!enrollment) { showToast('Ghi danh đã chọn không còn đủ điều kiện cấp chứng chỉ.', 'error'); return; }
-    const generatedCertNum = `CERT-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const generatedCertNum = `CERT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     try {
       await certificateService.create({ enrollmentId: selectedEnrollmentId, certificateNumber: generatedCertNum, expiresAt: newCertExpiry || null });
     } catch (error) { showToast(error.message || 'Không cấp được chứng chỉ.', 'error'); return; }
 
-    const newCert = {
-      id: `cert-${Date.now()}`,
-      certificateNumber: generatedCertNum,
-      student: {
-        name: enrollment.studentName,
-        email: enrollment.studentEmail,
-        avatar: enrollment.studentAvatar
-      },
-      courseName: enrollment.courseName,
-      courseCategory: enrollment.courseCategory,
-      issueDate: '01/11/2026',
-      expiryDate: newCertExpiry ? newCertExpiry.split('-').reverse().join('/') : '01/11/2028',
-      score: enrollment.score,
-      grade: enrollment.grade,
-      status: 'valid'
-    };
-
-    setCertificates([newCert, ...certificates]);
-    setCompletedEnrollments((items) => items.filter((item) => item.id !== selectedEnrollmentId));
+    await loadCertificateData();
     setIssueModalOpen(false);
     setSelectedEnrollmentId('');
     setNewCertExpiry('');
-    showToast(`Đã cấp chứng chỉ ${newCert.certificateNumber} cho học viên ${newCert.student.name}!`);
+    showToast(`Đã cấp chứng chỉ ${generatedCertNum} cho học viên ${enrollment.studentName}!`);
+  };
+
+  const handlePrintCertificate = (cert) => {
+    if (!cert) return;
+    const esc = (v) => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    const win = window.open('', '_blank', 'width=920,height=680');
+    if (!win) {
+      showToast('Trình duyệt đang chặn cửa sổ bật lên để in chứng chỉ.', 'error');
+      return;
+    }
+    win.document.write(`<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Chứng chỉ ${esc(cert.certificateNumber)}</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#0f172a;background:#fff} .frame{border:4px double #b45309;padding:40px;text-align:center;max-width:780px;margin:0 auto} h1{color:#1d4ed8;margin:16px 0} .code{font-family:monospace;color:#64748b} .meta{display:flex;justify-content:space-between;margin-top:36px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:13px}</style></head><body><div class="frame"><p style="font-size:12px;letter-spacing:2px;color:#b45309;font-weight:700">HỆ THỐNG ĐÀO TẠO TOEIC &amp; IELTS TRỰC TUYẾN</p><h2>CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC</h2><p class="code">Mã xác thực: ${esc(cert.certificateNumber)}</p><p>Chứng nhận học viên</p><h1>${esc(cert.student?.name)}</h1><p>${esc(cert.student?.email)}</p><p style="margin-top:18px">Đã hoàn thành chương trình đào tạo:</p><h3>${esc(cert.courseName)}</h3><div class="meta"><div style="text-align:left">Ngày cấp: <strong>${esc(cert.issueDate)}</strong><br/>Hạn hiệu lực: <strong>${esc(cert.expiryDate || 'Vô thời hạn')}</strong></div><div style="text-align:right"><strong>HỘI ĐỒNG ĐÀO TẠO</strong><br/>Trạng thái: ${esc(statusConfig[cert.status]?.label || cert.status)}</div></div></div><script>window.onload=()=>window.print();</script></body></html>`);
+    win.document.close();
   };
 
   // Certificates Table Columns (Xóa dòng "Xếp loại" và "Kết quả" dưới tên khóa học / số chứng chỉ)
@@ -584,11 +578,11 @@ export default function CertificatesPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => showToast('Đang tải file PDF chứng chỉ...')}
+                  onClick={() => handlePrintCertificate(selectedCert)}
                   className="flex items-center gap-1.5"
                 >
                   <Download className="w-4 h-4" />
-                  Tải PDF
+                  Tải / In PDF
                 </Button>
                 <Button
                   size="sm"

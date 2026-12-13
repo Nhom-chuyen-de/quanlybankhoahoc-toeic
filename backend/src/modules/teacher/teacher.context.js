@@ -310,14 +310,26 @@ export async function runInTeacherContext(userId, callback, deps = {}) {
     }
 
     // 3. Khởi tạo Dedicated ConnectionPool với pool.max = 1 (100% Public API)
-    dedicatedPool = createPool({
+    const rawServer = String(ENV.DB.server || 'localhost').trim();
+    const dbConfig = {
       ...ENV.DB,
       pool: {
         min: 0,
         max: 1,
         idleTimeoutMillis: 1000,
       },
-    });
+    };
+    if (rawServer.includes('\\')) {
+      const [host, instanceName] = rawServer.split('\\');
+      dbConfig.server = !host || host === '.' ? 'localhost' : host;
+      delete dbConfig.port;
+      if (instanceName) {
+        dbConfig.options = { ...(ENV.DB.options || {}), instanceName };
+      }
+    } else if (rawServer === '.') {
+      dbConfig.server = 'localhost';
+    }
+    dedicatedPool = createPool(dbConfig);
 
     // 4. Kết nối tới SQL Server (không lộ connErr.message ra ngoài)
     try {

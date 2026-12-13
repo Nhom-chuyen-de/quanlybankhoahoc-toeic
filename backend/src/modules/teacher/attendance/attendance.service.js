@@ -18,7 +18,7 @@ const ALLOWED_ATTENDANCE_STATUS = ['co mat', 'vang mat', 'di tre', 'co phep'];
  * @returns {Promise<{schedule: object, attendance: Array}>}
  */
 export async function getAttendanceList(teacherId, scheduleId) {
-  if (!scheduleId || typeof scheduleId !== 'string') {
+  if (!scheduleId || typeof scheduleId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(scheduleId.trim())) {
     const err = new Error('Mã buổi học không hợp lệ.');
     err.statusCode = 400;
     err.isSafeMessage = true;
@@ -55,29 +55,35 @@ export async function getAttendanceList(teacherId, scheduleId) {
       throw err;
     }
 
-    // Tự động đồng bộ học viên đã mua khóa học của lớp này vào dbo.ghi_danh nếu chưa có
-    await request
-      .input('SyncClassId', sql.UniqueIdentifier, schedule.lopHocId)
-      .query(`
-        INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
-        SELECT DISTINCT @SyncClassId, dh.ma_hoc_vien, N'dang hoc'
-        FROM dbo.lop_hoc lop
-        INNER JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_khoa_hoc = lop.khoa_hoc_id
-        INNER JOIN dbo.don_hang dh ON dh.ma_don_hang = ctdh.ma_don_hang
-        WHERE lop.id = @SyncClassId
-          AND LOWER(ISNULL(dh.trang_thai, N'')) IN (N'da thanh toan', N'paid')
-          AND NOT EXISTS (
-            SELECT 1 FROM dbo.ghi_danh gd
-            WHERE gd.lop_hoc_id = @SyncClassId AND gd.hoc_vien_id = dh.ma_hoc_vien
-          );
-      `);
-
     if (String(schedule.giaoVienId || '').toLowerCase() !== String(teacherId || '').toLowerCase()) {
       const err = new Error('Bạn không có quyền xem điểm danh của buổi học này.');
       err.statusCode = 403;
       err.isSafeMessage = true;
       throw err;
     }
+
+    // Chỉ đồng bộ sau khi xác thực quyền giảng viên & giới hạn theo sĩ số/trạng thái đăng ký hợp lệ
+    await request
+      .input('SyncClassId', sql.UniqueIdentifier, schedule.lopHocId)
+      .query(`
+        INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
+        SELECT DISTINCT @SyncClassId, dk.ma_hoc_vien, N'dang hoc'
+        FROM dbo.lop_hoc lop
+        INNER JOIN dbo.dang_ky_khoa_hoc dk ON dk.ma_khoa_hoc = lop.khoa_hoc_id
+        INNER JOIN dbo.nguoi_dung nd ON nd.id = dk.ma_hoc_vien
+        WHERE lop.id = @SyncClassId
+          AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
+          AND nd.trang_thai = N'dang hoat dong'
+          AND nd.vai_tro = N'hoc vien'
+          AND (
+            lop.si_so_toi_da IS NULL
+            OR (SELECT COUNT(*) FROM dbo.ghi_danh g WHERE g.lop_hoc_id = lop.id AND g.trang_thai = N'dang hoc') < lop.si_so_toi_da
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM dbo.ghi_danh gd
+            WHERE gd.lop_hoc_id = @SyncClassId AND gd.hoc_vien_id = dk.ma_hoc_vien
+          );
+      `);
 
     // 2. Lấy danh sách toàn bộ học viên đang học trong lớp và bản ghi điểm danh nếu có
     request.input('LopHocId', sql.UniqueIdentifier, schedule.lopHocId);
@@ -147,16 +153,16 @@ export async function saveAttendance(teacherId, scheduleId, payload = {}) {
     }
   }
 
-  return runInTeacherContext(teacherId, async (request) => {
+  return runInTeacherContext(teacherId, async (request, tx) => {
     request
       .input('TeacherId', sql.UniqueIdentifier, teacherId)
       .input('ScheduleId', sql.UniqueIdentifier, scheduleId);
 
-    // 1. Kiểm tra buổi học, quyền giảng viên và không phải buổi học tương lai
+    // 1. Kiểm tra buổi học và quyền giảng viên
     const scheduleRes = await request.query(`
       SELECT 
         lh.id,
-        lh.lop_hoc_id,
+        lh.lop_hoc_id AS lopHocId,
         lh.giao_vien_id,
         lh.ngay_hoc,
         CAST(SYSDATETIME() AS DATE) AS today
@@ -172,23 +178,6 @@ export async function saveAttendance(teacherId, scheduleId, payload = {}) {
       throw err;
     }
 
-    // Tự động đồng bộ học viên đã mua khóa học của lớp này vào dbo.ghi_danh nếu chưa có
-    await request
-      .input('SyncClassId', sql.UniqueIdentifier, schedule.lopHocId)
-      .query(`
-        INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
-        SELECT DISTINCT @SyncClassId, dh.ma_hoc_vien, N'dang hoc'
-        FROM dbo.lop_hoc lop
-        INNER JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_khoa_hoc = lop.khoa_hoc_id
-        INNER JOIN dbo.don_hang dh ON dh.ma_don_hang = ctdh.ma_don_hang
-        WHERE lop.id = @SyncClassId
-          AND LOWER(ISNULL(dh.trang_thai, N'')) IN (N'da thanh toan', N'paid')
-          AND NOT EXISTS (
-            SELECT 1 FROM dbo.ghi_danh gd
-            WHERE gd.lop_hoc_id = @SyncClassId AND gd.hoc_vien_id = dh.ma_hoc_vien
-          );
-      `);
-
     if (String(schedule.giao_vien_id || '').toLowerCase() !== String(teacherId || '').toLowerCase()) {
       const err = new Error('Bạn không có quyền thực hiện điểm danh cho buổi học này.');
       err.statusCode = 403;
@@ -196,7 +185,32 @@ export async function saveAttendance(teacherId, scheduleId, payload = {}) {
       throw err;
     }
 
-    if (new Date(schedule.ngay_hoc) > new Date(schedule.today)) {
+    // Chỉ đồng bộ sau khi xác thực quyền giảng viên & giới hạn theo sĩ số/trạng thái đăng ký hợp lệ
+    await request
+      .input('SyncClassId', sql.UniqueIdentifier, schedule.lopHocId)
+      .query(`
+        INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
+        SELECT DISTINCT @SyncClassId, dk.ma_hoc_vien, N'dang hoc'
+        FROM dbo.lop_hoc lop
+        INNER JOIN dbo.dang_ky_khoa_hoc dk ON dk.ma_khoa_hoc = lop.khoa_hoc_id
+        INNER JOIN dbo.nguoi_dung nd ON nd.id = dk.ma_hoc_vien
+        WHERE lop.id = @SyncClassId
+          AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
+          AND nd.trang_thai = N'dang hoat dong'
+          AND nd.vai_tro = N'hoc vien'
+          AND (
+            lop.si_so_toi_da IS NULL
+            OR (SELECT COUNT(*) FROM dbo.ghi_danh g WHERE g.lop_hoc_id = lop.id AND g.trang_thai = N'dang hoc') < lop.si_so_toi_da
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM dbo.ghi_danh gd
+            WHERE gd.lop_hoc_id = @SyncClassId AND gd.hoc_vien_id = dk.ma_hoc_vien
+          );
+      `);
+
+    const scheduleDate = new Date(schedule.ngay_hoc).toISOString().slice(0, 10);
+    const todayDate = new Date(schedule.today).toISOString().slice(0, 10);
+    if (scheduleDate > todayDate) {
       const err = new Error('Không thể điểm danh cho buổi học trong tương lai.');
       err.statusCode = 400;
       err.isSafeMessage = true;
@@ -206,7 +220,7 @@ export async function saveAttendance(teacherId, scheduleId, payload = {}) {
     // 2. Thực hiện Upsert từng bản ghi điểm danh
     let count = 0;
     for (const record of records) {
-      const subReq = new sql.Request(request.transaction);
+      const subReq = tx ? tx.request() : new sql.Request(request.parent);
       subReq
         .input('ScheduleId', sql.UniqueIdentifier, scheduleId)
         .input('StudentId', sql.UniqueIdentifier, record.hocVienId)
@@ -247,7 +261,7 @@ export async function saveAttendance(teacherId, scheduleId, payload = {}) {
  * @returns {Promise<object>}
  */
 export async function getAttendanceStatsByClass(teacherId, classId) {
-  if (!classId || typeof classId !== 'string') {
+  if (!classId || typeof classId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(classId.trim())) {
     const err = new Error('Mã lớp học không hợp lệ.');
     err.statusCode = 400;
     err.isSafeMessage = true;

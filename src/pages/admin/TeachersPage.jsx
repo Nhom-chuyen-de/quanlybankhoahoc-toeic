@@ -2,7 +2,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Star, Search, Phone, Mail, BookOpen, Eye, Pencil
+  Star, Phone, Mail, BookOpen, Eye, Pencil
 } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
 import SearchBar from '../../components/shared/SearchBar';

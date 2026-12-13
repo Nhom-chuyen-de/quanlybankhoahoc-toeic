@@ -1,6 +1,6 @@
 // layouts/Sidebar.jsx
 import { useEffect, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, GraduationCap, Tag, BookOpen, School,
   CalendarDays, ClipboardCheck, UserCheck, ShoppingCart, CreditCard,
@@ -22,7 +22,7 @@ export default function Sidebar({ collapsed, onToggle }) {
   const { user } = useAuth();
   const [pendingModerationCount, setPendingModerationCount] = useState(0);
   const displayName = user?.hoTen || 'Quản trị viên';
-  const displayEmail = user?.email || 'admin@toeic.vn';
+  const displayEmail = user?.email || 'admin@demo.local';
   const initial = displayName.trim().charAt(0).toUpperCase() || 'A';
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function Sidebar({ collapsed, onToggle }) {
       mounted = false;
       window.removeEventListener('admin-moderation-updated', refreshPendingModerationCount);
     };
-  }, [location.pathname]);
+  }, []);
 
   return (
     <aside
@@ -59,7 +59,11 @@ export default function Sidebar({ collapsed, onToggle }) {
       `}
     >
       {/* Logo */}
-      <div className={`flex items-center gap-3 px-4 h-16 border-b border-slate-200 dark:border-slate-800 ${collapsed ? 'justify-center' : ''}`}>
+      <Link
+        to="/"
+        title="Về trang chủ Landing Page"
+        className={`flex items-center gap-3 px-4 h-16 border-b border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${collapsed ? 'justify-center' : ''}`}
+      >
         <div className="w-8 h-8 bg-blue-700 rounded-lg flex items-center justify-center shrink-0">
           <Logo className="h-4.5 w-4.5 text-white" style={{ width: '1.125rem', height: '1.125rem' }} />
         </div>
@@ -69,7 +73,7 @@ export default function Sidebar({ collapsed, onToggle }) {
             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Hệ thống quản trị</p>
           </div>
         )}
-      </div>
+      </Link>
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-3">

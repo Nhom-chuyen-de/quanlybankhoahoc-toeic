@@ -38,6 +38,24 @@ export const supportController = {
     }
   },
 
+  async getTicketDetail(req, res) {
+    try {
+      const ticket = await supportService.getTicketDetail(req.user.id, req.params.id);
+      return apiSuccess(res, ticket, 'Chi tiết yêu cầu hỗ trợ');
+    } catch (error) {
+      return apiError(res, error.message, error.status || 400);
+    }
+  },
+
+  async replyTicket(req, res) {
+    try {
+      const result = await supportService.replyTicket(req.user.id, req.params.id, req.body);
+      return apiSuccess(res, result, 'Gửi phản hồi thành công', 201);
+    } catch (error) {
+      return apiError(res, error.message, error.status || 400);
+    }
+  },
+
   async getMyCertificates(req, res) {
     try {
       const certs = await supportService.getMyCertificates(req.user.id);

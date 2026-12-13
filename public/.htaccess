@@ -1,0 +1,13 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Không rewrite các request tới API, thư mục uploads hoặc file/thư mục vật lý tồn tại trên server
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_URI} ^/(api|uploads)(/|$) [NC]
+  RewriteRule ^ - [L]
+
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>

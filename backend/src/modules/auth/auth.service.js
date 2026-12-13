@@ -3,7 +3,8 @@ import crypto from 'crypto';
 import { sqlQuery } from '../../config/sqlServer.js';
 import { hashPassword, comparePassword } from '../../utils/password.js';
 import { signToken } from '../../utils/jwt.js';
-import { ROLES } from '../../constants/roles.js';
+import { ROLES, normalizeRole } from '../../constants/roles.js';
+export { normalizeRole };
 import { ENV } from '../../config/env.js';
 import { sendPasswordResetEmail } from '../../utils/mailer.js';
 
@@ -18,16 +19,7 @@ function safeCompare(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-// Chuẩn hóa vai trò CHỈ dựa trên giá trị vai_tro trong CSDL (tuyệt đối không suy diễn từ email)
-export function normalizeRole(dbRole) {
-  if (dbRole) {
-    const r = String(dbRole).toLowerCase().trim();
-    if (r === 'quan tri vien' || r === 'admin' || r === 'quan_tri_vien') return ROLES.ADMIN;
-    if (r === 'giang vien' || r === 'teacher' || r === 'giang_vien') return ROLES.TEACHER;
-    if (r === 'hoc vien' || r === 'student' || r === 'hoc_vien') return ROLES.STUDENT;
-  }
-  return null;
-}
+// normalizeRole được import & re-export từ constants/roles.js
 
 function sanitizePhoneForSql(phone) {
   if (!phone) return null;
@@ -55,16 +47,23 @@ export const authService = {
     if (String(matKhau).length < 6) {
       throw new Error('Mật khẩu phải có tối thiểu 6 ký tự');
     }
+    if (Buffer.byteLength(String(matKhau), 'utf8') > 72) {
+      throw new Error('Mật khẩu không được vượt quá 72 byte');
+    }
 
     const passwordHash = await hashPassword(matKhau);
     const cleanPhone = sanitizePhoneForSql(soDienThoai);
 
     const existingRes = await sqlQuery(
-      `SELECT TOP 1 id FROM dbo.nguoi_dung WHERE email = @email AND trang_thai <> N'da xoa'`,
+      `SELECT TOP 1 id, trang_thai FROM dbo.nguoi_dung WHERE email = @email`,
       { email: normalizedEmail }
     );
 
     if (existingRes.rows.length > 0) {
+      const existingStatus = String(existingRes.rows[0].trang_thai || '').toLowerCase().trim();
+      if (existingStatus === 'da xoa') {
+        throw new Error('Email này thuộc tài khoản đã bị xóa. Vui lòng sử dụng email khác.');
+      }
       throw new Error('Email này đã được sử dụng, vui lòng chọn email khác');
     }
 
@@ -108,7 +107,7 @@ export const authService = {
   },
 
   // 2. Đăng nhập trực tiếp từ bảng dbo.nguoi_dung
-  async login({ email, password }) {
+  async login({ email, password, rememberMe = false }) {
     if (!email || !password) {
       throw new Error('Vui lòng nhập đầy đủ email và mật khẩu');
     }
@@ -137,20 +136,35 @@ export const authService = {
 
     const vaiTro = normalizeRole(user.vai_tro);
     if (!vaiTro) throw new Error('Vai trò tài khoản không hợp lệ. Vui lòng liên hệ quản trị viên.');
-    if (vaiTro === ROLES.STUDENT && status !== 'dang hoat dong') {
-      throw new Error('Tài khoản học viên chưa được kích hoạt. Vui lòng liên hệ ban quản trị để được hỗ trợ.');
+    if (status !== 'dang hoat dong') {
+      throw new Error('Tài khoản chưa được kích hoạt hoặc đang tạm khóa. Vui lòng liên hệ ban quản trị.');
     }
 
-    await sqlQuery(
-      `UPDATE dbo.nguoi_dung SET lan_dang_nhap_cuoi = SYSDATETIME() WHERE id = @id`,
-      { id: user.id }
+    const storedHash = String(user.mat_khau_hash || '');
+    const isBcrypt =
+      storedHash.startsWith('$2a$') || storedHash.startsWith('$2b$') || storedHash.startsWith('$2y$');
+    if (!isBcrypt) {
+      const upgradedHash = await hashPassword(password);
+      await sqlQuery(
+        `UPDATE dbo.nguoi_dung SET lan_dang_nhap_cuoi = SYSDATETIME(), mat_khau_hash = @passwordHash WHERE id = @id`,
+        { id: user.id, passwordHash: upgradedHash }
+      );
+    } else {
+      await sqlQuery(
+        `UPDATE dbo.nguoi_dung SET lan_dang_nhap_cuoi = SYSDATETIME() WHERE id = @id`,
+        { id: user.id }
+      );
+    }
+
+    const token = signToken(
+      {
+        id: user.id,
+        email: user.email,
+        vaiTro,
+        hoTen: user.ho_ten,
+      },
+      rememberMe ? { expiresIn: '30d' } : {}
     );
-    const token = signToken({
-      id: user.id,
-      email: user.email,
-      vaiTro,
-      hoTen: user.ho_ten,
-    });
 
     return {
       user: {
@@ -171,20 +185,36 @@ export const authService = {
       throw new Error('Thiếu mã xác thực Google OAuth (accessToken)');
     }
 
+    const cleanToken = accessToken.trim();
     let googleProfile = null;
     try {
       const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${accessToken.trim()}` },
+        headers: { Authorization: `Bearer ${cleanToken}` },
       });
       if (!googleRes.ok) {
         throw new Error('Token xác thực Google không hợp lệ hoặc đã hết hạn');
       }
       googleProfile = await googleRes.json();
+
+      const expectedClientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+      if (expectedClientId) {
+        const infoRes = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(cleanToken)}`
+        );
+        if (!infoRes.ok) {
+          throw new Error('Không thể kiểm chứng Google OAuth tokeninfo');
+        }
+        const tokenInfo = await infoRes.json();
+        const audienceMatch = tokenInfo.aud === expectedClientId || tokenInfo.azp === expectedClientId;
+        if (!audienceMatch) {
+          throw new Error('Token Google không khớp với ứng dụng hệ thống');
+        }
+      }
     } catch (error) {
       throw new Error(error.message || 'Không thể xác thực tài khoản với máy chủ Google OAuth');
     }
 
-    if (!googleProfile?.email || googleProfile.email_verified === false) {
+    if (!googleProfile?.email || googleProfile.email_verified !== true) {
       throw new Error('Tài khoản Google chưa xác thực địa chỉ email hợp lệ');
     }
 
@@ -195,7 +225,7 @@ export const authService = {
       `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(displayName)}`;
 
     const existingRes = await sqlQuery(
-      `SELECT TOP 1 * FROM dbo.nguoi_dung WHERE email = @email AND trang_thai <> N'da xoa'`,
+      `SELECT TOP 1 * FROM dbo.nguoi_dung WHERE email = @email`,
       { email: normalizedEmail }
     );
 
@@ -204,10 +234,10 @@ export const authService = {
     if (dbUser) {
       const status = String(dbUser.trang_thai || '').toLowerCase().trim();
       if (status === 'bi khoa' || status === 'ngung hoat dong' || status === 'da xoa') {
-        throw new Error('Tài khoản của bạn đã bị khóa.');
+        throw new Error('Tài khoản của bạn đã bị khóa hoặc đã ngừng hoạt động.');
       }
-      if (normalizeRole(dbUser.vai_tro) === ROLES.STUDENT && status !== 'dang hoat dong') {
-        throw new Error('Tài khoản học viên chưa được kích hoạt.');
+      if (status !== 'dang hoat dong') {
+        throw new Error('Tài khoản chưa được kích hoạt.');
       }
       if (!normalizeRole(dbUser.vai_tro)) throw new Error('Vai trò tài khoản không hợp lệ. Vui lòng liên hệ quản trị viên.');
       await sqlQuery(
@@ -320,8 +350,12 @@ export const authService = {
     }
 
     const accountStatus = String(dbUser.trang_thai || '').toLowerCase().trim();
-    if (accountStatus === 'bi khoa' || accountStatus === 'ngung hoat dong' || accountStatus === 'da xoa') {
-      throw new Error('Tài khoản của bạn đã bị khóa, không thể khôi phục mật khẩu.');
+    if (accountStatus !== 'dang hoat dong') {
+      // Không tiết lộ trạng thái tài khoản qua forgot-password (anti-enumeration)
+      return {
+        sentTo: normalizedEmail,
+        pollToken,
+      };
     }
 
     const fullName = dbUser.ho_ten || normalizedEmail.split('@')[0];
@@ -337,12 +371,17 @@ export const authService = {
       attempts: 0,
     });
 
-    const resetUrl = `${ENV.FRONTEND_URL}/reset-password?token=${encodeURIComponent(resetToken)}&email=${encodeURIComponent(normalizedEmail)}`;
+    const primaryFrontendUrl = String(ENV.FRONTEND_URL || 'http://localhost:5173')
+      .split(',')[0]
+      .trim()
+      .replace(/\/+$/, '');
+    const resetUrl = `${primaryFrontendUrl}/reset-password?token=${encodeURIComponent(resetToken)}&email=${encodeURIComponent(normalizedEmail)}`;
 
     await sendPasswordResetEmail({
       to: normalizedEmail,
       fullName,
       resetUrl,
+      otpCode,
       expiresInMinutes,
     });
 

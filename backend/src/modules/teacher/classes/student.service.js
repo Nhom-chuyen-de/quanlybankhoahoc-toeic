@@ -236,8 +236,8 @@ export async function getStudentDetailInClass(teacherId, classId, studentId) {
         COUNT(DISTINCT CASE WHEN tdh.da_hoan_thanh = 1 THEN tdh.ma_noi_dung END) AS completedLessons
       FROM dbo.chuong_khoa_hoc ckh
       INNER JOIN dbo.noi_dung_khoa_hoc nd ON ckh.ma_chuong = nd.ma_chuong
-      LEFT JOIN dbo.tien_do_hoc tdh ON nd.ma_noi_dung = tdh.ma_noi_dung
-      LEFT JOIN dbo.dang_ky_khoa_hoc dk ON tdh.ma_dang_ky = dk.ma_dang_ky AND dk.ma_hoc_vien = @StudentId
+      LEFT JOIN dbo.dang_ky_khoa_hoc dk ON dk.ma_khoa_hoc = @CourseId AND dk.ma_hoc_vien = @StudentId
+      LEFT JOIN dbo.tien_do_hoc tdh ON nd.ma_noi_dung = tdh.ma_noi_dung AND tdh.ma_dang_ky = dk.ma_dang_ky
       WHERE ckh.ma_khoa_hoc = @CourseId;
     `);
     const totalLessons = Number(progressRes.recordset[0]?.totalLessons || 0);

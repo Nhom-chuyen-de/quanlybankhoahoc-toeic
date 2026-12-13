@@ -1,14 +1,13 @@
 // src/pages/admin/SettingsPage.jsx
 import { useState, useEffect } from 'react';
 import {
-  User, KeyRound, Palette, Camera, Save, Lock,
+  User, KeyRound, Palette, Save, Lock,
   Check, Sun, Moon, Monitor
 } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Tabs from '../../components/ui/Tabs';
-import Badge from '../../components/ui/Badge';
 import { useToastContext } from '../../contexts/ToastContext';
 import { profileService } from '../../services/adminService';
 
@@ -25,8 +24,18 @@ export default function SettingsPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [avatarUrl] = useState('https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop&crop=faces');
-  useEffect(() => { profileService.get().then((profile) => { setName(profile.name || ''); setEmail(profile.email || ''); setPhone(profile.phone || ''); }).catch((error) => showToast(error.message || 'Không tải được hồ sơ.', 'error')); }, []);
+  const [avatarUrl, setAvatarUrl] = useState('');
+  useEffect(() => {
+    profileService
+      .get()
+      .then((profile) => {
+        setName(profile.name || '');
+        setEmail(profile.email || '');
+        setPhone(profile.phone || '');
+        setAvatarUrl(profile.avatar || '');
+      })
+      .catch((error) => showToast(error.message || 'Không tải được hồ sơ.', 'error'));
+  }, []);
 
   // Tab 2: Password State
   const [currentPassword, setCurrentPassword] = useState('');
@@ -70,8 +79,15 @@ export default function SettingsPage() {
   // Submit Profile Form
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
-    try { const profile = await profileService.update({ name, phone }); setName(profile.name); setPhone(profile.phone || ''); showToast('Đã lưu thông tin hồ sơ cá nhân.'); }
-    catch (error) { showToast(error.message || 'Không lưu được hồ sơ.', 'error'); }
+    try {
+      const profile = await profileService.update({ name, phone, avatar: avatarUrl });
+      setName(profile.name);
+      setPhone(profile.phone || '');
+      setAvatarUrl(profile.avatar || '');
+      showToast('Đã lưu thông tin hồ sơ cá nhân.');
+    } catch (error) {
+      showToast(error.message || 'Không lưu được hồ sơ.', 'error');
+    }
   };
 
   // Submit Password Form
@@ -107,27 +123,30 @@ export default function SettingsPage() {
           <form onSubmit={handleProfileSubmit} className="space-y-6">
             {/* Avatar block */}
             <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
-              <div className="relative group">
+              {avatarUrl ? (
                 <img
                   src={avatarUrl}
                   alt={name}
                   className="w-24 h-24 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+                  onError={() => setAvatarUrl('')}
                 />
-                <button
-                  type="button"
-                  onClick={() => showToast('Chức năng tải ảnh đại diện sẽ kết nối lưu trữ cloud S3 sau!')}
-                  className="absolute inset-0 bg-black/40 text-white rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                >
-                  <Camera className="w-5 h-5 mb-1" />
-                  <span className="text-[10px] font-medium">Thay đổi</span>
-                </button>
-              </div>
+              ) : (
+                <div className="w-24 h-24 rounded-full bg-blue-700 text-white flex items-center justify-center text-2xl font-bold ring-1 ring-slate-200 dark:ring-slate-700">
+                  {(name || 'A').trim().charAt(0).toUpperCase()}
+                </div>
+              )}
 
-              <div className="text-center sm:text-left space-y-1">
-                <h3 className="font-semibold text-lg text-slate-900 dark:text-slate-100">{name}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{email}</p>
-                <div className="pt-1">
-                  <Badge color="blue" size="sm">Quản trị viên</Badge>
+              <div className="flex-1 text-center sm:text-left space-y-2 w-full">
+                <div>
+                  <h3 className="font-semibold text-lg text-slate-900 dark:text-slate-100">{name}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{email}</p>
+                </div>
+                <div className="max-w-md">
+                  <Input
+                    value={avatarUrl}
+                    onChange={(e) => setAvatarUrl(e.target.value)}
+                    placeholder="https://... (URL ảnh đại diện, để trống nếu không dùng)"
+                  />
                 </div>
               </div>
             </div>

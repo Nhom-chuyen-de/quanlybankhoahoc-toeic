@@ -1,683 +1,1402 @@
 // src/mock/courses.js
-// Nguồn dữ liệu dùng chung cho Khóa học, Lớp học, Danh mục và Duyệt nội dung
-// 8 trường mới: thumbnailUrl, entryLevel, targetScore, format, durationHours, accessDays, isVisible, moderationStatus
+// Dữ liệu đồng bộ trực tiếp từ SQL Server QuanLyDaoTao_HopNhat
 
-// ─── 1. DANH MỤC KHÓA HỌC ────────────────────────────────────────────────────
 export const mockCategories = [
-  { id: 'CAT01', name: 'Luyện thi TOEIC', courseCount: 48, createdAt: '10/01/2023', description: 'Các khóa luyện thi TOEIC 2 kỹ năng & 4 kỹ năng' },
-  { id: 'CAT02', name: 'Luyện thi IELTS', courseCount: 52, createdAt: '15/02/2023', description: 'Khóa học IELTS Academic & General Training từ Band 5.0 - 8.5' },
-  { id: 'CAT03', name: 'Tiếng Anh Giao tiếp', courseCount: 24, createdAt: '20/03/2023', description: 'Giao tiếp hàng ngày, phản xạ và giao tiếp công sở chuyên nghiệp' },
-  { id: 'CAT04', name: 'Ngữ pháp & Từ vựng', courseCount: 16, createdAt: '05/05/2023', description: 'Củng cố nền tảng ngữ pháp trọng tâm và từ vựng cốt lõi' },
-  { id: 'CAT05', name: 'Phát âm chuẩn IPA', courseCount: 10, createdAt: '12/08/2023', description: 'Chuẩn hóa phát âm ngữ điệu theo giọng Anh - Mỹ chuẩn quốc tế' },
-  { id: 'CAT06', name: 'Tiếng Anh Doanh nghiệp', courseCount: 6, createdAt: '01/11/2023', description: 'Đào tạo kỹ năng viết email, thuyết trình và đàm phán thương mại' },
+  {
+    "id": "885BC057-8578-48D2-817D-5DE48F1D340F",
+    "name": "Luyện thi TOEIC 4 Kỹ Năng",
+    "courseCount": 2,
+    "createdAt": "20/11/2026",
+    "description": "Danh mục Luyện thi TOEIC 4 Kỹ Năng"
+  },
+  {
+    "id": "3A7C7069-E422-4AB7-B403-80D6FD1F096B",
+    "name": "Luyện thi IELTS Academic",
+    "courseCount": 1,
+    "createdAt": "20/11/2026",
+    "description": "Danh mục Luyện thi IELTS Academic"
+  },
+  {
+    "id": "01B0B38F-AD42-4867-BF58-F9E2A22CB80C",
+    "name": "luyen thi toeic cap toc",
+    "courseCount": 7,
+    "createdAt": "03/12/2026",
+    "description": "Danh mục luyen thi toeic cap toc"
+  }
 ];
 
-// ─── 2. DANH SÁCH KHÓA HỌC (có đầy đủ 8 trường mới) ─────────────────────────
 export const mockCoursesList = [
-  // ── Khóa 1: Đầy đủ thông tin, đã duyệt, đang hiển thị ──
   {
-    id: 'c7f91a20',
-    title: 'TOEIC 650+ Listening & Reading Cấp tốc',
-    category: 'Luyện thi TOEIC',
-    categoryId: 'CAT01',
-    level: 'intermediate',
-    examType: 'TOEIC',
-    price: 1450000,
-    status: 'published',
-    // ── 8 trường mới ──
-    thumbnailUrl: 'https://images.unsplash.com/photo-1434030216411-0b793f4b6a95?w=400&h=225&fit=crop',
-    entryLevel: 'Đã biết ngữ pháp cơ bản, từ vựng 500 từ',
-    targetScore: 650,
-    format: 'with_class',
-    durationHours: 54,
-    accessDays: 180,
-    isVisible: true,
-    moderationStatus: 'approved',
-    // ── Thông tin chung ──
-    creator: 'ThS. Trần Thị Mai Phương',
-    updatedAt: '28/10/2024',
-    createdAt: '15/01/2024',
-    description: 'Khóa học trọng tâm giúp học viên bứt phá điểm số TOEIC từ 450 lên 650+ chỉ trong 60 ngày. Trang bị chiến thuật nghe hiểu Part 1-4 và kỹ năng giải đề đọc hiểu Part 5-7.',
-    targetOutput: 'Cam kết đầu ra TOEIC 650+ hoặc hoàn lại 100% học phí',
-    totalLessons: 42,
-    totalDuration: '54 giờ',
-    enrolledCount: 245,
-    chapters: [
+    "id": "4ADE7933-81CA-42A7-BE7D-09269B3C7A10",
+    "title": "DEMO 20261212 - TOEIC: Luyện đề tổng hợp mục tiêu 800+",
+    "category": "luyen thi toeic cap toc",
+    "categoryId": "01B0B38F-AD42-4867-BF58-F9E2A22CB80C",
+    "level": "advanced",
+    "examType": "TOEIC",
+    "price": 20000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "Co ban",
+    "targetScore": 800,
+    "format": "self_paced",
+    "durationHours": 20,
+    "accessDays": 180,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Nguyễn Minh Quân",
+    "updatedAt": "12/12/2026 19:07",
+    "createdAt": "12/12/2026 18:49",
+    "description": "Khóa luyện đề tổng hợp TOEIC hướng tới mục tiêu 800+, kết hợp Listening và Reading, quản lý thời gian và phân tích câu hỏi suy luận bằng đề thực hành.",
+    "targetOutput": "Mục tiêu đầu ra 800",
+    "totalLessons": 0,
+    "totalDuration": "0 giờ 0 phút",
+    "enrolledCount": 5,
+    "chapters": [],
+    "classes": [
       {
-        id: 'CHP01',
-        title: 'Chương 1: Chiến thuật Listening Part 1 & Part 2',
-        duration: '12 giờ',
-        lessons: [
-          { id: 'LES01', title: '1.1 Tổng quan bẫy thường gặp trong Part 1 tranh miêu tả', type: 'video', duration: '28 phút' },
-          { id: 'LES02', title: '1.2 Tài liệu 100 từ vựng cốt lõi Part 1 (PDF)', type: 'document', duration: '15 trang' },
-          { id: 'LES03', title: '1.3 Phản xạ câu hỏi Wh-questions trong Part 2', type: 'audio', duration: '35 phút' },
-          { id: 'LES04', title: '1.4 Bài tập thực hành 30 câu hỏi Part 2 có giải thích', type: 'exercise', duration: '30 câu' },
-        ],
-      },
-      {
-        id: 'CHP02',
-        title: 'Chương 2: Đột phá Ngữ pháp & Từ vựng Reading Part 5',
-        duration: '18 giờ',
-        lessons: [
-          { id: 'LES05', title: '2.1 Mẹo nhận diện từ loại nhanh không cần dịch nghĩa', type: 'video', duration: '40 phút' },
-          { id: 'LES06', title: '2.2 Bài đọc chuyên đề: Mệnh đề quan hệ & Rút gọn', type: 'reading', duration: '20 phút' },
-          { id: 'LES07', title: '2.3 Bài tập thực hành bấm giờ Part 5 (40 câu)', type: 'exercise', duration: '40 câu' },
-        ],
-      },
-      {
-        id: 'CHP03',
-        title: 'Chương 3: Chiến lược xử lý đoạn văn kép Part 7',
-        duration: '24 giờ',
-        lessons: [
-          { id: 'LES08', title: '3.1 Kỹ năng Skimming & Scanning bài đọc email, hóa đơn', type: 'video', duration: '45 phút' },
-          { id: 'LES09', title: '3.2 Audio hướng dẫn phân tích chuỗi câu hỏi suy luận', type: 'audio', duration: '25 phút' },
-          { id: 'LES10', title: '3.3 Bài tập đọc hiểu tổng hợp 100 câu Reading', type: 'exercise', duration: '75 phút' },
-        ],
-      },
+        "id": "E2F74B48-5768-47DF-9E86-B4AE19A17939",
+        "name": "Lớp TOEIC Luyện đề mục tiêu 800+",
+        "teacher": "Nguyễn Minh Quân",
+        "enrolled": 5,
+        "maxStudents": 20,
+        "startDate": "12/12/2026",
+        "endDate": "12/03/2027",
+        "status": "ongoing"
+      }
     ],
-    classes: [
-      { id: 'CLS01', classCode: 'TOEIC-K24', name: 'Lớp TOEIC 650+ Khóa 24 (Tối 2-4-6)', teacher: 'ThS. Trần Thị Mai Phương', enrolled: 24, max: 25, schedule: '19:30 - 21:00 (T2-T4-T6)', status: 'ongoing' },
-      { id: 'CLS02', classCode: 'TOEIC-K25', name: 'Lớp TOEIC 650+ Khóa 25 (Tối 3-5-7)', teacher: 'ThS. Bùi Quốc Huy', enrolled: 18, max: 25, schedule: '18:00 - 19:30 (T3-T5-T7)', status: 'upcoming' },
+    "students": [
+      {
+        "id": "01FE5C61-17AE-42A5-AE7E-8931AF517858",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "E1065D2C-B89A-4924-82B2-26DF61591DE9",
+        "status": "active"
+      },
+      {
+        "id": "B199483B-C226-4F10-B24D-AD922913786F",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "F613C5FB-BB4F-44CD-B05D-49CA96AB0546",
+        "status": "active"
+      },
+      {
+        "id": "1A8F7CC7-ED9D-497B-842D-B2B0DECA9F72",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "1875A7C9-66AD-4DA2-8293-4EAB7F195A44",
+        "status": "completed"
+      },
+      {
+        "id": "CA630B56-D884-4B09-9EE8-D23506A503E5",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "F9102CF6-39DB-4ADA-92BF-87B5F1A4CFF5",
+        "status": "active"
+      },
+      {
+        "id": "22ABE723-5811-4616-9E9D-E69951957F2A",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "F0AEC136-278D-4E2C-8A3F-06E581BF5C27",
+        "status": "active"
+      }
+    ]
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111101",
+    "title": "TOEIC Intensive 650+ (Listening & Reading ETS 2026)",
+    "category": "Luyện thi TOEIC 4 Kỹ Năng",
+    "categoryId": "885BC057-8578-48D2-817D-5DE48F1D340F",
+    "level": "intermediate",
+    "examType": "TOEIC",
+    "price": 1500000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "TOEIC 400+",
+    "targetScore": 650,
+    "format": "hybrid",
+    "durationHours": 45,
+    "accessDays": 365,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Giang Vien Demo",
+    "updatedAt": "20/11/2026 17:15",
+    "createdAt": "20/11/2026 17:15",
+    "description": "Khóa học chiến thuật giải đề TOEIC ETS chuẩn quốc tế, nắm vững 7 Parts Listening & Reading và bộ từ vựng ăn điểm 650-750+.",
+    "targetOutput": "Mục tiêu đầu ra 650",
+    "totalLessons": 4,
+    "totalDuration": "1 giờ 30 phút",
+    "enrolledCount": 1,
+    "chapters": [
+      {
+        "id": "22222222-2222-4222-8222-222222222201",
+        "title": "Chương 1: Chiến thuật Listening Part 1 & Part 2",
+        "description": "Phương pháp loại trừ bẫy âm thanh và câu hỏi Wh-Questions",
+        "order": 1,
+        "lessons": [
+          {
+            "id": "33333333-3333-4333-8333-333333333301",
+            "title": "Bài 1: Bí quyết xử lý tranh tả người & tả vật trong TOEIC Part 1",
+            "type": "video",
+            "duration": 15,
+            "hasAttachment": true
+          },
+          {
+            "id": "33333333-3333-4333-8333-333333333302",
+            "title": "Bài 2: Tuyệt chiêu bắt câu trả lời gián tiếp trong TOEIC Part 2",
+            "type": "video",
+            "duration": 20,
+            "hasAttachment": true
+          }
+        ]
+      },
+      {
+        "id": "22222222-2222-4222-8222-222222222202",
+        "title": "Chương 2: Kỹ năng Skimming & Scanning Reading Part 5, 6, 7",
+        "description": "Ngữ pháp trọng tâm và đọc hiểu đoạn văn đôi/ba",
+        "order": 2,
+        "lessons": [
+          {
+            "id": "33333333-3333-4333-8333-333333333303",
+            "title": "Bài 3: Hệ thống Từ loại & Chia động từ siêu tốc trong 10 giây (Part 5)",
+            "type": "video",
+            "duration": 25,
+            "hasAttachment": true
+          },
+          {
+            "id": "33333333-3333-4333-8333-333333333304",
+            "title": "Bài 4: Chiến thuật giải nhanh đoạn văn kép & ba (Double/Triple Passages - Part 7)",
+            "type": "reading",
+            "duration": 30,
+            "hasAttachment": true
+          }
+        ]
+      }
     ],
-    students: [
+    "classes": [
       {
-        id: 'ENR-001',
-        name: 'Nguyễn Hoàng Long',
-        email: 'long.nguyenhoang@gmail.com',
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop',
-        startDate: '15/09/2026',
-        expireDate: '15/03/2027',
-        progress: 68,
-        orderId: 'ORD26001',
-        status: 'active', // Đang học
-      },
-      {
-        id: 'ENR-002',
-        name: 'Trần Thị Ánh Tuyết',
-        email: 'anhtuyet.tran@gmail.com',
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
-        startDate: '10/05/2026',
-        expireDate: '07/11/2026', // < 7 ngày từ 02/11/2026 -> Sắp hết hạn
-        progress: 85,
-        orderId: 'ORD26002',
-        status: 'active', // Đang học
-      },
-      {
-        id: 'ENR-003',
-        name: 'Lê Minh Châu',
-        email: 'minhchau.le@outlook.com',
-        avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=100&h=100&fit=crop',
-        startDate: '01/10/2026',
-        expireDate: null, // Để trống -> Không giới hạn
-        progress: 42,
-        orderId: null, // Thêm thủ công (không có đơn)
-        status: 'active', // Đang học
-      },
-      {
-        id: 'ENR-004',
-        name: 'Vũ Thị Bích Ngọc',
-        email: 'bichngoc.vu@yahoo.com',
-        avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&h=100&fit=crop',
-        startDate: '20/07/2026',
-        expireDate: '05/11/2026', // < 7 ngày từ 02/11/2026 -> Sắp hết hạn
-        progress: 90,
-        orderId: 'ORD26005',
-        status: 'active', // Đang học
-      },
-      {
-        id: 'ENR-005',
-        name: 'Đặng Tuấn Kiệt',
-        email: 'tuankiet.dang@gmail.com',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
-        startDate: '12/08/2026',
-        expireDate: '12/02/2027',
-        progress: 50,
-        orderId: 'ORD26007',
-        status: 'active', // Đang học
-      },
-      {
-        id: 'ENR-006',
-        name: 'Bùi Phương Linh',
-        email: 'phuonglinh.bui@gmail.com',
-        avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop',
-        startDate: '01/03/2026',
-        expireDate: '01/09/2026',
-        progress: 100,
-        orderId: 'ORD26003',
-        status: 'completed', // Hoàn thành
-      },
-      {
-        id: 'ENR-007',
-        name: 'Hoàng Văn Nam',
-        email: 'nam.hoangvan@outlook.com',
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop',
-        startDate: '15/02/2026',
-        expireDate: '15/08/2026',
-        progress: 100,
-        orderId: 'ORD26006',
-        status: 'completed', // Hoàn thành
-      },
-      {
-        id: 'ENR-008',
-        name: 'Phạm Thị Hương',
-        email: 'huong.phamthi@yahoo.com',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop',
-        startDate: '10/01/2026',
-        expireDate: '10/07/2026',
-        progress: 35,
-        orderId: 'ORD26004',
-        status: 'expired', // Hết hạn
-      },
-      {
-        id: 'ENR-009',
-        name: 'Đỗ Gia Huy',
-        email: 'giahuy.do@gmail.com',
-        avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=100&h=100&fit=crop',
-        startDate: '25/03/2026',
-        expireDate: '25/09/2026',
-        progress: 48,
-        orderId: 'ORD26008',
-        status: 'expired', // Hết hạn
-      },
-      {
-        id: 'ENR-010',
-        name: 'Nguyễn Văn Thành',
-        email: 'thanh.nguyenvan@gmail.com',
-        avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=100&h=100&fit=crop',
-        startDate: '05/10/2026',
-        expireDate: '05/04/2027',
-        progress: 5,
-        orderId: 'ORD26009',
-        status: 'cancelled', // Đã hủy
-      },
+        "id": "44444444-4444-4444-8444-444444444401",
+        "name": "TOEIC-650-K26A",
+        "teacher": "Giang Vien Demo",
+        "enrolled": 1,
+        "maxStudents": 35,
+        "startDate": "21/10/2026",
+        "endDate": "19/01/2027",
+        "status": "ongoing"
+      }
     ],
-  },
-
-  // ── Khóa 2: Đầy đủ thông tin, đã duyệt, đang hiển thị ──
-  {
-    id: 'e4d82b31',
-    title: 'IELTS Speaking Masterclass Band 7.5+',
-    category: 'Luyện thi IELTS',
-    categoryId: 'CAT02',
-    level: 'advanced',
-    examType: 'IELTS',
-    price: 2800000,
-    status: 'published',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?w=400&h=225&fit=crop',
-    entryLevel: 'IELTS 6.0+ hoặc tương đương',
-    targetScore: 7.5,
-    format: 'with_class',
-    durationHours: 48,
-    accessDays: 365,
-    isVisible: true,
-    moderationStatus: 'approved',
-    creator: 'TS. Lê Hoàng Nam',
-    updatedAt: '30/10/2024',
-    createdAt: '10/02/2024',
-    description: 'Chuyên sâu giải quyết điểm nghẽn Fluency & Coherence, Lexical Resource và Grammatical Range trong bài thi Speaking IELTS. Phân tích đề thi quý 3 & quý 4 năm 2024.',
-    targetOutput: 'Đạt IELTS Speaking tối thiểu 7.5 với phản xạ tự nhiên',
-    totalLessons: 32,
-    totalDuration: '48 giờ',
-    enrolledCount: 180,
-    chapters: [
+    "students": [
       {
-        id: 'CHP04',
-        title: 'Chương 1: Master Part 1 Topics 2024',
-        duration: '12 giờ',
-        lessons: [
-          { id: 'LES11', title: '1.1 Khung phát triển câu trả lời dài không bị cụt ý', type: 'video', duration: '35 phút' },
-          { id: 'LES12', title: '1.2 Audio 50 mẫu trả lời band 8.0 Part 1', type: 'audio', duration: '50 phút' },
-        ],
+        "id": "77777777-7777-4777-8777-777777777701",
+        "name": "Hoc Vien Demo",
+        "email": "student@demo.local",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "05/11/2026",
+        "expireDate": "05/11/2027",
+        "progress": 50,
+        "orderId": "66666666-6666-4666-8666-666666666601",
+        "status": "active"
+      }
+    ]
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111102",
+    "title": "TOEIC Master 800+ Toàn Diện & Giải Đề Thực Chiến",
+    "category": "Luyện thi TOEIC 4 Kỹ Năng",
+    "categoryId": "885BC057-8578-48D2-817D-5DE48F1D340F",
+    "level": "advanced",
+    "examType": "TOEIC",
+    "price": 2200000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "TOEIC 600+",
+    "targetScore": 800,
+    "format": "self_paced",
+    "durationHours": 60,
+    "accessDays": 365,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Giang Vien Demo",
+    "updatedAt": "20/11/2026 17:15",
+    "createdAt": "20/11/2026 17:15",
+    "description": "Chinh phục mốc 800-900+ TOEIC với bộ đề ETS mới nhất, phân tích bẫy Part 3, 4, 7 và luyện phản xạ tốc độ cao.",
+    "targetOutput": "Mục tiêu đầu ra 800",
+    "totalLessons": 0,
+    "totalDuration": "0 giờ 0 phút",
+    "enrolledCount": 0,
+    "chapters": [
+      {
+        "id": "22222222-2222-4222-8222-222222222203",
+        "title": "Chương 1: Chuyên đề Bẫy hội thoại Part 3 & Bài nói chuyện Part 4",
+        "description": "Kỹ thuật đọc trước câu hỏi và bắt từ khóa đồng nghĩa (Paraphrasing)",
+        "order": 1,
+        "lessons": []
+      }
+    ],
+    "classes": [
+      {
+        "id": "44444444-4444-4444-8444-444444444402",
+        "name": "TOEIC-800-K26B",
+        "teacher": "Giang Vien Demo",
+        "enrolled": 0,
+        "maxStudents": 30,
+        "startDate": "27/11/2026",
+        "endDate": "18/02/2027",
+        "status": "upcoming"
+      }
+    ],
+    "students": []
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111103",
+    "title": "IELTS Academic 6.5+ Foundation to Intensive",
+    "category": "Luyện thi IELTS Academic",
+    "categoryId": "3A7C7069-E422-4AB7-B403-80D6FD1F096B",
+    "level": "intermediate",
+    "examType": "IELTS",
+    "price": 3200000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "IELTS 4.5+",
+    "targetScore": 6.5,
+    "format": "hybrid",
+    "durationHours": 72,
+    "accessDays": 365,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Giang Vien Demo",
+    "updatedAt": "20/11/2026 17:15",
+    "createdAt": "20/11/2026 17:15",
+    "description": "Lộ trình bài bản 4 kỹ năng Nghe - Nói - Đọc - Viết chuẩn Cambridge, chấm chữa Writing Task 1 & 2 chi tiết.",
+    "targetOutput": "Mục tiêu đầu ra 6.5",
+    "totalLessons": 0,
+    "totalDuration": "0 giờ 0 phút",
+    "enrolledCount": 0,
+    "chapters": [],
+    "classes": [],
+    "students": []
+  },
+  {
+    "id": "CA1CC288-BF58-4B5F-937A-584BC9A21CBB",
+    "title": "DEMO 20261212 - TOEIC: Đọc hiểu Part 6–7 tốc độ cao",
+    "category": "luyen thi toeic cap toc",
+    "categoryId": "01B0B38F-AD42-4867-BF58-F9E2A22CB80C",
+    "level": "intermediate",
+    "examType": "TOEIC",
+    "price": 18000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "Co ban",
+    "targetScore": 650,
+    "format": "self_paced",
+    "durationHours": 16,
+    "accessDays": 180,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Trần Thị Thu Hà",
+    "updatedAt": "12/12/2026 19:07",
+    "createdAt": "12/12/2026 18:49",
+    "description": "Khóa học luyện đọc TOEIC Part 6–7, thực hành hoàn thành đoạn văn, đọc lướt, xác định ý chính và đối chiếu thông tin trong nhiều văn bản.",
+    "targetOutput": "Mục tiêu đầu ra 650",
+    "totalLessons": 0,
+    "totalDuration": "0 giờ 0 phút",
+    "enrolledCount": 5,
+    "chapters": [],
+    "classes": [
+      {
+        "id": "5776CBDE-1C3E-42C0-BA1B-95C86F0A5217",
+        "name": "Lớp TOEIC Đọc hiểu Part 6–7",
+        "teacher": "Trần Thị Thu Hà",
+        "enrolled": 5,
+        "maxStudents": 20,
+        "startDate": "12/12/2026",
+        "endDate": "12/03/2027",
+        "status": "ongoing"
+      }
+    ],
+    "students": [
+      {
+        "id": "4E310A28-2FD6-45E2-AA7C-2377062C76E1",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "7E3E37B7-4E50-482B-9C39-D8F07EDEC986",
+        "status": "active"
       },
+      {
+        "id": "2DDFB007-8347-4B0C-B70F-4557900FE0CA",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "69B1EE58-5958-4600-901A-5DAD987BA9B5",
+        "status": "active"
+      },
+      {
+        "id": "F7DBD56E-4A83-49B4-B149-7F584668EF3F",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "2CF29714-E3F6-48B8-BD60-9ED0CFE20F5B",
+        "status": "active"
+      },
+      {
+        "id": "6B95CA82-65DE-461A-9833-D66617D3C17E",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "0C3C99A0-9D16-495C-9455-2FE54295B51A",
+        "status": "active"
+      },
+      {
+        "id": "859B0928-7F76-4E03-8627-F2036F8DD488",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "ACD41D45-1D07-41AD-B0D2-FAA7B1D14731",
+        "status": "active"
+      }
+    ]
+  },
+  {
+    "id": "41A3A8EE-FF30-4136-8C94-84B592691069",
+    "title": "DEMO 20261212 - TOEIC: Ngữ pháp trọng điểm Part 5",
+    "category": "luyen thi toeic cap toc",
+    "categoryId": "01B0B38F-AD42-4867-BF58-F9E2A22CB80C",
+    "level": "intermediate",
+    "examType": "TOEIC",
+    "price": 16000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "Co ban",
+    "targetScore": 600,
+    "format": "self_paced",
+    "durationHours": 15,
+    "accessDays": 180,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Nguyễn Minh Quân",
+    "updatedAt": "12/12/2026 19:07",
+    "createdAt": "12/12/2026 18:49",
+    "description": "Khóa học TOEIC mẫu tập trung vào ngữ pháp Part 5, gồm cấu trúc câu, từ loại, hòa hợp chủ vị, liên từ và mệnh đề. Bài học giúp học viên chọn đáp án đúng theo ngữ cảnh.",
+    "targetOutput": "Mục tiêu đầu ra 600",
+    "totalLessons": 0,
+    "totalDuration": "0 giờ 0 phút",
+    "enrolledCount": 5,
+    "chapters": [],
+    "classes": [
+      {
+        "id": "8E0068CF-C5A0-4FF5-9EF4-D88768C6C584",
+        "name": "Lớp TOEIC Ngữ pháp trọng điểm Part 5",
+        "teacher": "Nguyễn Minh Quân",
+        "enrolled": 5,
+        "maxStudents": 20,
+        "startDate": "12/12/2026",
+        "endDate": "12/03/2027",
+        "status": "ongoing"
+      }
     ],
-    classes: [
-      { id: 'CLS03', classCode: 'IELTS-SPK-03', name: 'Lớp Speaking Masterclass Band 7.5 (Cuối tuần)', teacher: 'TS. Lê Hoàng Nam', enrolled: 15, max: 15, schedule: '09:00 - 11:30 (T7-CN)', status: 'ongoing' },
+    "students": [
+      {
+        "id": "CA89C179-148F-4226-85D5-4AFC2926B52B",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "4347598D-3F17-4521-AAAF-7CB3BC9B1E8E",
+        "status": "active"
+      },
+      {
+        "id": "99633CFA-7C99-4669-A470-6EC5F9F44ED0",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "D1B09EFA-BCF0-4358-83FC-316E5493DAD4",
+        "status": "active"
+      },
+      {
+        "id": "5F5739AA-5536-474E-B5CE-78508BD2A366",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "0B990524-73FD-4D24-B00C-961D31493C29",
+        "status": "active"
+      },
+      {
+        "id": "AB4FDFD1-4862-48EB-A52C-AC030115B659",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "FC3F042D-C5A4-4780-AEEE-CCA67754BFAD",
+        "status": "active"
+      },
+      {
+        "id": "54691683-FAF8-424A-B8A7-C0C796A7BF07",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "F892E996-A03C-4BEF-8946-332EAE5F0694",
+        "status": "active"
+      }
+    ]
+  },
+  {
+    "id": "2B5CC664-344F-4EC9-A4A9-A8AEA1901563",
+    "title": "DEMO 20261212 - TOEIC: Nghe hội thoại Part 3–4",
+    "category": "luyen thi toeic cap toc",
+    "categoryId": "01B0B38F-AD42-4867-BF58-F9E2A22CB80C",
+    "level": "intermediate",
+    "examType": "TOEIC",
+    "price": 14000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "Co ban",
+    "targetScore": 550,
+    "format": "self_paced",
+    "durationHours": 14,
+    "accessDays": 180,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Lê Quốc Bảo",
+    "updatedAt": "12/12/2026 19:07",
+    "createdAt": "12/12/2026 18:49",
+    "description": "Khóa học luyện nghe TOEIC Part 3–4, tập trung theo dõi người nói, mục đích, thời gian, địa điểm và thông tin chính trong hội thoại, thông báo và bài nói ngắn.",
+    "targetOutput": "Mục tiêu đầu ra 550",
+    "totalLessons": 0,
+    "totalDuration": "0 giờ 0 phút",
+    "enrolledCount": 5,
+    "chapters": [],
+    "classes": [
+      {
+        "id": "217C3794-247F-4095-886E-C0D035E6FCA9",
+        "name": "Lớp TOEIC Nghe Part 3–4",
+        "teacher": "Lê Quốc Bảo",
+        "enrolled": 5,
+        "maxStudents": 20,
+        "startDate": "12/12/2026",
+        "endDate": "12/03/2027",
+        "status": "ongoing"
+      }
     ],
-    students: [
-      { id: 'STU06', name: 'Đỗ Thu Trang', email: 'trang.dothu@gmail.com', phone: '0945678901', enrolledAt: '03/03/2024', progress: 90, mockScore: 'Band 7.5', status: 'studying' },
+    "students": [
+      {
+        "id": "1A7EA04E-2D2B-4797-AD2A-234A0A165864",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "E3FB54BE-0884-44CE-B521-C30112FA1327",
+        "status": "active"
+      },
+      {
+        "id": "BE0E6913-B084-44DA-94A3-5A8A1444BA4E",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "64D75691-4A0C-4148-BC90-2D39A6C2C7DF",
+        "status": "active"
+      },
+      {
+        "id": "2DA40ADC-8EED-43A7-985D-90811667BC6A",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "5D263CFE-63D4-44BB-8B9F-A4E13D778889",
+        "status": "active"
+      },
+      {
+        "id": "71334852-5886-4D6C-BFD3-99DB885C6049",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "375C4838-1479-4630-A8C6-0894CA631ACF",
+        "status": "active"
+      },
+      {
+        "id": "995A9BE2-7673-4DEF-866B-C15B22F6B61F",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "5F164ED7-05C0-4F8E-9F02-16EDCEF8C6A4",
+        "status": "active"
+      }
+    ]
+  },
+  {
+    "id": "383AFA60-8DCF-4F34-9A88-A926F8CA6EDA",
+    "title": "DEMO 20261212 - TOEIC: Nghe hiểu Part 1–2 căn bản",
+    "category": "luyen thi toeic cap toc",
+    "categoryId": "01B0B38F-AD42-4867-BF58-F9E2A22CB80C",
+    "level": "beginner",
+    "examType": "TOEIC",
+    "price": 12000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "Co ban",
+    "targetScore": 450,
+    "format": "self_paced",
+    "durationHours": 12,
+    "accessDays": 180,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Trần Thị Thu Hà",
+    "updatedAt": "12/12/2026 19:07",
+    "createdAt": "12/12/2026 18:49",
+    "description": "Khóa học luyện nghe TOEIC Part 1–2, rèn khả năng nhận diện hành động trong tranh và phản xạ với câu hỏi ngắn, câu hỏi Wh-, Yes/No và câu hỏi lựa chọn.",
+    "targetOutput": "Mục tiêu đầu ra 450",
+    "totalLessons": 0,
+    "totalDuration": "0 giờ 0 phút",
+    "enrolledCount": 5,
+    "chapters": [],
+    "classes": [
+      {
+        "id": "B6FC2647-88A5-47F5-9A35-4B91F662EF14",
+        "name": "Lớp TOEIC Nghe Part 1–2",
+        "teacher": "Trần Thị Thu Hà",
+        "enrolled": 5,
+        "maxStudents": 20,
+        "startDate": "12/12/2026",
+        "endDate": "12/03/2027",
+        "status": "ongoing"
+      }
     ],
+    "students": [
+      {
+        "id": "9396F5B0-C835-4FAD-A828-24C54934A19A",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "81AAD190-95CB-440C-A69F-7AD2A1E00A06",
+        "status": "active"
+      },
+      {
+        "id": "65B2DE04-1EAA-46A3-AAC3-5F374538D27D",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "EE61D1A5-5069-4F03-98CA-DCDDC19D962B",
+        "status": "active"
+      },
+      {
+        "id": "8D96E9A7-6AE0-47BE-A772-E4A79C300FEA",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "3946F161-712F-43CD-B2C1-314149ED0CF6",
+        "status": "active"
+      },
+      {
+        "id": "F7FED626-8F89-415C-A7A1-E69913255046",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "74FEB3EE-4FCB-406E-9C81-DAB5998F52A4",
+        "status": "active"
+      },
+      {
+        "id": "11727077-0394-45E4-BA41-F222F0EB0464",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "BDD07471-90F7-4EF3-81EA-469D1FF08C0E",
+        "status": "active"
+      }
+    ]
   },
-
-  // ── Khóa 3: Đầy đủ, đã duyệt, đang hiển thị ──
   {
-    id: 'a1b2c3d4',
-    title: 'Luyện thi TOEIC Cấp tốc 30 ngày',
-    category: 'Luyện thi TOEIC',
-    categoryId: 'CAT01',
-    level: 'intermediate',
-    examType: 'TOEIC',
-    price: 1200000,
-    status: 'published',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?w=400&h=225&fit=crop',
-    entryLevel: 'Có nền tảng ngữ pháp, TOEIC 350+',
-    targetScore: 500,
-    format: 'self_study',
-    durationHours: 36,
-    accessDays: 90,
-    isVisible: true,
-    moderationStatus: 'approved',
-    creator: 'ThS. Trần Thị Mai Phương',
-    updatedAt: '25/10/2024',
-    createdAt: '20/03/2024',
-    description: 'Giáo trình cô đọng 30 bài học thực chiến hàng ngày giúp tăng 150-200 điểm TOEIC trong thời gian ngắn nhất.',
-    targetOutput: 'Tăng 150 - 200 điểm sau 30 ngày',
-    totalLessons: 30,
-    totalDuration: '36 giờ',
-    enrolledCount: 310,
-    chapters: [],
-    classes: [],
-    students: [],
+    "id": "B9ED67AC-EFAA-4837-AE46-C6DC4C17BBA4",
+    "title": "DEMO 20261212 - TOEIC: Nền tảng từ vựng và ngữ pháp 350+",
+    "category": "luyen thi toeic cap toc",
+    "categoryId": "01B0B38F-AD42-4867-BF58-F9E2A22CB80C",
+    "level": "beginner",
+    "examType": "TOEIC",
+    "price": 10000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "Co ban",
+    "targetScore": 350,
+    "format": "self_paced",
+    "durationHours": 10,
+    "accessDays": 180,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Nguyễn Minh Quân",
+    "updatedAt": "12/12/2026 19:07",
+    "createdAt": "12/12/2026 18:49",
+    "description": "Khóa học nền tảng TOEIC 350+, củng cố từ vựng công việc, cấu trúc câu, từ loại và ngữ pháp cơ bản qua các tình huống quen thuộc.",
+    "targetOutput": "Mục tiêu đầu ra 350",
+    "totalLessons": 0,
+    "totalDuration": "0 giờ 0 phút",
+    "enrolledCount": 5,
+    "chapters": [],
+    "classes": [
+      {
+        "id": "6EA00C58-A253-4D97-B2DE-01F52AD92437",
+        "name": "Lớp TOEIC Nền tảng 350+",
+        "teacher": "Nguyễn Minh Quân",
+        "enrolled": 5,
+        "maxStudents": 20,
+        "startDate": "12/12/2026",
+        "endDate": "12/03/2027",
+        "status": "ongoing"
+      }
+    ],
+    "students": [
+      {
+        "id": "8724A5A4-2268-4A38-8455-5CADD46A58C7",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "DE59A072-C8E2-4173-ADCE-29439A0768DE",
+        "status": "active"
+      },
+      {
+        "id": "4F154035-C303-4189-ADDB-9E7ADCFB283E",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "3701F56E-3FA1-4DB8-BAC6-C5B45BA3314A",
+        "status": "active"
+      },
+      {
+        "id": "AB3326CF-E06C-429C-93CC-BED84F504E92",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "C795F952-7877-483E-8159-257631B3BC17",
+        "status": "active"
+      },
+      {
+        "id": "87875FCE-AAF1-40E5-8779-F059EAB74AAA",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "11EF4844-9584-412D-9A58-79207110BC78",
+        "status": "active"
+      },
+      {
+        "id": "8E14BFF4-5A75-40DC-8DA0-FA80EF12A8EF",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "F878B093-ED46-4820-8ED5-237FF7B34B17",
+        "status": "active"
+      }
+    ]
   },
-
-  // ── Khóa 4: Đầy đủ, đã duyệt, đang hiển thị ──
   {
-    id: 'f8e7d6c5',
-    title: 'Tiếng Anh Giao tiếp Công sở & Đàm phán',
-    category: 'Tiếng Anh Giao tiếp',
-    categoryId: 'CAT03',
-    level: 'beginner',
-    examType: 'none',
-    price: 1850000,
-    status: 'published',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1553484771-371a605b060b?w=400&h=225&fit=crop',
-    entryLevel: 'Tiếng Anh căn bản, A2+',
-    targetScore: null,
-    format: 'with_class',
-    durationHours: 35,
-    accessDays: 120,
-    isVisible: true,
-    moderationStatus: 'approved',
-    creator: 'Thầy Phạm Gia Huy',
-    updatedAt: '15/10/2024',
-    createdAt: '01/04/2024',
-    description: 'Trang bị văn hóa giao tiếp công sở quốc tế, viết email chuyên nghiệp và tự tin dẫn dắt cuộc họp bằng tiếng Anh.',
-    targetOutput: 'Tự tin thuyết trình và đàm phán với đối tác nước ngoài',
-    totalLessons: 28,
-    totalDuration: '35 giờ',
-    enrolledCount: 142,
-    chapters: [],
-    classes: [],
-    students: [],
-  },
-
-  // ── Khóa 5: ĐANG ẨN + CHỜ DUYỆT (bản nháp, chưa duyệt) ──
-  {
-    id: 'b5a4c3d2',
-    title: 'Chuyên đề IELTS Writing Task 1 & 2 Thực chiến',
-    category: 'Luyện thi IELTS',
-    categoryId: 'CAT02',
-    level: 'advanced',
-    examType: 'IELTS',
-    price: 2200000,
-    status: 'draft',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400&h=225&fit=crop',
-    entryLevel: 'IELTS 5.5+ hoặc tương đương',
-    targetScore: 7.0,
-    format: 'self_study',
-    durationHours: 32,
-    accessDays: null,
-    isVisible: false,      // ← ĐANG ẨN
-    moderationStatus: 'pending',  // ← CHỜ DUYỆT
-    creator: 'TS. Lê Hoàng Nam',
-    updatedAt: '31/10/2024',
-    createdAt: '15/09/2024',
-    description: 'Hệ thống hóa cấu trúc bài viết Task 1 tất cả các dạng biểu đồ và kỹ năng lập luận Task 2 đạt chuẩn Coherence & Cohesion.',
-    targetOutput: 'Đạt IELTS Writing 7.0+',
-    totalLessons: 24,
-    totalDuration: '32 giờ',
-    enrolledCount: 0,
-    chapters: [],
-    classes: [],
-    students: [],
-  },
-
-  // ── Khóa 6: BỊ TỪ CHỐI + ĐANG ẨN ──
-  {
-    id: 'd3e2f1a0',
-    title: 'TOEIC Lấy lại Căn bản cho Người mất gốc',
-    category: 'Luyện thi TOEIC',
-    categoryId: 'CAT01',
-    level: 'beginner',
-    examType: 'TOEIC',
-    price: 890000,
-    status: 'archived',
-    thumbnailUrl: '',
-    entryLevel: 'Không yêu cầu, dành cho người mất gốc',
-    targetScore: 450,
-    format: 'with_class',
-    durationHours: 40,
-    accessDays: 60,
-    isVisible: false,      // ← ĐANG ẨN
-    moderationStatus: 'rejected', // ← TỪ CHỐI
-    creator: 'ThS. Bùi Quốc Huy',
-    updatedAt: '10/08/2024',
-    createdAt: '10/01/2023',
-    description: 'Khóa học thiết kế riêng cho người mất gốc, xây dựng lại hệ thống ngữ pháp cơ bản và 600 từ vựng cốt lõi.',
-    targetOutput: 'Đạt TOEIC 450+',
-    totalLessons: 35,
-    totalDuration: '40 giờ',
-    enrolledCount: 520,
-    chapters: [],
-    classes: [],
-    students: [],
-  },
-
-  // ── Khóa 7: CHƯA CÓ HỌC PHÍ (price = 0 / null), đang ẩn ──
-  {
-    id: 'g9h8i7j6',
-    title: 'Ngữ pháp Tiếng Anh Nền tảng từ A-Z',
-    category: 'Ngữ pháp & Từ vựng',
-    categoryId: 'CAT04',
-    level: 'beginner',
-    examType: 'none',
-    price: 0,             // ← CHƯA CÓ HỌC PHÍ
-    status: 'draft',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=225&fit=crop',
-    entryLevel: 'Không yêu cầu',
-    targetScore: null,
-    format: 'self_study',
-    durationHours: 20,
-    accessDays: null,
-    isVisible: false,     // ← ĐANG ẨN (chưa đủ điều kiện)
-    moderationStatus: 'pending',
-    creator: 'Cô Vũ Phương Thảo',
-    updatedAt: '01/11/2024',
-    createdAt: '01/11/2024',
-    description: 'Hệ thống hóa toàn bộ ngữ pháp tiếng Anh từ cơ bản đến nâng cao theo lộ trình khoa học, phù hợp cho người mới bắt đầu.',
-    targetOutput: 'Nắm vững 12 thì và cấu trúc ngữ pháp cốt lõi',
-    totalLessons: 20,
-    totalDuration: '20 giờ',
-    enrolledCount: 0,
-    chapters: [],
-    classes: [],
-    students: [],
-  },
-
-  // ── Khóa 8: Tiếng Anh Doanh nghiệp, đã duyệt, tự học ──
-  {
-    id: 'k1l2m3n4',
-    title: 'Business English: Email & Thuyết trình Quốc tế',
-    category: 'Tiếng Anh Doanh nghiệp',
-    categoryId: 'CAT06',
-    level: 'intermediate',
-    examType: 'none',
-    price: 1650000,
-    status: 'published',
-    thumbnailUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=225&fit=crop',
-    entryLevel: 'B1+ (Trung cấp tiếng Anh)',
-    targetScore: null,
-    format: 'self_study',
-    durationHours: 24,
-    accessDays: 90,
-    isVisible: true,
-    moderationStatus: 'approved',
-    creator: 'Thầy Phạm Gia Huy',
-    updatedAt: '20/10/2024',
-    createdAt: '01/07/2024',
-    description: 'Khóa học thực chiến giúp học viên thành thạo viết email công việc, thuyết trình bằng tiếng Anh trước đối tác quốc tế.',
-    targetOutput: 'Tự tin làm việc trong môi trường quốc tế bằng tiếng Anh',
-    totalLessons: 24,
-    totalDuration: '24 giờ',
-    enrolledCount: 88,
-    chapters: [],
-    classes: [],
-    students: [],
-  },
+    "id": "F8BC4D24-318F-44EB-9646-D03D397471C1",
+    "title": "DEMO 20261212 - TOEIC: Từ vựng thương mại 700+",
+    "category": "luyen thi toeic cap toc",
+    "categoryId": "01B0B38F-AD42-4867-BF58-F9E2A22CB80C",
+    "level": "advanced",
+    "examType": "TOEIC",
+    "price": 19000,
+    "status": "published",
+    "thumbnailUrl": "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80",
+    "entryLevel": "Co ban",
+    "targetScore": 700,
+    "format": "self_paced",
+    "durationHours": 18,
+    "accessDays": 180,
+    "isVisible": true,
+    "moderationStatus": "approved",
+    "creator": "Lê Quốc Bảo",
+    "updatedAt": "12/12/2026 19:07",
+    "createdAt": "12/12/2026 18:49",
+    "description": "Khóa học TOEIC mẫu tập trung vào từ vựng thương mại, công sở và dịch vụ. Học viên thực hành từ vựng về đơn hàng, vận chuyển, hóa đơn, họp hành và chăm sóc khách hàng.",
+    "targetOutput": "Mục tiêu đầu ra 700",
+    "totalLessons": 0,
+    "totalDuration": "0 giờ 0 phút",
+    "enrolledCount": 5,
+    "chapters": [],
+    "classes": [
+      {
+        "id": "3F516F68-75DF-4F52-BE43-0F7FDB135754",
+        "name": "Lớp TOEIC Từ vựng thương mại 700+",
+        "teacher": "Lê Quốc Bảo",
+        "enrolled": 5,
+        "maxStudents": 20,
+        "startDate": "12/12/2026",
+        "endDate": "12/03/2027",
+        "status": "ongoing"
+      }
+    ],
+    "students": [
+      {
+        "id": "AE209149-6E4F-400F-8CD4-B35324ACF262",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "BE203107-05D0-47DE-8747-E09CC0C1AAAF",
+        "status": "active"
+      },
+      {
+        "id": "ECD8792A-9808-443F-ACB0-BF132D2DD3D5",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "F98B7467-388F-42E0-8335-F7D09EC316CE",
+        "status": "active"
+      },
+      {
+        "id": "E1E3ADF1-652F-4697-BA02-CD7F3A9EC096",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "91A54D9B-759D-4E30-A038-02F7D6ADD1B3",
+        "status": "active"
+      },
+      {
+        "id": "96808CA6-8D00-42F7-9E12-EBA4CF69D5CD",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "19B647B8-4CC9-465D-B66C-BD528E0FE407",
+        "status": "active"
+      },
+      {
+        "id": "BDE33D26-52D6-4026-A045-F7346728F54A",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop",
+        "startDate": "12/12/2026",
+        "expireDate": "10/06/2027",
+        "progress": 0,
+        "orderId": "BC9A42BF-0A1F-45CB-BC67-085B845D9D0A",
+        "status": "active"
+      }
+    ]
+  }
 ];
 
-// ─── 3. LỚP HỌC (Đồng bộ với Khóa học và Giảng viên) ─────────────────────────
 export const mockClassesList = [
   {
-    id: 'CLS01',
-    name: 'TOEIC 650+ K24 - Tối 2-4-6',
-    courseId: 'c7f91a20',
-    courseName: 'TOEIC 650+ Listening & Reading Cấp tốc',
-    teacher: 'ThS. Trần Thị Mai Phương',
-    enrolled: 24,
-    maxStudents: 25,
-    startDate: '01/10/2024',
-    endDate: '15/12/2024',
-    status: 'ongoing',
-    room: 'Phòng học 302 - Cơ sở Cầu Giấy',
-    onlineLink: 'https://meet.google.com/abc-defg-hij',
-    note: 'Lớp học hình thức Hybrid kết hợp trực tiếp và Google Meet',
-    students: [
-      { id: 'STU01', name: 'Phạm Minh Đức', email: 'duc.pham@gmail.com', phone: '0934567890', targetScore: '750/990', status: 'studying', attendanceRate: 95 },
-      { id: 'STU02', name: 'Ngô Phương Thảo', email: 'thao.ngo@gmail.com', phone: '0989012345', targetScore: '700/990', status: 'studying', attendanceRate: 100 },
-      { id: 'STU03', name: 'Vũ Hải Đăng', email: 'dang.vu@fpt.edu.vn', phone: '0956789012', targetScore: '650/990', status: 'dropped', attendanceRate: 40 },
-    ],
+    "id": "6EA00C58-A253-4D97-B2DE-01F52AD92437",
+    "name": "Lớp TOEIC Nền tảng 350+",
+    "courseId": "B9ED67AC-EFAA-4837-AE46-C6DC4C17BBA4",
+    "courseName": "DEMO 20261212 - TOEIC: Nền tảng từ vựng và ngữ pháp 350+",
+    "teacher": "Nguyễn Minh Quân",
+    "enrolled": 5,
+    "maxStudents": 20,
+    "startDate": "12/12/2026",
+    "endDate": "12/03/2027",
+    "status": "ongoing",
+    "room": "P.DEMO-03",
+    "onlineLink": null,
+    "note": "Lịch học: 3 buổi, 0 tài liệu, 0 bài tập",
+    "students": [
+      {
+        "id": "B25C8ACA-F2F3-4849-ADD4-3DFED73F5F04",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "targetScore": 350,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "159D3DFC-1652-47C0-9FC0-8F0FD36B82BD",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "targetScore": 350,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "2E767CC7-2973-4664-8D60-A180E2F6C9C1",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "targetScore": 350,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "1FCB9141-2560-45B0-9C64-C4D67CB0D240",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "targetScore": 350,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "FB5B0E2C-1BEF-4FAC-81FC-E20EFE5709F8",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "targetScore": 350,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      }
+    ]
   },
   {
-    id: 'CLS02',
-    name: 'IELTS Speaking Masterclass Band 7.5 - K03',
-    courseId: 'e4d82b31',
-    courseName: 'IELTS Speaking Masterclass Band 7.5+',
-    teacher: 'TS. Lê Hoàng Nam',
-    enrolled: 15,
-    maxStudents: 15,
-    startDate: '10/09/2024',
-    endDate: '20/11/2024',
-    status: 'ongoing',
-    room: null,
-    onlineLink: 'https://zoom.us/j/9876543210',
-    note: 'Lớp học 100% Online qua Zoom có ghi âm phát lại',
-    students: [
-      { id: 'STU07', name: 'Đỗ Thu Trang', email: 'trang.dothu@gmail.com', phone: '0945678901', targetScore: 'Band 7.5', status: 'studying', attendanceRate: 100 },
-      { id: 'STU08', name: 'Mai Tiến Đạt', email: 'dat.mai@gmail.com', phone: '0935678901', targetScore: 'Band 7.0', status: 'studying', attendanceRate: 88 },
-    ],
+    "id": "3F516F68-75DF-4F52-BE43-0F7FDB135754",
+    "name": "Lớp TOEIC Từ vựng thương mại 700+",
+    "courseId": "F8BC4D24-318F-44EB-9646-D03D397471C1",
+    "courseName": "DEMO 20261212 - TOEIC: Từ vựng thương mại 700+",
+    "teacher": "Lê Quốc Bảo",
+    "enrolled": 5,
+    "maxStudents": 20,
+    "startDate": "12/12/2026",
+    "endDate": "12/03/2027",
+    "status": "ongoing",
+    "room": "P.DEMO-07",
+    "onlineLink": null,
+    "note": "Lịch học: 3 buổi, 0 tài liệu, 0 bài tập",
+    "students": [
+      {
+        "id": "B25C8ACA-F2F3-4849-ADD4-3DFED73F5F04",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "targetScore": 700,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "159D3DFC-1652-47C0-9FC0-8F0FD36B82BD",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "targetScore": 700,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "2E767CC7-2973-4664-8D60-A180E2F6C9C1",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "targetScore": 700,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "1FCB9141-2560-45B0-9C64-C4D67CB0D240",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "targetScore": 700,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "FB5B0E2C-1BEF-4FAC-81FC-E20EFE5709F8",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "targetScore": 700,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      }
+    ]
   },
   {
-    id: 'CLS03',
-    name: 'TOEIC 650+ K25 - Tối 3-5-7',
-    courseId: 'c7f91a20',
-    courseName: 'TOEIC 650+ Listening & Reading Cấp tốc',
-    teacher: 'ThS. Bùi Quốc Huy',
-    enrolled: 8,
-    maxStudents: 25,
-    startDate: '15/11/2024',
-    endDate: '30/01/2025',
-    status: 'upcoming',
-    room: 'Phòng học 401 - Cơ sở Đống Đa',
-    onlineLink: null,
-    note: 'Đang mở đăng ký tuyển sinh',
-    students: [],
+    "id": "44444444-4444-4444-8444-444444444401",
+    "name": "TOEIC-650-K26A",
+    "courseId": "11111111-1111-4111-8111-111111111101",
+    "courseName": "TOEIC Intensive 650+ (Listening & Reading ETS 2026)",
+    "teacher": "Giang Vien Demo",
+    "enrolled": 1,
+    "maxStudents": 35,
+    "startDate": "21/10/2026",
+    "endDate": "19/01/2027",
+    "status": "ongoing",
+    "room": "Phòng A201",
+    "onlineLink": "https://meet.google.com/toeic-k26a-01",
+    "note": "Lịch học: 5 buổi, 2 tài liệu, 2 bài tập",
+    "students": [
+      {
+        "id": "4D1288B0-3AAA-43AF-B63E-32A0CD82AE39",
+        "name": "Hoc Vien Demo",
+        "email": "student@demo.local",
+        "targetScore": 700,
+        "enrolledAt": "20/11/2026",
+        "status": "studying"
+      }
+    ]
   },
   {
-    id: 'CLS04',
-    name: 'Tiếng Anh Doanh nghiệp Khóa 08',
-    courseId: 'f8e7d6c5',
-    courseName: 'Tiếng Anh Giao tiếp Công sở & Đàm phán',
-    teacher: 'Thầy Phạm Gia Huy',
-    enrolled: 20,
-    maxStudents: 20,
-    startDate: '01/06/2024',
-    endDate: '31/08/2024',
-    status: 'completed',
-    room: 'Hội trường B - Tòa nhà FPT',
-    onlineLink: null,
-    note: 'Lớp học theo hợp đồng đào tạo doanh nghiệp',
-    students: [],
+    "id": "44444444-4444-4444-8444-444444444402",
+    "name": "TOEIC-800-K26B",
+    "courseId": "11111111-1111-4111-8111-111111111102",
+    "courseName": "TOEIC Master 800+ Toàn Diện & Giải Đề Thực Chiến",
+    "teacher": "Giang Vien Demo",
+    "enrolled": 0,
+    "maxStudents": 30,
+    "startDate": "27/11/2026",
+    "endDate": "18/02/2027",
+    "status": "upcoming",
+    "room": null,
+    "onlineLink": null,
+    "note": "Lịch học: 0 buổi, 0 tài liệu, 0 bài tập",
+    "students": []
   },
   {
-    id: 'CLS05',
-    name: 'Luyện thi TOEIC Cấp tốc K19 (Đã hủy)',
-    courseId: 'a1b2c3d4',
-    courseName: 'Luyện thi TOEIC Cấp tốc 30 ngày',
-    teacher: 'ThS. Trần Thị Mai Phương',
-    enrolled: 3,
-    maxStudents: 20,
-    startDate: '01/09/2024',
-    endDate: '01/10/2024',
-    status: 'cancelled',
-    room: null,
-    onlineLink: null,
-    note: 'Hủy do không đủ số lượng học viên tối thiểu, đã hoàn tiền 100%',
-    students: [],
+    "id": "B6FC2647-88A5-47F5-9A35-4B91F662EF14",
+    "name": "Lớp TOEIC Nghe Part 1–2",
+    "courseId": "383AFA60-8DCF-4F34-9A88-A926F8CA6EDA",
+    "courseName": "DEMO 20261212 - TOEIC: Nghe hiểu Part 1–2 căn bản",
+    "teacher": "Trần Thị Thu Hà",
+    "enrolled": 5,
+    "maxStudents": 20,
+    "startDate": "12/12/2026",
+    "endDate": "12/03/2027",
+    "status": "ongoing",
+    "room": "P.DEMO-04",
+    "onlineLink": null,
+    "note": "Lịch học: 3 buổi, 0 tài liệu, 0 bài tập",
+    "students": [
+      {
+        "id": "B25C8ACA-F2F3-4849-ADD4-3DFED73F5F04",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "targetScore": 450,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "159D3DFC-1652-47C0-9FC0-8F0FD36B82BD",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "targetScore": 450,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "2E767CC7-2973-4664-8D60-A180E2F6C9C1",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "targetScore": 450,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "1FCB9141-2560-45B0-9C64-C4D67CB0D240",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "targetScore": 450,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "FB5B0E2C-1BEF-4FAC-81FC-E20EFE5709F8",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "targetScore": 450,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      }
+    ]
   },
+  {
+    "id": "5776CBDE-1C3E-42C0-BA1B-95C86F0A5217",
+    "name": "Lớp TOEIC Đọc hiểu Part 6–7",
+    "courseId": "CA1CC288-BF58-4B5F-937A-584BC9A21CBB",
+    "courseName": "DEMO 20261212 - TOEIC: Đọc hiểu Part 6–7 tốc độ cao",
+    "teacher": "Trần Thị Thu Hà",
+    "enrolled": 5,
+    "maxStudents": 20,
+    "startDate": "12/12/2026",
+    "endDate": "12/03/2027",
+    "status": "ongoing",
+    "room": "P.DEMO-01",
+    "onlineLink": null,
+    "note": "Lịch học: 3 buổi, 0 tài liệu, 0 bài tập",
+    "students": [
+      {
+        "id": "B25C8ACA-F2F3-4849-ADD4-3DFED73F5F04",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "targetScore": 650,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "159D3DFC-1652-47C0-9FC0-8F0FD36B82BD",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "targetScore": 650,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "2E767CC7-2973-4664-8D60-A180E2F6C9C1",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "targetScore": 650,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "1FCB9141-2560-45B0-9C64-C4D67CB0D240",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "targetScore": 650,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "FB5B0E2C-1BEF-4FAC-81FC-E20EFE5709F8",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "targetScore": 650,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      }
+    ]
+  },
+  {
+    "id": "E2F74B48-5768-47DF-9E86-B4AE19A17939",
+    "name": "Lớp TOEIC Luyện đề mục tiêu 800+",
+    "courseId": "4ADE7933-81CA-42A7-BE7D-09269B3C7A10",
+    "courseName": "DEMO 20261212 - TOEIC: Luyện đề tổng hợp mục tiêu 800+",
+    "teacher": "Nguyễn Minh Quân",
+    "enrolled": 5,
+    "maxStudents": 20,
+    "startDate": "12/12/2026",
+    "endDate": "12/03/2027",
+    "status": "ongoing",
+    "room": "P.DEMO-02",
+    "onlineLink": null,
+    "note": "Lịch học: 3 buổi, 0 tài liệu, 0 bài tập",
+    "students": [
+      {
+        "id": "B25C8ACA-F2F3-4849-ADD4-3DFED73F5F04",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "targetScore": 800,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "159D3DFC-1652-47C0-9FC0-8F0FD36B82BD",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "targetScore": 800,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "2E767CC7-2973-4664-8D60-A180E2F6C9C1",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "targetScore": 800,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "1FCB9141-2560-45B0-9C64-C4D67CB0D240",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "targetScore": 800,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "FB5B0E2C-1BEF-4FAC-81FC-E20EFE5709F8",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "targetScore": 800,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      }
+    ]
+  },
+  {
+    "id": "217C3794-247F-4095-886E-C0D035E6FCA9",
+    "name": "Lớp TOEIC Nghe Part 3–4",
+    "courseId": "2B5CC664-344F-4EC9-A4A9-A8AEA1901563",
+    "courseName": "DEMO 20261212 - TOEIC: Nghe hội thoại Part 3–4",
+    "teacher": "Lê Quốc Bảo",
+    "enrolled": 5,
+    "maxStudents": 20,
+    "startDate": "12/12/2026",
+    "endDate": "12/03/2027",
+    "status": "ongoing",
+    "room": "P.DEMO-05",
+    "onlineLink": null,
+    "note": "Lịch học: 3 buổi, 0 tài liệu, 0 bài tập",
+    "students": [
+      {
+        "id": "B25C8ACA-F2F3-4849-ADD4-3DFED73F5F04",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "targetScore": 550,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "159D3DFC-1652-47C0-9FC0-8F0FD36B82BD",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "targetScore": 550,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "2E767CC7-2973-4664-8D60-A180E2F6C9C1",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "targetScore": 550,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "1FCB9141-2560-45B0-9C64-C4D67CB0D240",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "targetScore": 550,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "FB5B0E2C-1BEF-4FAC-81FC-E20EFE5709F8",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "targetScore": 550,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      }
+    ]
+  },
+  {
+    "id": "8E0068CF-C5A0-4FF5-9EF4-D88768C6C584",
+    "name": "Lớp TOEIC Ngữ pháp trọng điểm Part 5",
+    "courseId": "41A3A8EE-FF30-4136-8C94-84B592691069",
+    "courseName": "DEMO 20261212 - TOEIC: Ngữ pháp trọng điểm Part 5",
+    "teacher": "Nguyễn Minh Quân",
+    "enrolled": 5,
+    "maxStudents": 20,
+    "startDate": "12/12/2026",
+    "endDate": "12/03/2027",
+    "status": "ongoing",
+    "room": "P.DEMO-06",
+    "onlineLink": null,
+    "note": "Lịch học: 3 buổi, 0 tài liệu, 0 bài tập",
+    "students": [
+      {
+        "id": "B25C8ACA-F2F3-4849-ADD4-3DFED73F5F04",
+        "name": "Võ Gia Bảo",
+        "email": "hv.demo.20261212.05@example.invalid",
+        "targetScore": 600,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "159D3DFC-1652-47C0-9FC0-8F0FD36B82BD",
+        "name": "Lê Hoàng Nam",
+        "email": "hv.demo.20261212.03@example.invalid",
+        "targetScore": 600,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "2E767CC7-2973-4664-8D60-A180E2F6C9C1",
+        "name": "Trần Thị Bích Ngọc",
+        "email": "hv.demo.20261212.02@example.invalid",
+        "targetScore": 600,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "1FCB9141-2560-45B0-9C64-C4D67CB0D240",
+        "name": "Nguyễn Minh Anh",
+        "email": "hv.demo.20261212.01@example.invalid",
+        "targetScore": 600,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      },
+      {
+        "id": "FB5B0E2C-1BEF-4FAC-81FC-E20EFE5709F8",
+        "name": "Phạm Thảo Vy",
+        "email": "hv.demo.20261212.04@example.invalid",
+        "targetScore": 600,
+        "enrolledAt": "12/12/2026",
+        "status": "studying"
+      }
+    ]
+  }
 ];
 
-// ─── 4. DUYỆT NỘI DUNG (KHÔNG THAY ĐỔI) ──────────────────────────────────────
-export const mockModerationItems = [
-  // ── Tab: Chờ duyệt (Pending) - Đúng 6 mục ──
-  {
-    id: 'MOD01',
-    title: 'Khóa học: TOEIC 750+ Đột phá Từ vựng & Ngữ pháp nâng cao',
-    type: 'Khóa học',
-    typeKey: 'course',
-    courseOrChapter: 'TOEIC Chuyên sâu / Chương trình mới',
-    teacher: 'ThS. Trần Thị Mai Phương',
-    duration: '36 bài học',
-    submittedAt: '31/10/2026 14:20',
-    status: 'pending',
-    previewType: 'text',
-    previewContent: `GIÁO TRÌNH KHÓA HỌC: TOEIC 750+ ĐỘT PHÁ TỪ VỰNG & NGỮ PHÁP\n- Giảng viên phụ trách: ThS. Trần Thị Mai Phương (TOEIC 990)\n- Mục tiêu đầu ra: Đạt 750 - 850 điểm TOEIC trong 60 ngày.\n- Cấu trúc: 36 bài học, 10 đề luyện tập chuyên sâu có video chữa chi tiết.\n- Điểm mới: Bổ sung 350 collocations xuất hiện dày đặc trong đề thi ETS mới nhất.`,
-  },
-  {
-    id: 'MOD02',
-    title: 'Video bài giảng: Bí quyết phản xạ Part 2 TOEIC không bị lừa bởi từ đồng âm',
-    type: 'Video bài giảng',
-    typeKey: 'video',
-    courseOrChapter: 'Khóa TOEIC 650+ / Chương 1 / Bài 1.4',
-    teacher: 'ThS. Bùi Quốc Huy',
-    duration: '32 phút',
-    submittedAt: '31/10/2026 10:15',
-    status: 'pending',
-    previewType: 'video',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-    previewContent: 'Video HD 1080p, thời lượng 32 phút. Hướng dẫn nhận diện bẫy Same Sound và Similar Sound trong Part 2 câu hỏi hỏi đáp.',
-  },
-  {
-    id: 'MOD03',
-    title: 'Bài tập: 50 câu trắc nghiệm Ngữ pháp chuyên đề Mệnh đề quan hệ rút gọn',
-    type: 'Bài tập',
-    typeKey: 'exercise',
-    courseOrChapter: 'Khóa TOEIC 650+ / Chương 2 / Bài tập',
-    teacher: 'TS. Lê Hoàng Nam',
-    duration: '50 câu hỏi tương tác',
-    submittedAt: '30/10/2026 18:40',
-    status: 'pending',
-    previewType: 'text',
-    previewContent: `BỘ BÀI TẬP THỰC HÀNH MỆNH ĐỀ QUAN HỆ:\n- 50 câu trắc nghiệm 4 lựa chọn A/B/C/D.\n- Kèm giải thích chi tiết quy tắc rút gọn V-ing, V3/ed và to-V.\n- Hệ thống tự động chấm điểm và phản hồi đáp án tức thì.`,
-  },
-  {
-    id: 'MOD04',
-    title: 'Tài liệu: Sổ tay 1200 từ vựng cốt lõi IELTS Academic Band 7.5+',
-    type: 'Tài liệu',
-    typeKey: 'document',
-    courseOrChapter: 'Khóa IELTS 6.5+ / Tài liệu tham khảo',
-    teacher: 'Cô Vũ Phương Thảo',
-    duration: '128 trang PDF',
-    submittedAt: '30/10/2026 15:30',
-    status: 'pending',
-    previewType: 'text',
-    previewContent: `SỔ TAY TỪ VỰNG IELTS ACADEMIC CHUYÊN SÂU:\n- Phân loại theo 15 chủ đề lớn: Environment, Technology, Education, Crime, Globalization...\n- Có phiên âm quốc tế IPA, từ loại, collocations và ví dụ minh họa ngữ cảnh.`,
-  },
-  {
-    id: 'MOD05',
-    title: 'Bài đọc: Phân tích chiến lược đọc quét Skimming trong Reading Part 7',
-    type: 'Bài đọc',
-    typeKey: 'reading',
-    courseOrChapter: 'Khóa TOEIC 650+ / Chương 3 / Bài đọc',
-    teacher: 'ThS. Trần Thị Mai Phương',
-    duration: '15 phút',
-    submittedAt: '30/10/2026 11:20',
-    status: 'pending',
-    previewType: 'text',
-    previewContent: `BÀI ĐỌC HƯỚNG DẪN KỸ THUẬT SKIMMING:\n- Hướng dẫn đọc câu chủ đề đoạn văn.\n- Cách nhận diện thông tin then chốt trong chuỗi email công việc và hóa đơn đặt hàng.`,
-  },
-  {
-    id: 'MOD06',
-    title: 'Âm thanh: Luyện nghe 100 tình huống hội thoại thường gặp Part 3',
-    type: 'Âm thanh',
-    typeKey: 'audio',
-    courseOrChapter: 'Kho luyện nghe / Chuyên đề Part 3',
-    teacher: 'Thầy Phạm Gia Huy',
-    duration: '45 phút',
-    submittedAt: '29/10/2026 16:40',
-    status: 'pending',
-    previewType: 'text',
-    previewContent: `FILE ÂM THANH CHUẨN GIỌNG BẢN NGỮ:\n- Giọng đọc Anh - Mỹ và Úc chuẩn phòng thi ETS.\n- Kèm transcript đầy đủ và highlight từ khóa chuyển ý.`,
-  },
+export const mockCourseEnrollments = mockCoursesList[0]?.students || [];
 
-  // ── Tab: Đã duyệt (Approved) ──
-  {
-    id: 'MOD07',
-    title: 'Video bài giảng: Chiến thuật phân bổ thời gian Reading Part 7',
-    type: 'Video bài giảng',
-    typeKey: 'video',
-    courseOrChapter: 'Khóa TOEIC 650+ / Chương 3 / Bài 3.1',
-    teacher: 'ThS. Trần Thị Mai Phương',
-    duration: '28 phút',
-    submittedAt: '28/10/2026 09:10',
-    status: 'approved',
-    reviewedBy: 'Nguyễn Văn An',
-    reviewedAt: '29/10/2026 11:30',
-    reviewReason: 'Video giảng dạy đạt chuẩn âm thanh, hình ảnh sắc nét, nội dung bám sát format đề thi mới.',
-    previewType: 'video',
-    previewContent: 'Bài giảng chất lượng cao, đã kích hoạt tự động lên hệ thống khóa học.',
-  },
-  {
-    id: 'MOD08',
-    title: 'Khóa học: Phát âm chuẩn IPA & Ngữ điệu Anh - Mỹ',
-    type: 'Khóa học',
-    typeKey: 'course',
-    courseOrChapter: 'Danh mục Phát âm IPA',
-    teacher: 'Thầy Phạm Gia Huy',
-    duration: '18 bài học',
-    submittedAt: '25/10/2026 14:00',
-    status: 'approved',
-    reviewedBy: 'Phan Thanh Bình',
-    reviewedAt: '26/10/2026 16:45',
-    reviewReason: 'Nội dung thực tế, bài tập tương tác khẩu hình miệng trực quan.',
-    previewType: 'text',
-    previewContent: 'Đã hoàn tất kiểm duyệt toàn bộ 18 video bài giảng.',
-  },
-
-  // ── Tab: Từ chối (Rejected) ──
-  {
-    id: 'MOD09',
-    title: 'Video bài giảng: Mẹo khoanh lụi TOEIC đạt 500 điểm trong 3 ngày',
-    type: 'Video bài giảng',
-    typeKey: 'video',
-    courseOrChapter: 'Khóa học tự do / Bài bổ trợ',
-    teacher: 'Thầy Đặng Hoàng Long',
-    duration: '15 phút',
-    submittedAt: '27/10/2026 16:20',
-    status: 'rejected',
-    reviewedBy: 'Nguyễn Văn An',
-    reviewedAt: '28/10/2026 10:00',
-    reviewReason: 'Nội dung mang tính chất giật gân, thiếu căn cứ học thuật, không phù hợp tiêu chuẩn chất lượng của trung tâm.',
-    previewType: 'text',
-    previewContent: 'Yêu cầu giảng viên biên soạn lại theo giáo trình phương pháp luận chính thống.',
-  },
-  {
-    id: 'MOD10',
-    title: 'Tài liệu: Sách ôn thi photo chưa kiểm duyệt bản quyền',
-    type: 'Tài liệu',
-    typeKey: 'document',
-    courseOrChapter: 'Khóa TOEIC 600+ / Tài liệu bổ sung',
-    teacher: 'ThS. Bùi Quốc Huy',
-    duration: '85 trang scan',
-    submittedAt: '24/10/2026 11:15',
-    status: 'rejected',
-    reviewedBy: 'Phan Thanh Bình',
-    reviewedAt: '25/10/2026 09:30',
-    reviewReason: 'Tài liệu vi phạm chính sách bản quyền xuất bản, chất lượng bản scan mờ và bị mất góc chữ.',
-    previewType: 'text',
-    previewContent: 'Vi phạm bản quyền NXB. Đề nghị gỡ bỏ.',
-  },
-];
-
-// Thống kê khóa học hệ thống
 export const mockCourseStats = {
-  total: 156,
-  published: 148,
-  pending: 4,
-  draft: 4,
+  "total": 10,
+  "published": 10,
+  "pending": 0,
+  "draft": 0
 };
 
-// Đếm số lượng chờ duyệt trực tiếp từ mock data
-export const pendingModerationCount = mockModerationItems.filter((i) => i.status === 'pending').length;
+export const mockModerationItems = [
+  {
+    "id": "4ADE7933-81CA-42A7-BE7D-09269B3C7A10",
+    "courseTitle": "DEMO 20261212 - TOEIC: Luyện đề tổng hợp mục tiêu 800+",
+    "teacher": "Nguyễn Minh Quân",
+    "status": "approved",
+    "submittedAt": "12/12/2026 19:07"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111101",
+    "courseTitle": "TOEIC Intensive 650+ (Listening & Reading ETS 2026)",
+    "teacher": "Giang Vien Demo",
+    "status": "approved",
+    "submittedAt": "20/11/2026 17:15"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111102",
+    "courseTitle": "TOEIC Master 800+ Toàn Diện & Giải Đề Thực Chiến",
+    "teacher": "Giang Vien Demo",
+    "status": "approved",
+    "submittedAt": "20/11/2026 17:15"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111103",
+    "courseTitle": "IELTS Academic 6.5+ Foundation to Intensive",
+    "teacher": "Giang Vien Demo",
+    "status": "approved",
+    "submittedAt": "20/11/2026 17:15"
+  },
+  {
+    "id": "CA1CC288-BF58-4B5F-937A-584BC9A21CBB",
+    "courseTitle": "DEMO 20261212 - TOEIC: Đọc hiểu Part 6–7 tốc độ cao",
+    "teacher": "Trần Thị Thu Hà",
+    "status": "approved",
+    "submittedAt": "12/12/2026 19:07"
+  },
+  {
+    "id": "41A3A8EE-FF30-4136-8C94-84B592691069",
+    "courseTitle": "DEMO 20261212 - TOEIC: Ngữ pháp trọng điểm Part 5",
+    "teacher": "Nguyễn Minh Quân",
+    "status": "approved",
+    "submittedAt": "12/12/2026 19:07"
+  },
+  {
+    "id": "2B5CC664-344F-4EC9-A4A9-A8AEA1901563",
+    "courseTitle": "DEMO 20261212 - TOEIC: Nghe hội thoại Part 3–4",
+    "teacher": "Lê Quốc Bảo",
+    "status": "approved",
+    "submittedAt": "12/12/2026 19:07"
+  },
+  {
+    "id": "383AFA60-8DCF-4F34-9A88-A926F8CA6EDA",
+    "courseTitle": "DEMO 20261212 - TOEIC: Nghe hiểu Part 1–2 căn bản",
+    "teacher": "Trần Thị Thu Hà",
+    "status": "approved",
+    "submittedAt": "12/12/2026 19:07"
+  },
+  {
+    "id": "B9ED67AC-EFAA-4837-AE46-C6DC4C17BBA4",
+    "courseTitle": "DEMO 20261212 - TOEIC: Nền tảng từ vựng và ngữ pháp 350+",
+    "teacher": "Nguyễn Minh Quân",
+    "status": "approved",
+    "submittedAt": "12/12/2026 19:07"
+  },
+  {
+    "id": "F8BC4D24-318F-44EB-9646-D03D397471C1",
+    "courseTitle": "DEMO 20261212 - TOEIC: Từ vựng thương mại 700+",
+    "teacher": "Lê Quốc Bảo",
+    "status": "approved",
+    "submittedAt": "12/12/2026 19:07"
+  }
+];
 
-// Danh sách đăng ký học viên mock (10 bản ghi chuẩn hóa theo yêu cầu quản lý đăng ký)
-export const mockCourseEnrollments = mockCoursesList[0].students;
+export const pendingModerationCount = 0;

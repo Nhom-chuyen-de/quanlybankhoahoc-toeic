@@ -11,8 +11,10 @@ export { sameId, sql };
 let pool = null;
 let poolConnecting = null;
 let useInMemoryFallback = false;
+let lastConnectFailureAt = 0;
+const RECONNECT_COOLDOWN_MS = 30000;
 
-function buildMssqlConfig() {
+export function buildMssqlConfig() {
   const rawServer = String(ENV.DB.server || 'localhost').trim();
   const config = {
     database: ENV.DB.database,
@@ -58,7 +60,7 @@ export async function connectSqlServer() {
   if (pool && pool.connected) {
     return true;
   }
-  if (useInMemoryFallback) {
+  if (useInMemoryFallback && Date.now() - lastConnectFailureAt < RECONNECT_COOLDOWN_MS) {
     return true;
   }
   if (poolConnecting) {
@@ -71,6 +73,7 @@ export async function connectSqlServer() {
       const connectionPool = new sql.ConnectionPool(config);
       pool = await connectionPool.connect();
       useInMemoryFallback = false;
+      lastConnectFailureAt = 0;
       console.log(
         `[SQL Server] Đã kết nối tới ${config.server} • Database: ${config.database} (mssql pool)`
       );
@@ -78,6 +81,7 @@ export async function connectSqlServer() {
     } catch (error) {
       pool = null;
       useInMemoryFallback = true;
+      lastConnectFailureAt = Date.now();
       console.warn(
         `[SQL Server] Không thể kết nối TCP tới SQL Server (${error.message}). Kích hoạt In-Memory Store QuanLyDaoTao_HopNhat.`
       );
@@ -100,7 +104,7 @@ function bindRequestParams(request, params = {}) {
 }
 
 export async function sqlQuery(sqlText, params = {}, transaction = null) {
-  if (!pool && !useInMemoryFallback) {
+  if (!pool || !pool.connected) {
     await connectSqlServer();
   }
 
@@ -125,7 +129,7 @@ export async function sqlQuery(sqlText, params = {}, transaction = null) {
 }
 
 export async function withTransaction(workFn) {
-  if (!pool && !useInMemoryFallback) {
+  if (!pool || !pool.connected) {
     await connectSqlServer();
   }
 

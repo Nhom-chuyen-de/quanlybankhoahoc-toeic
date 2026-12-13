@@ -21,7 +21,16 @@ export async function getTeacherClasses(teacherId, options = {}) {
   const limit = Math.min(100, Math.max(1, parseInt(options.limit, 10) || 10));
   const offset = (page - 1) * limit;
 
-  const { q, khoaHocId, trangThai } = options;
+  const { q, khoaHocId, trangThai, status } = options;
+  const effectiveStatus = trangThai || status;
+
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (khoaHocId && typeof khoaHocId === 'string' && khoaHocId.trim() && !uuidRegex.test(khoaHocId.trim())) {
+    const err = new Error('Mã khóa học không hợp lệ.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
 
   return runInTeacherContext(teacherId, async (request) => {
     request.input('TeacherId', sql.UniqueIdentifier, teacherId);
@@ -39,8 +48,8 @@ export async function getTeacherClasses(teacherId, options = {}) {
       whereClause += ` AND lh.khoa_hoc_id = @KhoaHocId`;
     }
 
-    if (trangThai && typeof trangThai === 'string' && trangThai.trim()) {
-      request.input('TrangThai', sql.NVarChar(20), trangThai.trim());
+    if (effectiveStatus && typeof effectiveStatus === 'string' && effectiveStatus.trim()) {
+      request.input('TrangThai', sql.NVarChar(20), effectiveStatus.trim());
       whereClause += ` AND lh.trang_thai = @TrangThai`;
     }
 
@@ -174,20 +183,63 @@ export async function getTeacherClassDetail(teacherId, classId) {
 export async function createClass(teacherId, payload = {}) {
   const tenLop = (payload.ten_lop || payload.tenLop || '').trim();
   const khoaHocId = payload.khoa_hoc_id || payload.khoaHocId || null;
-  const siSoToiDa = Number(payload.si_so_toi_da || payload.siSoToiDa || 30);
-  const ngayBatDau = payload.ngay_bat_dau || payload.ngayBatDau || new Date().toISOString().slice(0, 10);
-  const ngayKetThuc = payload.ngay_ket_thuc || payload.ngayKetThuc || new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
+  const rawCapacity = payload.si_so_toi_da ?? payload.siSoToiDa ?? 30;
+  const siSoToiDa = Number(rawCapacity);
+  const ngayBatDau = String(payload.ngay_bat_dau || payload.ngayBatDau || new Date().toISOString().slice(0, 10)).slice(0, 10);
+  const ngayKetThuc = String(payload.ngay_ket_thuc || payload.ngayKetThuc || new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10)).slice(0, 10);
 
-  if (!tenLop) {
-    const err = new Error('Tên lớp học không được để trống.');
+  if (!tenLop || tenLop.length > 100) {
+    const err = new Error('Tên lớp học phải từ 1 đến 100 ký tự.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
+
+  if (!Number.isInteger(siSoToiDa) || siSoToiDa < 1 || siSoToiDa > 500) {
+    const err = new Error('Sĩ số tối đa phải là số nguyên từ 1 đến 500.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
+
+  const parsedStart = new Date(ngayBatDau);
+  const parsedEnd = new Date(ngayKetThuc);
+  if (Number.isNaN(parsedStart.getTime()) || Number.isNaN(parsedEnd.getTime()) || parsedEnd <= parsedStart) {
+    const err = new Error('Ngày kết thúc lớp học phải sau ngày bắt đầu.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
+
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (khoaHocId && !uuidRegex.test(String(khoaHocId).trim())) {
+    const err = new Error('Mã khóa học không hợp lệ.');
     err.statusCode = 400;
     err.isSafeMessage = true;
     throw err;
   }
 
   return runInTeacherContext(teacherId, async (request) => {
-    let targetCourseId = khoaHocId;
-    if (!targetCourseId) {
+    let targetCourseId = khoaHocId ? String(khoaHocId).trim() : null;
+    if (targetCourseId) {
+      const ownRes = await request
+        .input('CheckCourseId', sql.UniqueIdentifier, targetCourseId)
+        .input('OwnerTeacherId', sql.UniqueIdentifier, teacherId)
+        .query('SELECT TOP 1 id, nguoi_tao_id FROM dbo.khoa_hoc WHERE id = @CheckCourseId;');
+      const courseRow = ownRes.recordset[0];
+      if (!courseRow) {
+        const err = new Error('Không tìm thấy khóa học đã chọn.');
+        err.statusCode = 404;
+        err.isSafeMessage = true;
+        throw err;
+      }
+      if (String(courseRow.nguoi_tao_id || '').toLowerCase() !== String(teacherId || '').toLowerCase()) {
+        const err = new Error('Bạn chỉ được mở lớp cho khóa học do mình phụ trách.');
+        err.statusCode = 403;
+        err.isSafeMessage = true;
+        throw err;
+      }
+    } else {
       const cRes = await request
         .input('TeacherId', sql.UniqueIdentifier, teacherId)
         .query('SELECT TOP 1 id FROM dbo.khoa_hoc WHERE nguoi_tao_id = @TeacherId ORDER BY ngay_tao DESC;');
@@ -203,31 +255,33 @@ export async function createClass(teacherId, payload = {}) {
     const newClassId = crypto.randomUUID();
     request.input('NewClassId', sql.UniqueIdentifier, newClassId);
     request.input('KhoaHocId', sql.UniqueIdentifier, targetCourseId);
-    request.input('TenLop', sql.NVarChar(150), tenLop);
+    request.input('TenLop', sql.NVarChar(100), tenLop);
     request.input('GiaoVienId', sql.UniqueIdentifier, teacherId);
-    request.input('SiSoToiDa', sql.Int, Number.isNaN(siSoToiDa) || siSoToiDa <= 0 ? 30 : siSoToiDa);
-    request.input('NgayBatDau', sql.Date, ngayBatDau);
-    request.input('NgayKetThuc', sql.Date, ngayKetThuc);
+    request.input('SiSoToiDa', sql.Int, siSoToiDa);
+    request.input('NgayBatDau', sql.Date, parsedStart);
+    request.input('NgayKetThuc', sql.Date, parsedEnd);
 
     await request.query(`
       INSERT INTO dbo.lop_hoc (id, khoa_hoc_id, ten_lop, giao_vien_id, si_so_toi_da, ngay_bat_dau, ngay_ket_thuc, trang_thai)
       VALUES (@NewClassId, @KhoaHocId, @TenLop, @GiaoVienId, @SiSoToiDa, @NgayBatDau, @NgayKetThuc, N'dang dien ra');
     `);
 
-    // Tự động ghi danh những học viên đã mua khóa học này vào lớp mới tạo
+    // Tự động ghi danh học viên đang học/đã mua khóa học này vào lớp mới (đúng PK composite lop_hoc_id + hoc_vien_id, giới hạn theo si_so_toi_da)
     await request.query(`
-      INSERT INTO dbo.ghi_danh (id, lop_hoc_id, hoc_vien_id, trang_thai)
-      SELECT NEWID(), @NewClassId, src.ma_hoc_vien, N'dang hoc'
+      INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
+      SELECT TOP (@SiSoToiDa) @NewClassId, src.hoc_vien_id, N'dang hoc'
       FROM (
-        SELECT DISTINCT dh.ma_hoc_vien
-        FROM dbo.don_hang dh
-        INNER JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
-        WHERE ct.ma_khoa_hoc = @KhoaHocId
-          AND dh.trang_thai = N'da thanh toan'
+        SELECT DISTINCT dk.ma_hoc_vien AS hoc_vien_id
+        FROM dbo.dang_ky_khoa_hoc dk
+        INNER JOIN dbo.nguoi_dung nd ON nd.id = dk.ma_hoc_vien
+        WHERE dk.ma_khoa_hoc = @KhoaHocId
+          AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
+          AND nd.trang_thai = N'dang hoat dong'
+          AND nd.vai_tro = N'hoc vien'
       ) AS src
       WHERE NOT EXISTS (
         SELECT 1 FROM dbo.ghi_danh gd
-        WHERE gd.lop_hoc_id = @NewClassId AND gd.hoc_vien_id = src.ma_hoc_vien
+        WHERE gd.lop_hoc_id = @NewClassId AND gd.hoc_vien_id = src.hoc_vien_id
       );
     `);
 

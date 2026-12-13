@@ -49,6 +49,46 @@ export const learningController = {
     }
   },
 
+  async uncompleteLesson(req, res) {
+    try {
+      const { courseId, lessonId } = req.params;
+      const result = await learningService.uncompleteLesson(req.user.id, courseId, lessonId);
+      return apiSuccess(res, result, 'Đã bỏ đánh dấu hoàn thành bài học');
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
+  async getLessonNotes(req, res) {
+    try {
+      const { courseId, lessonId } = req.params;
+      const notes = await learningService.getLessonNotes(req.user.id, courseId, lessonId);
+      return apiSuccess(res, notes, 'Danh sách ghi chú bài học');
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
+  async addLessonNote(req, res) {
+    try {
+      const { courseId, lessonId } = req.params;
+      const note = await learningService.addLessonNote(req.user.id, courseId, lessonId, req.body);
+      return apiSuccess(res, note, 'Đã lưu ghi chú bài học', 201);
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
+  async deleteLessonNote(req, res) {
+    try {
+      const { courseId, lessonId, noteId } = req.params;
+      const result = await learningService.deleteLessonNote(req.user.id, courseId, lessonId, noteId);
+      return apiSuccess(res, result, 'Đã xóa ghi chú bài học');
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
   async getMyClasses(req, res) {
     try {
       const classes = await learningService.getMyClasses(req.user.id);

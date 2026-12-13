@@ -118,6 +118,12 @@ export const studentPortalService = {
     });
   },
 
+  async getOrderQrPayment(orderId) {
+    return apiRequest(`/orders/${encodeURIComponent(orderId)}/status?sync=1`, {
+      method: 'GET',
+    });
+  },
+
   async getOrderPaymentStatus(orderId, { sync = false } = {}) {
     const query = sync ? '?sync=1' : '';
     return apiRequest(`/orders/${encodeURIComponent(orderId)}/status${query}`, {
@@ -156,6 +162,47 @@ export const studentPortalService = {
     });
   },
 
+  async uncompleteLesson(courseId, lessonId) {
+    return apiRequest(`/learning/courses/${courseId}/lessons/${lessonId}/complete`, {
+      method: 'DELETE',
+    });
+  },
+
+  async getLessonNotes(courseId, lessonId) {
+    return apiRequest(`/learning/courses/${courseId}/lessons/${lessonId}/notes`, {
+      method: 'GET',
+    });
+  },
+
+  async addLessonNote(courseId, lessonId, noteData) {
+    return apiRequest(`/learning/courses/${courseId}/lessons/${lessonId}/notes`, {
+      method: 'POST',
+      body: JSON.stringify(noteData),
+    });
+  },
+
+  async deleteLessonNote(courseId, lessonId, noteId) {
+    return apiRequest(`/learning/courses/${courseId}/lessons/${lessonId}/notes/${noteId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async getAvailableQuizzes() {
+    return apiRequest('/exams/quizzes', { method: 'GET' });
+  },
+
+  async getQuiz(quizId) {
+    return apiRequest(`/exams/quizzes/${encodeURIComponent(quizId)}`, { method: 'GET' });
+  },
+
+  async getMyScores() {
+    return apiRequest('/exams/my-scores', { method: 'GET' });
+  },
+
+  async getMyExamScores() {
+    return apiRequest('/exams/ets-scores', { method: 'GET' });
+  },
+
   async submitExam(quizId, answers) {
     return apiRequest(`/exams/quizzes/${quizId || 'default'}/submit`, {
       method: 'POST',
@@ -185,6 +232,31 @@ export const studentPortalService = {
     return apiRequest('/support/tickets', {
       method: 'POST',
       body: JSON.stringify(ticketData),
+    });
+  },
+
+  async getMyTickets() {
+    return apiRequest('/support/my-tickets', { method: 'GET' });
+  },
+
+  async getTicketDetail(ticketId) {
+    return apiRequest(`/support/tickets/${encodeURIComponent(ticketId)}`, { method: 'GET' });
+  },
+
+  async replyTicket(ticketId, message) {
+    return apiRequest(`/support/tickets/${encodeURIComponent(ticketId)}/replies`, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    });
+  },
+
+  async getNotifications() {
+    return apiRequest('/support/notifications', { method: 'GET' });
+  },
+
+  async markNotificationRead(notifId) {
+    return apiRequest(`/support/notifications/${encodeURIComponent(notifId)}/read`, {
+      method: 'PATCH',
     });
   },
 };

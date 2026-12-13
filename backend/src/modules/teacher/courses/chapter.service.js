@@ -272,16 +272,27 @@ export async function createChapter(teacherId, courseId, payload = {}) {
       .input('ThuTu', sql.Int, finalThuTu);
 
     const insertRes = await request.query(`
+      DECLARE @inserted TABLE (
+        maChuong UNIQUEIDENTIFIER,
+        maKhoaHoc UNIQUEIDENTIFIER,
+        tenChuong NVARCHAR(200),
+        moTa NVARCHAR(MAX),
+        thuTu INT,
+        ngayTao DATETIME2,
+        ngayCapNhat DATETIME2
+      );
       INSERT INTO dbo.chuong_khoa_hoc (ma_khoa_hoc, ten_chuong, mo_ta, thu_tu)
-      OUTPUT 
-        inserted.ma_chuong AS maChuong,
-        inserted.ma_khoa_hoc AS maKhoaHoc,
-        inserted.ten_chuong AS tenChuong,
-        inserted.mo_ta AS moTa,
-        inserted.thu_tu AS thuTu,
-        inserted.ngay_tao AS ngayTao,
-        inserted.ngay_cap_nhat AS ngayCapNhat
+      OUTPUT
+        inserted.ma_chuong,
+        inserted.ma_khoa_hoc,
+        inserted.ten_chuong,
+        inserted.mo_ta,
+        inserted.thu_tu,
+        inserted.ngay_tao,
+        inserted.ngay_cap_nhat
+      INTO @inserted
       VALUES (@CourseId, @TenChuong, @MoTa, @ThuTu);
+      SELECT maChuong, maKhoaHoc, tenChuong, moTa, thuTu, ngayTao, ngayCapNhat FROM @inserted;
     `);
 
     const created = insertRes.recordset[0];

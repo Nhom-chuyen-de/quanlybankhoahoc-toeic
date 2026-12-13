@@ -29,12 +29,16 @@ export const courseService = {
         dm.ten_danh_muc,
         nd.ho_ten AS ten_giang_vien,
         nd.anh_dai_dien AS avatar_giang_vien,
-        (SELECT COUNT(*) FROM dbo.dang_ky_khoa_hoc dk WHERE dk.ma_khoa_hoc = kh.id) AS so_hoc_vien,
-        (SELECT COUNT(*) FROM dbo.noi_dung_khoa_hoc ndk JOIN dbo.chuong_khoa_hoc ck ON ck.ma_chuong = ndk.ma_chuong WHERE ck.ma_khoa_hoc = kh.id) AS so_bai_hoc
+        (SELECT COUNT(*) FROM dbo.dang_ky_khoa_hoc dk WHERE dk.ma_khoa_hoc = kh.id AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')) AS so_hoc_vien,
+        (SELECT COUNT(*) FROM dbo.noi_dung_khoa_hoc ndk JOIN dbo.chuong_khoa_hoc ck ON ck.ma_chuong = ndk.ma_chuong WHERE ck.ma_khoa_hoc = kh.id AND ndk.trang_thai_duyet = N'da duyet') AS so_bai_hoc,
+        (SELECT COUNT(*) FROM dbo.danh_gia_khoa_hoc dg WHERE dg.ma_khoa_hoc = kh.id) AS so_danh_gia,
+        (SELECT AVG(CAST(dg.so_sao AS FLOAT)) FROM dbo.danh_gia_khoa_hoc dg WHERE dg.ma_khoa_hoc = kh.id) AS diem_danh_gia
       FROM dbo.khoa_hoc kh
       LEFT JOIN dbo.danh_muc_khoa_hoc dm ON dm.id = kh.danh_muc_id
       LEFT JOIN dbo.nguoi_dung nd ON nd.id = kh.nguoi_tao_id
       WHERE kh.trang_thai = N'da xuat ban'
+        AND ISNULL(kh.hien_thi, 1) = 1
+        AND ISNULL(kh.trang_thai_duyet, N'da duyet') = N'da duyet'
       ORDER BY kh.ngay_tao DESC
       `
     );
@@ -42,7 +46,7 @@ export const courseService = {
     const chaptersRes = await sqlQuery(
       `
       SELECT ck.ma_chuong, ck.ma_khoa_hoc, ck.ten_chuong, ck.thu_tu,
-             (SELECT COUNT(*) FROM dbo.noi_dung_khoa_hoc ndk WHERE ndk.ma_chuong = ck.ma_chuong) AS so_bai
+             (SELECT COUNT(*) FROM dbo.noi_dung_khoa_hoc ndk WHERE ndk.ma_chuong = ck.ma_chuong AND ndk.trang_thai_duyet = N'da duyet') AS so_bai
       FROM dbo.chuong_khoa_hoc ck
       ORDER BY ck.thu_tu ASC
       `
@@ -59,16 +63,34 @@ export const courseService = {
     }
 
     return rows.map((c, idx) => {
-      const price = Number(c.gia || 2490000);
-      const originalPrice = Math.round(price * 1.45);
+      const price = Math.max(0, Number(c.gia ?? 0));
+      const originalPrice = price > 0 ? Math.round(price * 1.45) : 0;
+      const catText = `${c.ten_danh_muc || ''} ${c.loai_ky_thi || ''} ${c.ten_khoa_hoc || ''}`.toLowerCase();
+      const mappedCategory = catText.includes('ielts')
+        ? 'ielts'
+        : catText.includes('từ vựng') || catText.includes('tu vung') || catText.includes('vocabulary') || catText.includes('ngữ pháp')
+          ? 'vocabulary'
+          : catText.includes('combo')
+            ? 'combo'
+            : c.trinh_do === 'co ban'
+              ? 'beginner'
+              : c.trinh_do === 'nang cao'
+                ? 'practice'
+                : 'intermediate';
+
       const courseChapters = chaptersRes.rows
         .filter((ch) => sameId(ch.ma_khoa_hoc, c.id))
         .map((ch, cIdx) => ({
           id: ch.ma_chuong,
           chapter: `Chương ${ch.thu_tu || cIdx + 1}`,
           title: ch.ten_chuong,
-          lessons: Number(ch.so_bai || 4),
+          lessons: Number(ch.so_bai || 0),
         }));
+
+      const realRating = Number(c.diem_danh_gia || 0);
+      const realReviewsCount = Number(c.so_danh_gia || 0);
+      const realStudentsCount = Number(c.so_hoc_vien || 0);
+      const realLessonsCount = Number(c.so_bai_hoc || 0);
 
       return {
         id: c.id,
@@ -81,11 +103,11 @@ export const courseService = {
         price,
         giaGoc: originalPrice,
         originalPrice,
-        discountPercent: Math.round(((originalPrice - price) / originalPrice) * 100),
+        discountPercent: originalPrice > 0 ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0,
         hinhAnh: c.anh_dai_dien || DEFAULT_THUMBNAILS[idx % DEFAULT_THUMBNAILS.length],
         thumbnail: c.anh_dai_dien || DEFAULT_THUMBNAILS[idx % DEFAULT_THUMBNAILS.length],
         danhMuc: c.ten_danh_muc || c.loai_ky_thi || 'TOEIC',
-        category: c.trinh_do === 'co ban' ? 'beginner' : c.trinh_do === 'nang cao' ? 'practice' : 'intermediate',
+        category: mappedCategory,
         trinhDo: c.diem_muc_tieu ? `Mục tiêu ${Number(c.diem_muc_tieu)}+` : c.trinh_do,
         level: c.diem_muc_tieu ? `Mục tiêu ${Number(c.diem_muc_tieu)}+` : c.trinh_do,
         hinhThuc: c.hinh_thuc || 'Video + Lớp Trực Tuyến',
@@ -96,25 +118,19 @@ export const courseService = {
         teacherAvatar:
           c.avatar_giang_vien ||
           'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-        tongSoBaiHoc: Number(c.so_bai_hoc) > 0 ? Number(c.so_bai_hoc) : 24,
-        lessonsCount: Number(c.so_bai_hoc) > 0 ? Number(c.so_bai_hoc) : 24,
-        thoiLuongGio: Number(c.thoi_luong_gio || 48),
-        durationHours: Number(c.thoi_luong_gio || 48),
-        danhGiaTrungBinh: 4.95,
-        rating: 4.95,
-        reviewsCount: 320 + idx * 110,
-        soLuongHocVien: Number(c.so_hoc_vien || 1) + 450,
-        studentsCount: Number(c.so_hoc_vien || 1) + 450,
+        tongSoBaiHoc: realLessonsCount,
+        lessonsCount: realLessonsCount,
+        thoiLuongGio: Number(c.thoi_luong_gio || 0),
+        durationHours: Number(c.thoi_luong_gio || 0),
+        danhGiaTrungBinh: realReviewsCount > 0 ? Math.round(realRating * 10) / 10 : 0,
+        rating: realReviewsCount > 0 ? Math.round(realRating * 10) / 10 : 0,
+        reviewsCount: realReviewsCount,
+        soLuongHocVien: realStudentsCount,
+        studentsCount: realStudentsCount,
         badge: idx === 0 ? 'Bán Chạy Nhất' : idx === 1 ? 'Đột Phá 800+' : 'Chuẩn Quốc Tế',
         badgeColor: idx === 0 ? 'bg-amber-500 text-white' : idx === 1 ? 'bg-indigo-600 text-white' : 'bg-emerald-600 text-white',
         trangThai: c.trang_thai,
-        syllabus:
-          courseChapters.length > 0
-            ? courseChapters
-            : [
-                { chapter: 'Chương 1', title: 'Chiến thuật Listening Part 1 & Part 2', lessons: 6 },
-                { chapter: 'Chương 2', title: 'Đột phá Kỹ năng Reading Part 5 - 7', lessons: 8 },
-              ],
+        syllabus: courseChapters,
         perks: [
           'Tài liệu & Đề thi lấy trực tiếp từ CSDL SQL Server',
           'Hỗ trợ giải đáp 24/7 từ Giảng viên phụ trách',

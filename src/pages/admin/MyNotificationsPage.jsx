@@ -89,34 +89,42 @@ export default function MyNotificationsPage() {
   }, [filteredNotifications, currentPage, pageSize]);
 
   // Xử lý khi bấm vào 1 dòng: Mở rộng hiển thị đầy đủ và tự đánh dấu đã đọc nếu chưa đọc
-  const handleRowClick = (item) => {
-    // Mở rộng hoặc thu gọn
+  const handleRowClick = async (item) => {
     setExpandedId((prev) => (prev === item.id ? null : item.id));
-
-    // Tự đánh dấu đã đọc nếu chưa đọc
     if (!item.read) {
-      markAsRead(item.id);
+      try {
+        await markAsRead(item.id);
+      } catch (error) {
+        toast.error(error.message || 'Không đánh dấu đã đọc được.');
+      }
     }
   };
 
   // Xác nhận xóa thông báo
-  const handleConfirmDelete = () => {
-    if (itemToDelete) {
-      deleteNotification(itemToDelete.id);
+  const handleConfirmDelete = async () => {
+    if (!itemToDelete) return;
+    try {
+      await deleteNotification(itemToDelete.id);
       toast.success('Đã xóa thông báo thành công');
       if (expandedId === itemToDelete.id) {
         setExpandedId(null);
       }
       setConfirmOpen(false);
       setItemToDelete(null);
+    } catch (error) {
+      toast.error(error.message || 'Không xóa được thông báo.');
     }
   };
 
   // Xử lý nút "Đánh dấu tất cả đã đọc"
-  const handleMarkAllRead = () => {
+  const handleMarkAllRead = async () => {
     if (unreadCount === 0) return;
-    markAllAsRead();
-    toast.success('Đã đánh dấu tất cả thông báo là đã đọc');
+    try {
+      await markAllAsRead();
+      toast.success('Đã đánh dấu tất cả thông báo là đã đọc');
+    } catch (error) {
+      toast.error(error.message || 'Không đánh dấu tất cả đã đọc được.');
+    }
   };
 
   return (
@@ -288,12 +296,15 @@ export default function MyNotificationsPage() {
                             {/* Nút Đánh dấu đã đọc / chưa đọc (đổi qua lại) */}
                             <button
                               type="button"
-                              onClick={(e) => {
+                              onClick={async (e) => {
                                 e.stopPropagation();
-                                toggleRead(item.id);
-                                toast.info(
-                                  item.read ? 'Đã đánh dấu là chưa đọc' : 'Đã đánh dấu là đã đọc'
-                                );
+                                const nextState = !item.read;
+                                try {
+                                  await toggleRead(item.id);
+                                  toast.info(nextState ? 'Đã đánh dấu là đã đọc' : 'Đã đánh dấu là chưa đọc');
+                                } catch (error) {
+                                  toast.error(error.message || 'Không cập nhật được trạng thái thông báo.');
+                                }
                               }}
                               title={item.read ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'}
                               className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 transition-colors"

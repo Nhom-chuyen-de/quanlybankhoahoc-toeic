@@ -22,14 +22,15 @@ export async function getSupportTickets(teacherId, options = {}) {
   const limit = Math.min(100, Math.max(1, parseInt(options.limit, 10) || 10));
   const offset = (page - 1) * limit;
 
-  const { trangThai } = options;
+  const { trangThai, status } = options;
+  const effectiveStatus = trangThai || status;
 
   return runInTeacherContext(teacherId, async (request) => {
     request.input('TeacherId', sql.UniqueIdentifier, teacherId);
 
     let whereClause = `WHERE yc.nguoi_dung_id = @TeacherId`;
-    if (trangThai && typeof trangThai === 'string' && trangThai.trim()) {
-      request.input('TrangThai', sql.NVarChar(20), trangThai.trim());
+    if (effectiveStatus && typeof effectiveStatus === 'string' && effectiveStatus.trim()) {
+      request.input('TrangThai', sql.NVarChar(20), effectiveStatus.trim());
       whereClause += ` AND yc.trang_thai = @TrangThai`;
     }
 
@@ -156,7 +157,8 @@ export async function getSupportTicketDetail(teacherId, ticketId) {
  * @returns {Promise<object>}
  */
 export async function createSupportTicket(teacherId, payload = {}) {
-  const { tieuDe, danhMuc, doUuTien } = payload;
+  const { tieuDe, danhMuc, doUuTien, noiDung, message } = payload;
+  const initialMessage = typeof noiDung === 'string' ? noiDung : typeof message === 'string' ? message : '';
 
   if (!tieuDe || typeof tieuDe !== 'string' || !tieuDe.trim()) {
     const err = new Error('Tiêu đề yêu cầu hỗ trợ không được để trống.');
@@ -167,6 +169,13 @@ export async function createSupportTicket(teacherId, payload = {}) {
 
   if (tieuDe.trim().length > 200) {
     const err = new Error('Tiêu đề yêu cầu không được vượt quá 200 ký tự.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
+
+  if (initialMessage.trim().length > 5000) {
+    const err = new Error('Nội dung yêu cầu không được vượt quá 5.000 ký tự.');
     err.statusCode = 400;
     err.isSafeMessage = true;
     throw err;
@@ -193,13 +202,20 @@ export async function createSupportTicket(teacherId, payload = {}) {
       .input('TeacherId', sql.UniqueIdentifier, teacherId)
       .input('TieuDe', sql.NVarChar(200), tieuDe.trim())
       .input('DanhMuc', sql.NVarChar(20), cat)
-      .input('DoUuTien', sql.NVarChar(20), priority);
+      .input('DoUuTien', sql.NVarChar(20), priority)
+      .input('NoiDung', sql.NVarChar(sql.MAX), initialMessage.trim() || null);
 
     const insertRes = await request.query(`
       DECLARE @NewId UNIQUEIDENTIFIER = NEWID();
 
       INSERT INTO dbo.yeu_cau_ho_tro (id, nguoi_dung_id, tieu_de, danh_muc, do_uu_tien, trang_thai)
       VALUES (@NewId, @TeacherId, @TieuDe, @DanhMuc, @DoUuTien, N'moi');
+
+      IF @NoiDung IS NOT NULL
+      BEGIN
+        INSERT INTO dbo.phan_hoi_ho_tro (id, yeu_cau_id, nguoi_gui_id, noi_dung)
+        VALUES (NEWID(), @NewId, @TeacherId, @NoiDung);
+      END;
 
       SELECT 
         id,

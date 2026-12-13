@@ -43,7 +43,13 @@ export const learningService = {
       JOIN dbo.khoa_hoc kh ON kh.id = dk.ma_khoa_hoc
       LEFT JOIN dbo.nguoi_dung gv ON gv.id = kh.nguoi_tao_id
       WHERE dk.ma_hoc_vien = @userId
-        AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
+        AND (
+          dk.trang_thai = N'hoan thanh'
+          OR (
+            dk.trang_thai = N'dang hoc'
+            AND (dk.ngay_het_han IS NULL OR dk.ngay_het_han >= SYSDATETIME())
+          )
+        )
       ORDER BY dk.ngay_bat_dau DESC
       `,
       { userId }
@@ -60,6 +66,7 @@ export const learningService = {
         ndk.ma_noi_dung,
         ndk.tieu_de AS tieu_de_bai,
         ndk.loai_noi_dung,
+        ndk.noi_dung AS noi_dung_bai,
         ndk.thoi_luong_phut,
         ndk.thu_tu AS thu_tu_bai,
         ndk.duong_dan_video,
@@ -72,21 +79,28 @@ export const learningService = {
             AND tdh.da_hoan_thanh = 1
             AND dk.ma_hoc_vien = @userId
             AND dk.ma_khoa_hoc = ck.ma_khoa_hoc
-            AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
+            AND (
+              dk.trang_thai = N'hoan thanh'
+              OR (dk.trang_thai = N'dang hoc' AND (dk.ngay_het_han IS NULL OR dk.ngay_het_han >= SYSDATETIME()))
+            )
         ) THEN 1 ELSE 0 END AS da_hoan_thanh
       FROM dbo.chuong_khoa_hoc ck
-      LEFT JOIN dbo.noi_dung_khoa_hoc ndk ON ndk.ma_chuong = ck.ma_chuong
+      LEFT JOIN dbo.noi_dung_khoa_hoc ndk
+        ON ndk.ma_chuong = ck.ma_chuong
+       AND ISNULL(ndk.trang_thai_duyet, N'da duyet') = N'da duyet'
       ORDER BY ck.thu_tu ASC, ndk.thu_tu ASC
       `,
       { userId }
     );
 
-    // 4. Lấy danh sách lớp học & lịch học từ dbo.ghi_danh + dbo.lop_hoc + dbo.lich_hoc
+    // 4. Lấy danh sách lớp học & lịch học từ dbo.ghi_danh + dbo.lop_hoc + dbo.lich_hoc (chỉ cho ghi danh hợp lệ hoặc đăng ký còn hiệu lực)
     const classesRes = await sqlQuery(
       `
       SELECT DISTINCT
         lh.id AS lop_hoc_id,
+        lh.khoa_hoc_id,
         lh.ten_lop,
+        kh.ten_khoa_hoc,
         lh.si_so_toi_da,
         lh.trang_thai,
         lh.ngay_bat_dau,
@@ -94,25 +108,21 @@ export const learningService = {
         gv.ho_ten AS ten_giao_vien,
         gd.diem_muc_tieu
       FROM dbo.lop_hoc lh
+      LEFT JOIN dbo.khoa_hoc kh ON kh.id = lh.khoa_hoc_id
       LEFT JOIN dbo.nguoi_dung gv ON gv.id = lh.giao_vien_id
       LEFT JOIN dbo.ghi_danh gd ON gd.lop_hoc_id = lh.id AND gd.hoc_vien_id = @userId
       WHERE lh.trang_thai <> N'da huy'
         AND (
-          (gd.hoc_vien_id IS NOT NULL AND gd.trang_thai IN (N'dang hoc', N'hoan thanh'))
-          OR EXISTS (
-            SELECT 1
-            FROM dbo.don_hang dh
-            INNER JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
-            WHERE dh.ma_hoc_vien = @userId
-              AND dh.trang_thai = N'da thanh toan'
-              AND ct.ma_khoa_hoc = lh.khoa_hoc_id
-          )
+          (gd.hoc_vien_id IS NOT NULL AND gd.trang_thai = N'dang hoc')
           OR EXISTS (
             SELECT 1
             FROM dbo.dang_ky_khoa_hoc dk
             WHERE dk.ma_hoc_vien = @userId
               AND dk.ma_khoa_hoc = lh.khoa_hoc_id
-              AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
+              AND (
+                dk.trang_thai = N'hoan thanh'
+                OR (dk.trang_thai = N'dang hoc' AND (dk.ngay_het_han IS NULL OR dk.ngay_het_han >= SYSDATETIME()))
+              )
           )
         )
       `,
@@ -140,22 +150,17 @@ export const learningService = {
             SELECT 1 FROM dbo.ghi_danh gd
             WHERE gd.lop_hoc_id = lich.lop_hoc_id
               AND gd.hoc_vien_id = @userId
-              AND gd.trang_thai IN (N'dang hoc', N'hoan thanh')
-          )
-          OR EXISTS (
-            SELECT 1
-            FROM dbo.don_hang dh
-            INNER JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
-            WHERE dh.ma_hoc_vien = @userId
-              AND dh.trang_thai = N'da thanh toan'
-              AND ct.ma_khoa_hoc = lh.khoa_hoc_id
+              AND gd.trang_thai = N'dang hoc'
           )
           OR EXISTS (
             SELECT 1
             FROM dbo.dang_ky_khoa_hoc dk
             WHERE dk.ma_hoc_vien = @userId
               AND dk.ma_khoa_hoc = lh.khoa_hoc_id
-              AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
+              AND (
+                dk.trang_thai = N'hoan thanh'
+                OR (dk.trang_thai = N'dang hoc' AND (dk.ngay_het_han IS NULL OR dk.ngay_het_han >= SYSDATETIME()))
+              )
           )
         )
       ORDER BY lich.ngay_hoc ASC, lich.gio_bat_dau ASC
@@ -175,7 +180,14 @@ export const learningService = {
         dh.ngay_tao,
         kh.ten_khoa_hoc,
         hd.so_hoa_don,
-        ctt.ten_cong
+        ctt.ten_cong,
+        (
+          SELECT TOP 1 yc.trang_thai
+          FROM dbo.thanh_toan tt2
+          JOIN dbo.yeu_cau_hoan_tien yc ON yc.ma_thanh_toan = tt2.ma_thanh_toan
+          WHERE tt2.ma_don_hang = dh.ma_don_hang
+          ORDER BY yc.ngay_yeu_cau DESC
+        ) AS refund_status
       FROM dbo.don_hang dh
       LEFT JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_don_hang = dh.ma_don_hang
       LEFT JOIN dbo.khoa_hoc kh ON kh.id = ctdh.ma_khoa_hoc
@@ -248,6 +260,8 @@ export const learningService = {
         ch.lessons.push({
           id: r.ma_noi_dung,
           title: r.tieu_de_bai,
+          contentType: r.loai_noi_dung || 'video',
+          contentText: r.noi_dung_bai || '',
           completed: Number(r.da_hoan_thanh) === 1,
           duration: r.thoi_luong_phut == null ? null : `${r.thoi_luong_phut}:00`,
           videoUrl: r.duong_dan_video,
@@ -275,11 +289,14 @@ export const learningService = {
 
       return {
         id: cls.lop_hoc_id,
+        courseId: cls.khoa_hoc_id || null,
+        courseTitle: cls.ten_khoa_hoc || null,
         name: `Lớp ${cls.ten_lop}`,
         teacher: cls.ten_giao_vien || null,
         targetScore: cls.diem_muc_tieu ? `TOEIC ${Number(cls.diem_muc_tieu)}+` : null,
         schedule: scheduleSummary,
-        room: firstSchedule?.phong_hoc || firstSchedule?.duong_link_online || null,
+        room: firstSchedule?.phong_hoc || null,
+        onlineLink: firstSchedule?.duong_link_online || null,
         attendanceRate,
       };
     });
@@ -287,12 +304,15 @@ export const learningService = {
     const schedules = schedulesRes.rows.map((s, idx) => {
       const dateObj = s.ngay_hoc ? new Date(s.ngay_hoc) : new Date();
       const dateStr = dateObj.toLocaleDateString('vi-VN');
+      const attLower = String(s.trang_thai_diem_danh || '').toLowerCase().trim();
       const statusText =
-        s.trang_thai_diem_danh === 'co mat'
+        attLower === 'co mat'
           ? 'Đã tham gia'
-          : s.trang_thai_diem_danh === 'di tre'
+          : attLower === 'di tre'
           ? 'Đi trễ'
-          : s.trang_thai_diem_danh
+          : attLower === 'co phep'
+          ? 'Nghỉ có phép'
+          : attLower
           ? 'Vắng mặt'
           : 'Chưa điểm danh';
 
@@ -302,8 +322,10 @@ export const learningService = {
         sessionNumber: idx + 1,
         title: `Buổi ${idx + 1}: Lịch học lớp ${s.ten_lop} (${s.gio_bat_dau || '18:00'} - ${s.gio_ket_thuc || '20:00'})`,
         date: dateStr,
-        room: s.phong_hoc || s.duong_link_online || null,
+        room: s.phong_hoc || null,
+        onlineLink: s.duong_link_online || null,
         status: statusText,
+        attendanceStatus: attLower || null,
       };
     });
 
@@ -311,6 +333,7 @@ export const learningService = {
       const raw = String(o.trang_thai || '').toLowerCase();
       const isPaid = ['da thanh toan', 'paid'].includes(raw);
       const isPending = ['cho thanh toan', 'pending'].includes(raw);
+      const refundRaw = String(o.refund_status || '').toLowerCase().trim();
       const statusLabel = isPaid
         ? 'Thành công'
         : isPending
@@ -333,7 +356,8 @@ export const learningService = {
         method: o.ten_cong || null,
         status: statusLabel,
         rawStatus: o.trang_thai,
-        canRefund: isPaid,
+        refundStatus: o.refund_status || null,
+        canRefund: isPaid && !['cho xu ly', 'da chap nhan', 'da hoan tien'].includes(refundRaw),
       };
     });
 
@@ -400,15 +424,19 @@ export const learningService = {
               LEFT JOIN dbo.bai_tap_nop btn ON btn.bai_tap_id = bt.id AND btn.hoc_vien_id = @userId
               WHERE EXISTS (
                 SELECT 1 FROM dbo.ghi_danh gd
-                WHERE gd.lop_hoc_id = lh.id AND gd.hoc_vien_id = @userId
+                WHERE gd.lop_hoc_id = lh.id
+                  AND gd.hoc_vien_id = @userId
+                  AND gd.trang_thai = N'dang hoc'
               )
               OR EXISTS (
                 SELECT 1
-                FROM dbo.don_hang dh
-                INNER JOIN dbo.chi_tiet_don_hang ctdh ON ctdh.ma_don_hang = dh.ma_don_hang
-                WHERE dh.ma_hoc_vien = @userId
-                  AND ctdh.ma_khoa_hoc = lh.khoa_hoc_id
-                  AND LOWER(ISNULL(dh.trang_thai, N'')) IN (N'da thanh toan', N'paid')
+                FROM dbo.dang_ky_khoa_hoc dk
+                WHERE dk.ma_hoc_vien = @userId
+                  AND dk.ma_khoa_hoc = lh.khoa_hoc_id
+                  AND (
+                    dk.trang_thai = N'hoan thanh'
+                    OR (dk.trang_thai = N'dang hoc' AND (dk.ngay_het_han IS NULL OR dk.ngay_het_han >= SYSDATETIME()))
+                  )
               )
               ORDER BY bt.han_nop ASC, bt.id DESC
             `,
@@ -460,7 +488,11 @@ export const learningService = {
     const completion = await withTransaction(async (txQuery) => {
       const dkRes = await txQuery(
         `SELECT TOP 1 ma_dang_ky FROM dbo.dang_ky_khoa_hoc WITH (UPDLOCK, HOLDLOCK)
-         WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId AND trang_thai IN (N'dang hoc', N'hoan thanh')
+         WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId
+           AND (
+             trang_thai = N'hoan thanh'
+             OR (trang_thai = N'dang hoc' AND (ngay_het_han IS NULL OR ngay_het_han >= SYSDATETIME()))
+           )
          ORDER BY ngay_bat_dau DESC`,
         { userId, courseId }
       );
@@ -505,6 +537,100 @@ export const learningService = {
     return { ...completion, sqlServerSynced: isLiveSqlConnected() };
   },
 
+  async uncompleteLesson(userId, courseId, lessonId) {
+    await this.getLessonDetail(userId, courseId, lessonId);
+    await withTransaction(async (txQuery) => {
+      const dkRes = await txQuery(
+        `SELECT TOP 1 ma_dang_ky FROM dbo.dang_ky_khoa_hoc WITH (UPDLOCK, HOLDLOCK)
+         WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId
+           AND (
+             trang_thai = N'hoan thanh'
+             OR (trang_thai = N'dang hoc' AND (ngay_het_han IS NULL OR ngay_het_han >= SYSDATETIME()))
+           )
+         ORDER BY ngay_bat_dau DESC`,
+        { userId, courseId }
+      );
+      const maDangKy = dkRes.rows[0]?.ma_dang_ky;
+      if (!maDangKy) throw new Error('Bạn chưa đăng ký khóa học này');
+
+      await txQuery(
+        `UPDATE dbo.tien_do_hoc SET da_hoan_thanh = 0, ngay_cap_nhat = SYSDATETIME()
+         WHERE ma_dang_ky = @maDangKy AND ma_noi_dung = @lessonId`,
+        { maDangKy, lessonId }
+      );
+      await txQuery(
+        `UPDATE dbo.dang_ky_khoa_hoc
+         SET trang_thai = N'dang hoc'
+         WHERE ma_dang_ky = @maDangKy AND trang_thai = N'hoan thanh'`,
+        { maDangKy }
+      );
+    });
+    return { completed: false, sqlServerSynced: isLiveSqlConnected() };
+  },
+
+  async getLessonNotes(userId, courseId, lessonId) {
+    await this.getLessonDetail(userId, courseId, lessonId);
+    const res = await sqlQuery(
+      `SELECT id, hoc_vien_id, ma_noi_dung, moc_thoi_gian, noi_dung, ngay_tao
+       FROM dbo.ghi_chu_bai_hoc
+       WHERE hoc_vien_id = @userId AND ma_noi_dung = @lessonId
+       ORDER BY ngay_tao DESC`,
+      { userId, lessonId }
+    );
+    return res.rows.map((n) => ({
+      id: n.id,
+      lessonId: n.ma_noi_dung,
+      timestamp: n.moc_thoi_gian || '00:00',
+      content: n.noi_dung,
+      createdAt: n.ngay_tao,
+    }));
+  },
+
+  async addLessonNote(userId, courseId, lessonId, { noiDung, content, mocThoiGian = '00:00', timestamp } = {}) {
+    await this.getLessonDetail(userId, courseId, lessonId);
+    const rawContent = noiDung ?? content;
+    if (typeof rawContent !== 'string' || !rawContent.trim()) {
+      throw new Error('Vui lòng nhập nội dung ghi chú');
+    }
+    const cleanContent = rawContent.trim();
+    if (cleanContent.length > 2000) {
+      throw new Error('Nội dung ghi chú tối đa 2.000 ký tự');
+    }
+    const cleanTime = String(mocThoiGian ?? timestamp ?? '00:00').trim().slice(0, 20) || '00:00';
+    const res = await sqlQuery(
+      `DECLARE @newId UNIQUEIDENTIFIER = NEWID();
+       INSERT INTO dbo.ghi_chu_bai_hoc (id, hoc_vien_id, ma_noi_dung, moc_thoi_gian, noi_dung)
+       VALUES (@newId, @userId, @lessonId, @mocThoiGian, @noiDung);
+       SELECT TOP 1 id, hoc_vien_id, ma_noi_dung, moc_thoi_gian, noi_dung, ngay_tao
+       FROM dbo.ghi_chu_bai_hoc WHERE id = @newId;`,
+      { userId, lessonId, mocThoiGian: cleanTime, noiDung: cleanContent }
+    );
+    const row = res.rows[0];
+    return {
+      id: row?.id,
+      lessonId: row?.ma_noi_dung || lessonId,
+      timestamp: row?.moc_thoi_gian || cleanTime,
+      content: row?.noi_dung || cleanContent,
+      createdAt: row?.ngay_tao || new Date().toISOString(),
+    };
+  },
+
+  async deleteLessonNote(userId, courseId, lessonId, noteId) {
+    if (!noteId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(noteId))) {
+      throw new Error('Mã ghi chú không hợp lệ');
+    }
+    await this.getLessonDetail(userId, courseId, lessonId);
+    const res = await sqlQuery(
+      `DELETE FROM dbo.ghi_chu_bai_hoc
+       WHERE id = @noteId AND hoc_vien_id = @userId AND ma_noi_dung = @lessonId`,
+      { noteId, userId, lessonId }
+    );
+    if (!res.rowsAffected) {
+      throw new Error('Không tìm thấy ghi chú của bạn để xóa');
+    }
+    return { deleted: true };
+  },
+
   async getMyClasses(userId) {
     const overview = await this.getPortalOverview(userId);
     return overview.enrolledClasses;
@@ -525,20 +651,58 @@ export const learningService = {
     if (!fileUrl) {
       throw new Error('Vui lòng nhập đường dẫn hoặc nội dung bài nộp');
     }
+    if (/^(javascript:|data:text\/html|vbscript:)/i.test(fileUrl)) {
+      throw new Error('Đường dẫn bài nộp không hợp lệ');
+    }
     const btId = String(assignmentId || '').trim();
-    if (!btId) {
+    if (!btId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(btId)) {
       throw new Error('Mã bài tập không hợp lệ');
     }
 
-    // Đảm bảo học viên đã có bản ghi trong dbo.ghi_danh (tránh lỗi trigger chưa ghi danh khi nộp bài)
+    const authCheck = await sqlQuery(
+      `SELECT TOP 1 bt.id, bt.lop_hoc_id, lh.khoa_hoc_id
+       FROM dbo.bai_tap bt
+       INNER JOIN dbo.lop_hoc lh ON lh.id = bt.lop_hoc_id
+       WHERE bt.id = @btId
+         AND lh.trang_thai <> N'da huy'
+         AND (
+           EXISTS (
+             SELECT 1 FROM dbo.ghi_danh gd
+             WHERE gd.lop_hoc_id = bt.lop_hoc_id
+               AND gd.hoc_vien_id = @userId
+               AND gd.trang_thai = N'dang hoc'
+           )
+           OR EXISTS (
+             SELECT 1 FROM dbo.dang_ky_khoa_hoc dk
+             WHERE dk.ma_hoc_vien = @userId
+               AND dk.ma_khoa_hoc = lh.khoa_hoc_id
+               AND (
+                 dk.trang_thai = N'hoan thanh'
+                 OR (dk.trang_thai = N'dang hoc' AND (dk.ngay_het_han IS NULL OR dk.ngay_het_han >= SYSDATETIME()))
+               )
+           )
+         )`,
+      { btId, userId }
+    );
+
+    if (authCheck.rows.length === 0) {
+      throw new Error('Bạn chưa ghi danh lớp học hoặc chưa đăng ký khóa học chứa bài tập này');
+    }
+
+    // Chỉ đồng bộ ghi_danh cho học viên ĐÃ ĐƯỢC XÁC THỰC sở hữu khóa học/lớp học và lớp còn sĩ số
     await sqlQuery(
       `INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
        SELECT bt.lop_hoc_id, @userId, N'dang hoc'
        FROM dbo.bai_tap bt
+       JOIN dbo.lop_hoc lh ON lh.id = bt.lop_hoc_id
        WHERE bt.id = @btId
          AND NOT EXISTS (
            SELECT 1 FROM dbo.ghi_danh gd
            WHERE gd.lop_hoc_id = bt.lop_hoc_id AND gd.hoc_vien_id = @userId
+         )
+         AND (
+           lh.si_so_toi_da IS NULL
+           OR (SELECT COUNT(*) FROM dbo.ghi_danh g WHERE g.lop_hoc_id = lh.id AND g.trang_thai = N'dang hoc') < lh.si_so_toi_da
          )`,
       { btId, userId }
     );

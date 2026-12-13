@@ -76,26 +76,8 @@ export async function getDashboardStats(teacherId) {
       `);
     const pendingAssignments = Number(pendingAssignmentsResult.recordset[0]?.pendingAssignments || 0);
 
-    // 5. Tổng số bài thi kỹ năng cần chấm (ngay_cham IS NULL)
-    const pendingSkillsResult = await request
-      .query(`
-        SELECT COUNT(DISTINCT kqkn.id) AS pendingSkills
-        FROM dbo.ket_qua_ky_nang kqkn
-        INNER JOIN dbo.bai_lam bl ON kqkn.bai_lam_id = bl.id
-        INNER JOIN dbo.bai_kiem_tra bkt ON bl.bai_kiem_tra_id = bkt.id
-        LEFT JOIN dbo.bai_hoc bh ON bkt.bai_hoc_id = bh.id
-        INNER JOIN dbo.lop_hoc lh ON (
-          (bkt.lop_hoc_id IS NOT NULL AND lh.id = bkt.lop_hoc_id)
-          OR (bkt.lop_hoc_id IS NULL AND bh.lop_hoc_id IS NOT NULL AND lh.id = bh.lop_hoc_id)
-          OR (bkt.lop_hoc_id IS NULL AND bh.lop_hoc_id IS NULL AND bh.khoa_hoc_id IS NOT NULL AND lh.khoa_hoc_id = bh.khoa_hoc_id)
-        )
-        INNER JOIN dbo.ghi_danh gd ON gd.lop_hoc_id = lh.id AND gd.hoc_vien_id = bl.hoc_vien_id AND gd.trang_thai = N'dang hoc'
-        WHERE lh.giao_vien_id = @TeacherId
-          AND kqkn.ngay_cham IS NULL;
-      `);
-    const pendingSkills = Number(pendingSkillsResult.recordset[0]?.pendingSkills || 0);
-
-    const pendingGrading = pendingAssignments + pendingSkills;
+    // 5. Tổng số bài chờ chấm đồng bộ với grading queue (bai_tap_nop)
+    const pendingGrading = pendingAssignments;
 
     return {
       totalClasses,
@@ -177,58 +159,21 @@ export async function getPendingGradingSubmissions(teacherId, limit = 20) {
       .input('TeacherId', sql.UniqueIdentifier, teacherId)
       .input('Limit', sql.Int, parsedLimit)
       .query(`
-        WITH PendingSubmissions AS (
-          -- Bài tập thường từ bai_tap_nop
-          SELECT 
-            btn.id AS submissionId,
-            bt.tieu_de AS title,
-            nd.ho_ten AS studentName,
-            nd.id AS studentId,
-            lh.ten_lop AS className,
-            btn.ngay_nop AS submittedAt,
-            'assignment' AS gradingType
-          FROM dbo.bai_tap_nop btn
-          INNER JOIN dbo.bai_tap bt ON btn.bai_tap_id = bt.id
-          INNER JOIN dbo.lop_hoc lh ON bt.lop_hoc_id = lh.id
-          INNER JOIN dbo.nguoi_dung nd ON btn.hoc_vien_id = nd.id
-          WHERE lh.giao_vien_id = @TeacherId
-            AND btn.diem IS NULL
-
-          UNION ALL
-
-          -- Bài thi kỹ năng từ ket_qua_ky_nang (Nói, Viết...)
-          SELECT 
-            kqkn.id AS submissionId,
-            bkt.tieu_de + N' (' + kqkn.ky_nang + N')' AS title,
-            nd.ho_ten AS studentName,
-            nd.id AS studentId,
-            lh.ten_lop AS className,
-            bl.ngay_nop AS submittedAt,
-            'skill' AS gradingType
-          FROM dbo.ket_qua_ky_nang kqkn
-          INNER JOIN dbo.bai_lam bl ON kqkn.bai_lam_id = bl.id
-          INNER JOIN dbo.bai_kiem_tra bkt ON bl.bai_kiem_tra_id = bkt.id
-          LEFT JOIN dbo.bai_hoc bh ON bkt.bai_hoc_id = bh.id
-          INNER JOIN dbo.lop_hoc lh ON (
-            (bkt.lop_hoc_id IS NOT NULL AND lh.id = bkt.lop_hoc_id)
-            OR (bkt.lop_hoc_id IS NULL AND bh.lop_hoc_id IS NOT NULL AND lh.id = bh.lop_hoc_id)
-            OR (bkt.lop_hoc_id IS NULL AND bh.lop_hoc_id IS NULL AND bh.khoa_hoc_id IS NOT NULL AND lh.khoa_hoc_id = bh.khoa_hoc_id)
-          )
-          INNER JOIN dbo.ghi_danh gd ON gd.lop_hoc_id = lh.id AND gd.hoc_vien_id = bl.hoc_vien_id AND gd.trang_thai = N'dang hoc'
-          INNER JOIN dbo.nguoi_dung nd ON bl.hoc_vien_id = nd.id
-          WHERE lh.giao_vien_id = @TeacherId
-            AND kqkn.ngay_cham IS NULL
-        )
         SELECT 
-          submissionId,
-          title,
-          studentName,
-          studentId,
-          className,
-          submittedAt,
-          gradingType
-        FROM PendingSubmissions
-        ORDER BY submittedAt ASC
+          btn.id AS submissionId,
+          bt.tieu_de AS title,
+          nd.ho_ten AS studentName,
+          nd.id AS studentId,
+          lh.ten_lop AS className,
+          btn.ngay_nop AS submittedAt,
+          'assignment' AS gradingType
+        FROM dbo.bai_tap_nop btn
+        INNER JOIN dbo.bai_tap bt ON btn.bai_tap_id = bt.id
+        INNER JOIN dbo.lop_hoc lh ON bt.lop_hoc_id = lh.id
+        INNER JOIN dbo.nguoi_dung nd ON btn.hoc_vien_id = nd.id
+        WHERE lh.giao_vien_id = @TeacherId
+          AND btn.diem IS NULL
+        ORDER BY btn.ngay_nop ASC
         OFFSET 0 ROWS FETCH NEXT @Limit ROWS ONLY;
       `);
 

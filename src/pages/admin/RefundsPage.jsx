@@ -88,12 +88,6 @@ export default function RefundsPage() {
     });
   }, [refunds, search, statusFilter]);
 
-  const getNowStr = () => {
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/2026 ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  };
-
   // Hành động: Chấp nhận yêu cầu hoàn tiền
   const handleApprove = async () => {
     if (!selectedRefund) return;

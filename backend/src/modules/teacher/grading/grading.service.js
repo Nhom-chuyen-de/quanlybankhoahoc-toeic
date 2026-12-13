@@ -20,14 +20,28 @@ export async function getPendingGradingSubmissions(teacherId, options = {}) {
   const limit = Math.min(100, Math.max(1, parseInt(options.limit, 10) || 10));
   const offset = (page - 1) * limit;
 
-  const { classId } = options;
+  const { classId, status = 'pending' } = options;
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (classId && typeof classId === 'string' && classId.trim() && !uuidRegex.test(classId.trim())) {
+    const err = new Error('Mã lớp học không hợp lệ.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
 
   return runInTeacherContext(teacherId, async (request) => {
     request.input('TeacherId', sql.UniqueIdentifier, teacherId);
 
+    const statusCondition =
+      status === 'graded'
+        ? 'AND btn.diem IS NOT NULL'
+        : status === 'all'
+          ? ''
+          : 'AND btn.diem IS NULL';
+
     let whereClause = `
       WHERE lh.giao_vien_id = @TeacherId
-        AND btn.diem IS NULL
+        ${statusCondition}
     `;
 
     if (classId && typeof classId === 'string' && classId.trim()) {
@@ -59,18 +73,24 @@ export async function getPendingGradingSubmissions(teacherId, options = {}) {
         nd.ho_ten AS hoTenHocVien,
         nd.email AS emailHocVien,
         btn.duong_dan_file AS duongDanFile,
-        btn.ngay_nop AS ngayNop
+        btn.ngay_nop AS ngayNop,
+        btn.diem AS diem,
+        btn.nhan_xet AS nhanXet,
+        btn.ngay_cham AS ngayCham
       FROM dbo.bai_tap_nop btn
       INNER JOIN dbo.bai_tap bt ON btn.bai_tap_id = bt.id
       INNER JOIN dbo.lop_hoc lh ON bt.lop_hoc_id = lh.id
       INNER JOIN dbo.nguoi_dung nd ON btn.hoc_vien_id = nd.id
       ${whereClause}
-      ORDER BY btn.ngay_nop ASC
+      ORDER BY btn.ngay_nop DESC
       OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
     `);
 
     return {
-      submissions: listRes.recordset,
+      submissions: listRes.recordset.map((s) => ({
+        ...s,
+        diem: s.diem != null ? Number(s.diem) : null,
+      })),
       pagination: {
         page,
         limit,

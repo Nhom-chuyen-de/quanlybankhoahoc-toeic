@@ -15,8 +15,25 @@ import { runInTeacherContext } from '../teacher.context.js';
  * @param {object} options - Bộ lọc
  * @returns {Promise<Array>}
  */
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+
+function assertScheduleError(message, statusCode = 400) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  err.isSafeMessage = true;
+  return err;
+}
+
 export async function getTeacherSchedules(teacherId, options = {}) {
   const { fromDate, toDate, classId } = options;
+  if (classId && typeof classId === 'string' && classId.trim() && !UUID_REGEX.test(classId.trim())) {
+    throw assertScheduleError('Mã lớp học không hợp lệ.');
+  }
+  const parsedFrom = fromDate ? new Date(fromDate) : null;
+  if (parsedFrom && Number.isNaN(parsedFrom.getTime())) throw assertScheduleError('Ngày bắt đầu lọc không hợp lệ.');
+  const parsedTo = toDate ? new Date(toDate) : null;
+  if (parsedTo && Number.isNaN(parsedTo.getTime())) throw assertScheduleError('Ngày kết thúc lọc không hợp lệ.');
 
   return runInTeacherContext(teacherId, async (request) => {
     request.input('TeacherId', sql.UniqueIdentifier, teacherId);
@@ -28,13 +45,13 @@ export async function getTeacherSchedules(teacherId, options = {}) {
       whereClause += ` AND lh.lop_hoc_id = @ClassId`;
     }
 
-    if (fromDate) {
-      request.input('FromDate', sql.Date, new Date(fromDate));
+    if (parsedFrom) {
+      request.input('FromDate', sql.Date, parsedFrom);
       whereClause += ` AND lh.ngay_hoc >= @FromDate`;
     }
 
-    if (toDate) {
-      request.input('ToDate', sql.Date, new Date(toDate));
+    if (parsedTo) {
+      request.input('ToDate', sql.Date, parsedTo);
       whereClause += ` AND lh.ngay_hoc <= @ToDate`;
     }
 
@@ -71,11 +88,8 @@ export async function getTeacherSchedules(teacherId, options = {}) {
  * @returns {Promise<object>}
  */
 export async function getScheduleDetail(teacherId, scheduleId) {
-  if (!scheduleId || typeof scheduleId !== 'string') {
-    const err = new Error('Mã buổi học không hợp lệ.');
-    err.statusCode = 400;
-    err.isSafeMessage = true;
-    throw err;
+  if (!scheduleId || typeof scheduleId !== 'string' || !UUID_REGEX.test(scheduleId.trim())) {
+    throw assertScheduleError('Mã buổi học không hợp lệ.');
   }
 
   return runInTeacherContext(teacherId, async (request) => {
@@ -134,43 +148,34 @@ export async function getScheduleDetail(teacherId, scheduleId) {
 export async function createSchedule(teacherId, payload = {}) {
   const { lopHocId, ngayHoc, gioBatDau, gioKetThuc, phongHoc, duongLinkOnline } = payload;
 
-  if (!lopHocId || typeof lopHocId !== 'string') {
-    const err = new Error('Mã lớp học không hợp lệ.');
-    err.statusCode = 400;
-    err.isSafeMessage = true;
-    throw err;
+  if (!lopHocId || typeof lopHocId !== 'string' || !UUID_REGEX.test(lopHocId.trim())) {
+    throw assertScheduleError('Mã lớp học không hợp lệ.');
   }
 
-  if (!ngayHoc) {
-    const err = new Error('Ngày học không được để trống.');
-    err.statusCode = 400;
-    err.isSafeMessage = true;
-    throw err;
+  const parsedNgayHoc = ngayHoc ? new Date(ngayHoc) : null;
+  if (!parsedNgayHoc || Number.isNaN(parsedNgayHoc.getTime())) {
+    throw assertScheduleError('Ngày học không hợp lệ.');
   }
 
-  if (!gioBatDau || !gioKetThuc) {
-    const err = new Error('Giờ bắt đầu và kết thúc không được để trống.');
-    err.statusCode = 400;
-    err.isSafeMessage = true;
-    throw err;
+  const startStr = String(gioBatDau || '').trim();
+  const endStr = String(gioKetThuc || '').trim();
+  if (!TIME_REGEX.test(startStr) || !TIME_REGEX.test(endStr) || startStr >= endStr) {
+    throw assertScheduleError('Giờ bắt đầu và giờ kết thúc không hợp lệ (định dạng HH:MM, kết thúc phải sau bắt đầu).');
   }
 
   if (!phongHoc && !duongLinkOnline) {
-    const err = new Error('Phải có ít nhất phòng học trực tiếp hoặc đường dẫn online.');
-    err.statusCode = 400;
-    err.isSafeMessage = true;
-    throw err;
+    throw assertScheduleError('Phải có ít nhất phòng học trực tiếp hoặc đường dẫn online.');
   }
 
   return runInTeacherContext(teacherId, async (request) => {
     request
       .input('TeacherId', sql.UniqueIdentifier, teacherId)
-      .input('ClassId', sql.UniqueIdentifier, lopHocId)
-      .input('NgayHoc', sql.Date, new Date(ngayHoc))
-      .input('GioBatDau', sql.VarChar(8), String(gioBatDau).trim())
-      .input('GioKetThuc', sql.VarChar(8), String(gioKetThuc).trim())
-      .input('PhongHoc', sql.NVarChar(100), phongHoc ? String(phongHoc).trim() : null)
-      .input('DuongLinkOnline', sql.NVarChar(500), duongLinkOnline ? String(duongLinkOnline).trim() : null);
+      .input('ClassId', sql.UniqueIdentifier, lopHocId.trim())
+      .input('NgayHoc', sql.Date, parsedNgayHoc)
+      .input('GioBatDau', sql.VarChar(8), startStr)
+      .input('GioKetThuc', sql.VarChar(8), endStr)
+      .input('PhongHoc', sql.NVarChar(100), phongHoc ? String(phongHoc).trim().slice(0, 100) : null)
+      .input('DuongLinkOnline', sql.NVarChar(500), duongLinkOnline ? String(duongLinkOnline).trim().slice(0, 500) : null);
 
     // Kiểm tra lớp và quyền phụ trách
     const classRes = await request.query(`
@@ -231,11 +236,8 @@ export async function createSchedule(teacherId, payload = {}) {
  * @returns {Promise<object>}
  */
 export async function updateSchedule(teacherId, scheduleId, payload = {}) {
-  if (!scheduleId || typeof scheduleId !== 'string') {
-    const err = new Error('Mã buổi học không hợp lệ.');
-    err.statusCode = 400;
-    err.isSafeMessage = true;
-    throw err;
+  if (!scheduleId || typeof scheduleId !== 'string' || !UUID_REGEX.test(scheduleId.trim())) {
+    throw assertScheduleError('Mã buổi học không hợp lệ.');
   }
 
   const { ngayHoc, gioBatDau, gioKetThuc, phongHoc, duongLinkOnline } = payload;
@@ -271,10 +273,16 @@ export async function updateSchedule(teacherId, scheduleId, payload = {}) {
     }
 
     const updatedNgayHoc = ngayHoc ? new Date(ngayHoc) : current.ngay_hoc;
+    if (Number.isNaN(new Date(updatedNgayHoc).getTime())) {
+      throw assertScheduleError('Ngày học cập nhật không hợp lệ.');
+    }
     const updatedGioBatDau = gioBatDau ? String(gioBatDau).trim() : current.gio_bat_dau;
     const updatedGioKetThuc = gioKetThuc ? String(gioKetThuc).trim() : current.gio_ket_thuc;
-    const updatedPhongHoc = phongHoc !== undefined ? (phongHoc ? String(phongHoc).trim() : null) : current.phong_hoc;
-    const updatedLink = duongLinkOnline !== undefined ? (duongLinkOnline ? String(duongLinkOnline).trim() : null) : current.duong_link_online;
+    if (!TIME_REGEX.test(updatedGioBatDau) || !TIME_REGEX.test(updatedGioKetThuc) || updatedGioBatDau >= updatedGioKetThuc) {
+      throw assertScheduleError('Giờ bắt đầu và giờ kết thúc không hợp lệ.');
+    }
+    const updatedPhongHoc = phongHoc !== undefined ? (phongHoc ? String(phongHoc).trim().slice(0, 100) : null) : current.phong_hoc;
+    const updatedLink = duongLinkOnline !== undefined ? (duongLinkOnline ? String(duongLinkOnline).trim().slice(0, 500) : null) : current.duong_link_online;
 
     request
       .input('NgayHoc', sql.Date, updatedNgayHoc)

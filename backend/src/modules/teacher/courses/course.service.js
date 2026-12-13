@@ -21,7 +21,16 @@ export async function getCourses(teacherId, options = {}) {
   const limit = Math.min(100, Math.max(1, parseInt(options.limit, 10) || 10));
   const offset = (page - 1) * limit;
 
-  const { q, danhMucId, trangThai, role } = options;
+  const { q, danhMucId, trangThai, status, role } = options;
+  const effectiveStatus = trangThai || status;
+
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (danhMucId && typeof danhMucId === 'string' && danhMucId.trim() && !uuidRegex.test(danhMucId.trim())) {
+    const err = new Error('Mã danh mục không hợp lệ.');
+    err.statusCode = 400;
+    err.isSafeMessage = true;
+    throw err;
+  }
 
   return runInTeacherContext(teacherId, async (request) => {
     request.input('TeacherId', sql.UniqueIdentifier, teacherId);
@@ -242,8 +251,8 @@ export async function getCourseDetail(teacherId, courseId) {
  */
 export async function createCourse(teacherId, payload = {}) {
   const tenKhoaHoc = (payload.ten_khoa_hoc || payload.tenKhoaHoc || '').trim();
-  if (!tenKhoaHoc) {
-    const err = new Error('Tên khóa học không được để trống.');
+  if (!tenKhoaHoc || tenKhoaHoc.length > 200) {
+    const err = new Error('Tên khóa học phải từ 1 đến 200 ký tự.');
     err.statusCode = 400;
     err.isSafeMessage = true;
     throw err;
@@ -256,8 +265,8 @@ export async function createCourse(teacherId, payload = {}) {
   const loaiKyThi = ['TOEIC', 'IELTS', 'khong ap dung'].includes(loaiKyThiRaw) ? loaiKyThiRaw : 'TOEIC';
   const giaVal = payload.gia !== undefined && payload.gia !== null && payload.gia !== '' ? Number(payload.gia) : 0;
 
-  if (Number.isNaN(giaVal) || giaVal < 0) {
-    const err = new Error('Giá khóa học phải lớn hơn hoặc bằng 0.');
+  if (Number.isNaN(giaVal) || giaVal < 0 || giaVal > 999999999) {
+    const err = new Error('Giá khóa học phải từ 0 đến 999.999.999 VNĐ.');
     err.statusCode = 400;
     err.isSafeMessage = true;
     throw err;
@@ -266,6 +275,18 @@ export async function createCourse(teacherId, payload = {}) {
   return runInTeacherContext(teacherId, async (request) => {
     let danhMucId = payload.danh_muc_id || payload.danhMucId || null;
     const tenDanhMucMoi = (payload.ten_danh_muc_moi || payload.tenDanhMucMoi || '').trim();
+    if (tenDanhMucMoi.length > 100) {
+      const err = new Error('Tên danh mục mới không được vượt quá 100 ký tự.');
+      err.statusCode = 400;
+      err.isSafeMessage = true;
+      throw err;
+    }
+    if (danhMucId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(danhMucId).trim())) {
+      const err = new Error('Mã danh mục không hợp lệ.');
+      err.statusCode = 400;
+      err.isSafeMessage = true;
+      throw err;
+    }
 
     if (tenDanhMucMoi) {
       // Kiểm tra xem tên danh mục đã tồn tại chưa, nếu chưa thì tạo mới
@@ -332,8 +353,8 @@ export async function getCategories(teacherId) {
  */
 export async function createCategory(teacherId, payload = {}) {
   const tenDanhMuc = (payload.ten_danh_muc || payload.tenDanhMuc || '').trim();
-  if (!tenDanhMuc) {
-    const err = new Error('Tên danh mục không được để trống.');
+  if (!tenDanhMuc || tenDanhMuc.length > 100) {
+    const err = new Error('Tên danh mục phải từ 1 đến 100 ký tự.');
     err.statusCode = 400;
     err.isSafeMessage = true;
     throw err;

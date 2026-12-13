@@ -24,7 +24,7 @@ const makeCsv = (columns, rows) => `\uFEFF${[columns, ...rows.map(row => columns
 
 router.get('/courses/:id/detail',async(req,res)=>{
   const courseId=id(req.params.id),pool=await getPool(),result=await pool.request().input('id',sql.UniqueIdentifier,courseId).query(`
-    SELECT k.id,k.ten_khoa_hoc,k.mo_ta,k.trinh_do,k.trang_thai,k.loai_ky_thi,k.gia,d.id category_id,d.ten_danh_muc,g.ho_ten creator
+    SELECT k.id,k.ten_khoa_hoc,k.mo_ta,k.trinh_do,k.trang_thai,k.loai_ky_thi,k.gia,k.anh_dai_dien,k.trinh_do_dau_vao,k.diem_muc_tieu,k.hinh_thuc,k.thoi_luong_gio,k.so_ngay_truy_cap,k.hien_thi,k.trang_thai_duyet,k.ngay_tao,k.ngay_cap_nhat,d.id category_id,d.ten_danh_muc,g.ho_ten creator
     FROM dbo.khoa_hoc k JOIN dbo.danh_muc_khoa_hoc d ON d.id=k.danh_muc_id JOIN dbo.nguoi_dung g ON g.id=k.nguoi_tao_id WHERE k.id=@id;
     SELECT ma_chuong,ten_chuong,mo_ta,thu_tu FROM dbo.chuong_khoa_hoc WHERE ma_khoa_hoc=@id ORDER BY thu_tu;
     SELECT n.ma_noi_dung,n.ma_chuong,n.tieu_de,n.loai_noi_dung,n.thoi_luong_phut,n.trang_thai_duyet,n.ly_do_tu_choi,n.thu_tu
@@ -33,10 +33,17 @@ router.get('/courses/:id/detail',async(req,res)=>{
       (SELECT COUNT(*) FROM dbo.ghi_danh gd WHERE gd.lop_hoc_id=l.id AND gd.trang_thai=N'dang hoc') enrolled
     FROM dbo.lop_hoc l JOIN dbo.nguoi_dung g ON g.id=l.giao_vien_id WHERE l.khoa_hoc_id=@id ORDER BY l.ngay_bat_dau DESC;`);
   const c=result.recordsets[0][0];if(!c)throw fail(404,'NOT_FOUND','Không tìm thấy khóa học.');
-  const lessonsByChapter=new Map();for(const lesson of result.recordsets[2]){const items=lessonsByChapter.get(lesson.ma_chuong)||[];items.push({id:lesson.ma_noi_dung,title:lesson.tieu_de,type:lesson.loai_noi_dung,duration:lesson.thoi_luong_phut?`${lesson.thoi_luong_phut} phút`:'',moderationStatus:lesson.trang_thai_duyet,rejectionReason:lesson.ly_do_tu_choi});lessonsByChapter.set(lesson.ma_chuong,items);}
-  const chapters=result.recordsets[1].map(ch=>({id:ch.ma_chuong,title:ch.ten_chuong,description:ch.mo_ta,order:ch.thu_tu,lessons:lessonsByChapter.get(ch.ma_chuong)||[]}));
+  const lessonsByChapter=new Map();const minsByChapter=new Map();
+  for(const lesson of result.recordsets[2]){
+    const items=lessonsByChapter.get(lesson.ma_chuong)||[];
+    items.push({id:lesson.ma_noi_dung,title:lesson.tieu_de,type:lesson.loai_noi_dung,duration:lesson.thoi_luong_phut?`${lesson.thoi_luong_phut} phút`:'',moderationStatus:lesson.trang_thai_duyet,rejectionReason:lesson.ly_do_tu_choi});
+    lessonsByChapter.set(lesson.ma_chuong,items);
+    minsByChapter.set(lesson.ma_chuong,(minsByChapter.get(lesson.ma_chuong)||0)+Number(lesson.thoi_luong_phut||0));
+  }
+  const chapters=result.recordsets[1].map(ch=>{const m=minsByChapter.get(ch.ma_chuong)||0;return{id:ch.ma_chuong,title:ch.ten_chuong,description:ch.mo_ta,order:ch.thu_tu,duration:m?`${m} phút`:'0 phút',lessons:lessonsByChapter.get(ch.ma_chuong)||[]};});
+  const totalLessons=result.recordsets[2].length;
   const classes=result.recordsets[3].map(cl=>({id:cl.id,name:cl.ten_lop,classCode:cl.ten_lop,teacher:cl.teacher,enrolled:cl.enrolled,max:cl.si_so_toi_da,startDate:cl.ngay_bat_dau,status:{'sap dien ra':'upcoming','dang dien ra':'ongoing','da hoan thanh':'completed','da huy':'cancelled'}[cl.trang_thai]}));
-  res.json({data:{id:c.id,title:c.ten_khoa_hoc,description:c.mo_ta,category:c.ten_danh_muc,categoryId:c.category_id,creator:c.creator,level:{'co ban':'beginner','trung cap':'intermediate','nang cao':'advanced'}[c.trinh_do],examType:c.loai_ky_thi==='khong ap dung'?'none':c.loai_ky_thi,price:c.gia,status:{nhap:'draft','da xuat ban':'published','da luu tru':'archived'}[c.trang_thai],moderationStatus:c.trang_thai==='da xuat ban'?'approved':'pending',chapters,classes}});
+  res.json({data:{id:c.id,title:c.ten_khoa_hoc,description:c.mo_ta,category:c.ten_danh_muc,categoryId:c.category_id,creator:c.creator,level:{'co ban':'beginner','trung cap':'intermediate','nang cao':'advanced'}[c.trinh_do],examType:c.loai_ky_thi==='khong ap dung'?'none':c.loai_ky_thi,price:c.gia,status:{nhap:'draft','da xuat ban':'published','da luu tru':'archived'}[c.trang_thai],thumbnailUrl:c.anh_dai_dien,entryLevel:c.trinh_do_dau_vao,targetScore:c.diem_muc_tieu,format:c.hinh_thuc==='co lop'?'with_class':'self_study',durationHours:c.thoi_luong_gio,accessDays:c.so_ngay_truy_cap,isVisible:Boolean(c.hien_thi),createdAt:c.ngay_tao,updatedAt:c.ngay_cap_nhat,moderationStatus:{'cho duyet':'pending','da duyet':'approved','tu choi':'rejected'}[c.trang_thai_duyet]||'pending',totalLessons,chapters,classes}});
 });
 
 // Class operations backed by lop_hoc, ghi_danh, lich_hoc and diem_danh.
@@ -62,29 +69,38 @@ router.get('/classes/:id', async (req, res) => {
     attendanceRate: s.attendance_count ? Math.round(s.attended_count / s.attendance_count * 100) : 0,
   }));
   const sessions = result.recordsets[2].map(s => ({ id: s.id, date: s.ngay_hoc, startsAt: s.gio_bat_dau, endsAt: s.gio_ket_thuc, room: s.phong_hoc, onlineLink: s.duong_link_online }));
+  const room = sessions.find(s => s.room)?.room || null;
+  const onlineLink = sessions.find(s => s.onlineLink)?.onlineLink || null;
   res.json({ data: {
     id: c.id, name: c.ten_lop, courseId: c.khoa_hoc_id, courseName: c.ten_khoa_hoc,
-    teacherId: c.giao_vien_id, teacher: c.ten_giao_vien, maxStudents: c.si_so_toi_da,
+    teacherId: c.giao_vien_id, teacher: c.ten_giao_vien, capacity: c.si_so_toi_da, maxStudents: c.si_so_toi_da,
     enrolled: students.filter(s => s.status === 'studying').length,
     startDate: c.ngay_bat_dau, endDate: c.ngay_ket_thuc,
     status: { 'sap dien ra':'upcoming','dang dien ra':'ongoing','da hoan thanh':'completed','da huy':'cancelled' }[c.trang_thai],
-    students, sessions,
+    room, onlineLink, students, sessions,
   } });
 });
 
 router.put('/classes/:id', async (req, res) => {
-  const classId = id(req.params.id), { courseId, name, teacherId, capacity, startDate, endDate } = req.body;
-  if (!uuid.test(courseId || '') || !uuid.test(teacherId || '') || !name?.trim() || !Number.isInteger(Number(capacity)) || Number(capacity) < 1 || !startDate || !endDate) {
+  const classId = id(req.params.id), { courseId, name, teacherId, capacity, startDate, endDate, status } = req.body;
+  const classStatusMap = { upcoming: 'sap dien ra', ongoing: 'dang dien ra', completed: 'da hoan thanh', cancelled: 'da huy' };
+  const mappedStatus = status === undefined ? null : classStatusMap[status];
+  if (status !== undefined && !mappedStatus) throw fail(400, 'VALIDATION_ERROR', 'Trạng thái lớp học không hợp lệ.');
+  if (!uuid.test(courseId || '') || !uuid.test(teacherId || '') || !name?.trim() || name.trim().length > 100 || !Number.isInteger(Number(capacity)) || Number(capacity) < 1 || Number(capacity) > 500 || !startDate || !endDate) {
     throw fail(400, 'VALIDATION_ERROR', 'Thông tin lớp học không hợp lệ.');
   }
+  const startD = parseDate(startDate), endD = parseDate(endDate);
+  if (endD <= startD) throw fail(400, 'VALIDATION_ERROR', 'Ngày kết thúc phải sau ngày bắt đầu.');
   const pool = await getPool();
   const result = await pool.request().input('id', sql.UniqueIdentifier, classId)
     .input('course', sql.UniqueIdentifier, courseId).input('name', sql.NVarChar(100), name.trim())
     .input('teacher', sql.UniqueIdentifier, teacherId).input('capacity', sql.Int, Number(capacity))
-    .input('start', sql.Date, parseDate(startDate)).input('end', sql.Date, parseDate(endDate))
+    .input('start', sql.Date, startD).input('end', sql.Date, endD)
+    .input('status', sql.NVarChar(20), mappedStatus)
     .query(`UPDATE dbo.lop_hoc SET khoa_hoc_id=@course,ten_lop=@name,giao_vien_id=@teacher,
-      si_so_toi_da=@capacity,ngay_bat_dau=@start,ngay_ket_thuc=@end OUTPUT inserted.id WHERE id=@id`);
-  if (!result.recordset[0]) throw fail(404, 'NOT_FOUND', 'Không tìm thấy lớp học.');
+      si_so_toi_da=@capacity,ngay_bat_dau=@start,ngay_ket_thuc=@end,trang_thai=COALESCE(@status,trang_thai) WHERE id=@id;
+      SELECT @@ROWCOUNT AS affected`);
+  if (!result.recordset[0]?.affected) throw fail(404, 'NOT_FOUND', 'Không tìm thấy lớp học.');
   res.json({ data: { id: classId, updated: true } });
 });
 
@@ -105,18 +121,25 @@ router.post('/classes/:id/students', async (req, res) => {
   try {
     const request = new sql.Request(tx).input('classId', sql.UniqueIdentifier, classId)
       .input('email', sql.NVarChar(150), email).input('score', sql.Decimal(5, 2), score);
-    const result = await request.query(`DECLARE @student uniqueidentifier;
+    const result = await request.query(`DECLARE @student uniqueidentifier, @cap int, @cur int, @curStatus nvarchar(20);
+      SELECT @cap=si_so_toi_da,(SELECT COUNT(*) FROM dbo.ghi_danh WHERE lop_hoc_id=@classId AND trang_thai=N'dang hoc') FROM dbo.lop_hoc WHERE id=@classId;
+      IF @cap IS NULL THROW 51003,'CLASS_NOT_FOUND',1;
       SELECT @student=id FROM dbo.nguoi_dung WHERE email=@email AND vai_tro=N'hoc vien' AND trang_thai=N'dang hoat dong';
       IF @student IS NULL THROW 51001,'ACTIVE_STUDENT_NOT_FOUND',1;
-      IF EXISTS(SELECT 1 FROM dbo.ghi_danh WHERE lop_hoc_id=@classId AND hoc_vien_id=@student)
+      SELECT @curStatus=trang_thai FROM dbo.ghi_danh WHERE lop_hoc_id=@classId AND hoc_vien_id=@student;
+      SELECT @cur=(SELECT COUNT(*) FROM dbo.ghi_danh WHERE lop_hoc_id=@classId AND trang_thai=N'dang hoc');
+      IF (@curStatus IS NULL OR @curStatus<>N'dang hoc') AND @cur>=@cap THROW 51004,'CLASS_FULL',1;
+      IF @curStatus IS NOT NULL
         UPDATE dbo.ghi_danh SET trang_thai=N'dang hoc',diem_muc_tieu=@score WHERE lop_hoc_id=@classId AND hoc_vien_id=@student;
       ELSE INSERT dbo.ghi_danh(lop_hoc_id,hoc_vien_id,diem_muc_tieu) VALUES(@classId,@student,@score);
       SELECT u.id,u.ho_ten,u.email,u.so_dien_thoai,gd.diem_muc_tieu FROM dbo.ghi_danh gd JOIN dbo.nguoi_dung u ON u.id=gd.hoc_vien_id WHERE gd.lop_hoc_id=@classId AND gd.hoc_vien_id=@student;`);
     await tx.commit(); const s = result.recordset[0];
-    res.status(201).json({ data: { id:s.id,name:s.ho_ten,email:s.email,phone:s.so_dien_thoai,targetScore:s.diem_muc_tieu,status:'studying',attendanceRate:0 } });
+    res.status(201).json({ data: { id:s.id,name:s.ho_ten,email:s.email,phone:s.so_dien_thoai||'—',targetScore:s.diem_muc_tieu??'—',status:'studying',attendanceRate:0 } });
   } catch (error) {
     await tx.rollback();
     if (error.number === 51001) throw fail(404, 'STUDENT_NOT_FOUND', 'Không có học viên đang hoạt động với email này.');
+    if (error.number === 51003) throw fail(404, 'NOT_FOUND', 'Không tìm thấy lớp học.');
+    if (error.number === 51004) throw fail(409, 'CLASS_FULL', 'Lớp học đã đạt sĩ số tối đa.');
     throw error;
   }
 });
@@ -126,7 +149,7 @@ router.patch('/classes/:id/students/:studentId', async (req, res) => {
   if (!['studying','dropped'].includes(status)) throw fail(400,'VALIDATION_ERROR','Trạng thái ghi danh không hợp lệ.');
   const pool=await getPool(), result=await pool.request().input('classId',sql.UniqueIdentifier,classId)
     .input('studentId',sql.UniqueIdentifier,studentId).input('status',sql.NVarChar(20),status==='studying'?'dang hoc':'da nghi')
-    .query('UPDATE dbo.ghi_danh SET trang_thai=@status WHERE lop_hoc_id=@classId AND hoc_vien_id=@studentId; SELECT @@ROWCOUNT affected');
+    .query('IF @status=N\'dang hoc\' AND (SELECT COUNT(*) FROM dbo.ghi_danh WHERE lop_hoc_id=@classId AND trang_thai=N\'dang hoc\' AND hoc_vien_id<>@studentId) >= (SELECT si_so_toi_da FROM dbo.lop_hoc WHERE id=@classId) THROW 51004,\'CLASS_FULL\',1; UPDATE dbo.ghi_danh SET trang_thai=@status WHERE lop_hoc_id=@classId AND hoc_vien_id=@studentId; SELECT @@ROWCOUNT affected').catch((e)=>{if(e.number===51004)throw fail(409,'CLASS_FULL','Lớp học đã đạt sĩ số tối đa.');throw e;});
   if(!result.recordset[0]?.affected) throw fail(404,'NOT_FOUND','Không tìm thấy học viên trong lớp.');
   res.json({data:{classId,studentId,status}});
 });
@@ -134,11 +157,11 @@ router.patch('/classes/:id/students/:studentId', async (req, res) => {
 router.get('/courses/:id/enrollments', async (req,res) => {
   const courseId=id(req.params.id), pool=await getPool();
   const result=await pool.request().input('course',sql.UniqueIdentifier,courseId).query(`
-    SELECT dk.ma_dang_ky,dk.ngay_bat_dau,dk.ngay_het_han,dk.trang_thai,u.id student_id,u.ho_ten,u.email,
+    SELECT dk.ma_dang_ky,dk.ma_don_hang,dk.ngay_bat_dau,dk.ngay_het_han,dk.trang_thai,u.id student_id,u.ho_ten,u.email,u.anh_dai_dien,
       (SELECT COUNT(*) FROM dbo.noi_dung_khoa_hoc n JOIN dbo.chuong_khoa_hoc c ON c.ma_chuong=n.ma_chuong WHERE c.ma_khoa_hoc=dk.ma_khoa_hoc) lesson_count,
       (SELECT COUNT(*) FROM dbo.tien_do_hoc p JOIN dbo.noi_dung_khoa_hoc n ON n.ma_noi_dung=p.ma_noi_dung JOIN dbo.chuong_khoa_hoc c ON c.ma_chuong=n.ma_chuong WHERE c.ma_khoa_hoc=dk.ma_khoa_hoc AND p.ma_dang_ky=dk.ma_dang_ky AND p.da_hoan_thanh=1) completed_count
     FROM dbo.dang_ky_khoa_hoc dk JOIN dbo.nguoi_dung u ON u.id=dk.ma_hoc_vien WHERE dk.ma_khoa_hoc=@course ORDER BY dk.ngay_bat_dau DESC`);
-  res.json({data:result.recordset.map(x=>({id:x.ma_dang_ky,studentId:x.student_id,name:x.ho_ten,email:x.email,startDate:x.ngay_bat_dau,expireDate:x.ngay_het_han,progress:x.lesson_count?Math.round(x.completed_count/x.lesson_count*100):0,status:{'dang hoc':'active','hoan thanh':'completed','het han':'expired','da huy':'cancelled'}[x.trang_thai]}))});
+  res.json({data:result.recordset.map(x=>({id:x.ma_dang_ky,orderId:x.ma_don_hang||null,studentId:x.student_id,name:x.ho_ten,email:x.email,avatar:x.anh_dai_dien||null,startDate:x.ngay_bat_dau,expireDate:x.ngay_het_han,progress:x.lesson_count?Math.round(x.completed_count/x.lesson_count*100):0,status:{'dang hoc':'active','hoan thanh':'completed','het han':'expired','da huy':'cancelled'}[x.trang_thai]}))});
 });
 
 router.patch('/courses/:courseId/enrollments/:enrollmentId', async(req,res)=>{
@@ -160,31 +183,59 @@ router.post('/payments/:id/manual-confirm',async(req,res)=>{
   try {
     const result=await new sql.Request(tx).input('id',sql.UniqueIdentifier,paymentId)
       .input('admin',sql.UniqueIdentifier,req.user.id).query(`
-        DECLARE @order uniqueidentifier;
-        SELECT @order=t.ma_don_hang FROM dbo.thanh_toan t JOIN dbo.don_hang dh ON dh.ma_don_hang=t.ma_don_hang
+        DECLARE @order uniqueidentifier, @coupon uniqueidentifier;
+        SELECT @order=t.ma_don_hang, @coupon=dh.ma_giam_gia FROM dbo.thanh_toan t JOIN dbo.don_hang dh ON dh.ma_don_hang=t.ma_don_hang
           WHERE t.ma_thanh_toan=@id AND t.trang_thai=N'cho xu ly' AND dh.trang_thai=N'cho thanh toan';
         IF @order IS NULL THROW 51002,'PAYMENT_NOT_PENDING',1;
         UPDATE dbo.thanh_toan SET trang_thai=N'thanh cong',ma_admin_xac_nhan=@admin,thoi_gian_xac_nhan=SYSDATETIME() WHERE ma_thanh_toan=@id;
         UPDATE dbo.don_hang SET trang_thai=N'da thanh toan',ngay_cap_nhat=SYSDATETIME() WHERE ma_don_hang=@order AND trang_thai=N'cho thanh toan';
-        
-        MERGE dbo.dang_ky_khoa_hoc AS target
-        USING (
-          SELECT dh.ma_hoc_vien, ct.ma_khoa_hoc, dh.ma_don_hang,
-                 CASE WHEN kh.so_ngay_truy_cap IS NOT NULL THEN DATEADD(DAY, kh.so_ngay_truy_cap, SYSDATETIME()) ELSE NULL END AS ngay_het_han
-          FROM dbo.don_hang dh
-          JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
-          JOIN dbo.khoa_hoc kh ON kh.id = ct.ma_khoa_hoc
-          WHERE dh.ma_don_hang = @order
-        ) AS source
-        ON (target.ma_hoc_vien = source.ma_hoc_vien AND target.ma_khoa_hoc = source.ma_khoa_hoc)
-        WHEN MATCHED AND target.trang_thai <> N'dang hoc' THEN
-          UPDATE SET target.trang_thai = N'dang hoc',
-                     target.ma_don_hang = source.ma_don_hang,
-                     target.ngay_bat_dau = SYSDATETIME(),
-                     target.ngay_het_han = source.ngay_het_han
-        WHEN NOT MATCHED THEN
-          INSERT (ma_hoc_vien, ma_khoa_hoc, ma_don_hang, ngay_bat_dau, ngay_het_han, trang_thai)
-          VALUES (source.ma_hoc_vien, source.ma_khoa_hoc, source.ma_don_hang, SYSDATETIME(), source.ngay_het_han, N'dang hoc');
+        IF @coupon IS NOT NULL AND OBJECT_ID(N'dbo.trg_don_hang_ma_giam_gia', N'TR') IS NULL
+        BEGIN
+          UPDATE dbo.ma_giam_gia SET so_luot_da_dung = ISNULL(so_luot_da_dung, 0) + 1
+          WHERE ma_giam_gia=@coupon AND (so_luong_toi_da IS NULL OR ISNULL(so_luot_da_dung, 0) < so_luong_toi_da);
+        END;
+
+        UPDATE dk
+        SET dk.trang_thai = N'dang hoc',
+            dk.ma_don_hang = dh.ma_don_hang,
+            dk.ngay_bat_dau = SYSDATETIME(),
+            dk.ngay_het_han = CASE WHEN kh.so_ngay_truy_cap IS NOT NULL THEN DATEADD(DAY, kh.so_ngay_truy_cap, SYSDATETIME()) ELSE NULL END
+        FROM dbo.dang_ky_khoa_hoc dk
+        JOIN dbo.don_hang dh ON dh.ma_don_hang = @order AND dh.ma_hoc_vien = dk.ma_hoc_vien
+        JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang AND ct.ma_khoa_hoc = dk.ma_khoa_hoc
+        JOIN dbo.khoa_hoc kh ON kh.id = ct.ma_khoa_hoc
+        WHERE dk.trang_thai <> N'dang hoc';
+
+        INSERT INTO dbo.dang_ky_khoa_hoc (ma_hoc_vien, ma_khoa_hoc, ma_don_hang, ngay_bat_dau, ngay_het_han, trang_thai)
+        SELECT dh.ma_hoc_vien, ct.ma_khoa_hoc, dh.ma_don_hang, SYSDATETIME(),
+               CASE WHEN kh.so_ngay_truy_cap IS NOT NULL THEN DATEADD(DAY, kh.so_ngay_truy_cap, SYSDATETIME()) ELSE NULL END,
+               N'dang hoc'
+        FROM dbo.don_hang dh
+        JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+        JOIN dbo.khoa_hoc kh ON kh.id = ct.ma_khoa_hoc
+        WHERE dh.ma_don_hang = @order
+          AND NOT EXISTS (SELECT 1 FROM dbo.dang_ky_khoa_hoc dk WHERE dk.ma_hoc_vien = dh.ma_hoc_vien AND dk.ma_khoa_hoc = ct.ma_khoa_hoc);
+
+        INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
+        SELECT DISTINCT open_cls.id, dh.ma_hoc_vien, N'dang hoc'
+        FROM dbo.don_hang dh
+        JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+        OUTER APPLY (
+          SELECT TOP 1 l.id
+          FROM dbo.lop_hoc l
+          WHERE l.khoa_hoc_id = ct.ma_khoa_hoc
+            AND l.trang_thai IN (N'sap dien ra', N'dang dien ra')
+            AND (SELECT COUNT(*) FROM dbo.ghi_danh gd2 WHERE gd2.lop_hoc_id = l.id AND gd2.trang_thai = N'dang hoc') < l.si_so_toi_da
+          ORDER BY l.ngay_bat_dau ASC
+        ) open_cls
+        WHERE dh.ma_don_hang = @order
+          AND open_cls.id IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM dbo.ghi_danh gd
+            JOIN dbo.lop_hoc l2 ON l2.id = gd.lop_hoc_id
+            WHERE gd.hoc_vien_id = dh.ma_hoc_vien AND l2.khoa_hoc_id = ct.ma_khoa_hoc AND gd.trang_thai = N'dang hoc'
+          );
+
         INSERT INTO dbo.thong_bao (nguoi_dung_id, tieu_de, noi_dung)
         SELECT dh.ma_hoc_vien, N'Thanh toán đã được xác nhận', N'Đơn hàng của bạn đã được Quản trị viên xác nhận và kích hoạt khóa học thành công. Chúc bạn học tốt!'
         FROM dbo.don_hang dh
@@ -228,7 +279,7 @@ router.post('/reports/generate',async(req,res)=>{
   const filterJson=JSON.stringify({startDate,endDate,courseId:courseId||'all',classId:classId||'all',format});
   try {
     const saved=await pool.request().input('type',sql.NVarChar(20),reportTypes[type]).input('admin',sql.UniqueIdentifier,req.user.id)
-      .input('filters',sql.NVarChar(sql.MAX),filterJson).input('file',sql.NVarChar(255),filepath)
+      .input('filters',sql.NVarChar(sql.MAX),filterJson).input('file',sql.NVarChar(255),filename)
       .query(`
         DECLARE @saved TABLE (
           id UNIQUEIDENTIFIER,
@@ -250,14 +301,18 @@ router.post('/reports/generate',async(req,res)=>{
 router.get('/reports/:id/download',async(req,res)=>{
   const reportId=id(req.params.id),pool=await getPool(),result=await pool.request().input('id',sql.UniqueIdentifier,reportId).query(`SELECT duong_dan_tep,loai_bao_cao,ngay_het_han FROM dbo.bao_cao WHERE id=@id`),report=result.recordset[0];
   if(!report)throw fail(404,'NOT_FOUND','Không tìm thấy báo cáo.');if(report.ngay_het_han<new Date())throw fail(410,'EXPIRED','Báo cáo đã hết hạn.');
-  const file=path.resolve(report.duong_dan_tep||'');if(!file.startsWith(`${root}${path.sep}`))throw fail(404,'FILE_NOT_FOUND','Không tìm thấy tệp báo cáo.');
+  const stored = String(report.duong_dan_tep || '').trim();
+  const file = stored ? (path.isAbsolute(stored) ? path.resolve(stored) : path.resolve(root, path.basename(stored))) : '';
+  if(!file || !file.startsWith(`${root}${path.sep}`))throw fail(404,'FILE_NOT_FOUND','Không tìm thấy tệp báo cáo.');
   try{const content=await readFile(file);res.setHeader('Content-Type','text/csv; charset=utf-8');res.setHeader('Content-Disposition',`attachment; filename="report-${reportId}.csv"`);res.send(content);}catch{throw fail(404,'FILE_NOT_FOUND','Tệp báo cáo không còn tồn tại.');}
 });
 router.delete('/reports/:id',async(req,res)=>{
-  const reportId=id(req.params.id),pool=await getPool(),result=await pool.request().input('id',sql.UniqueIdentifier,reportId).input('admin',sql.UniqueIdentifier,req.user.id)
-    .query('DELETE dbo.bao_cao OUTPUT deleted.duong_dan_tep WHERE id=@id AND nguoi_tao_id=@admin');
-  if(!result.recordset[0])throw fail(404,'NOT_FOUND','Không tìm thấy báo cáo của quản trị viên này.');
-  const file=path.resolve(result.recordset[0].duong_dan_tep||'');if(file.startsWith(`${root}${path.sep}`))await unlink(file).catch(()=>{});
+  const reportId=id(req.params.id),pool=await getPool(),result=await pool.request().input('id',sql.UniqueIdentifier,reportId)
+    .query(`DECLARE @del TABLE (duong_dan_tep NVARCHAR(255)); DELETE dbo.bao_cao OUTPUT deleted.duong_dan_tep INTO @del WHERE id=@id; SELECT duong_dan_tep FROM @del`);
+  if(!result.recordset[0])throw fail(404,'NOT_FOUND','Không tìm thấy báo cáo.');
+  const stored = String(result.recordset[0].duong_dan_tep || '').trim();
+  const file = stored ? (path.isAbsolute(stored) ? path.resolve(stored) : path.resolve(root, path.basename(stored))) : '';
+  if(file && file.startsWith(`${root}${path.sep}`))await unlink(file).catch(()=>{});
   res.status(204).end();
 });
 

@@ -29,6 +29,24 @@ export const examController = {
     }
   },
 
+  async getAvailableQuizzes(req, res) {
+    try {
+      const quizzes = await examService.getAvailableQuizzes(req.user.id);
+      return apiSuccess(res, quizzes, 'Danh sách bài luyện tập trắc nghiệm');
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
+  async getMyExamScores(req, res) {
+    try {
+      const scores = await examService.getMyExamScores(req.user.id);
+      return apiSuccess(res, scores, 'Lịch sử điểm thi thử ETS');
+    } catch (error) {
+      return apiError(res, error.message, 400);
+    }
+  },
+
   async getEtsTest(req, res) {
     try {
       const test = await examService.getEtsTest();

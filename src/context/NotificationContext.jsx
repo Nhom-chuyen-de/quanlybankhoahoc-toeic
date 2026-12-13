@@ -8,7 +8,13 @@ export function NotificationProvider({ children }) {
 
   const refresh = async () => {
     const result = await notificationService.list({ page: 1, limit: 100 });
-    setNotifications(result.map((item) => ({ ...item, read: item.isRead })));
+    setNotifications(
+      (result || []).map((item) => ({
+        ...item,
+        read: Boolean(item.isRead),
+        time: item.time || (item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : ''),
+      }))
+    );
   };
 
   useEffect(() => {

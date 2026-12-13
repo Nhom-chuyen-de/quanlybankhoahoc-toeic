@@ -132,31 +132,110 @@ export const examService = {
     return res.rows;
   },
 
+  async getAvailableQuizzes(userId) {
+    const res = await sqlQuery(
+      `
+      SELECT
+        q.id,
+        q.tieu_de,
+        q.thoi_gian_lam_bai,
+        q.so_lan_lam_toi_da,
+        q.lop_hoc_id,
+        lh.ten_lop,
+        lh.khoa_hoc_id AS ma_khoa_hoc,
+        kh.ten_khoa_hoc,
+        (SELECT COUNT(*) FROM dbo.cau_hoi_quiz ch WHERE ch.quiz_id = q.id) AS so_cau_hoi,
+        (SELECT TOP 1 kq.diem FROM dbo.ket_qua_quiz kq WHERE kq.quiz_id = q.id AND kq.hoc_vien_id = @userId ORDER BY kq.ngay_nop DESC) AS diem_gan_nhat,
+        (SELECT COUNT(*) FROM dbo.ket_qua_quiz kq WHERE kq.quiz_id = q.id AND kq.hoc_vien_id = @userId) AS so_lan_da_lam
+      FROM dbo.quiz q
+      LEFT JOIN dbo.lop_hoc lh ON lh.id = q.lop_hoc_id
+      LEFT JOIN dbo.khoa_hoc kh ON kh.id = lh.khoa_hoc_id
+      WHERE EXISTS (SELECT 1 FROM dbo.cau_hoi_quiz ch WHERE ch.quiz_id = q.id)
+        AND (
+          q.lop_hoc_id IS NULL
+          OR EXISTS (
+            SELECT 1 FROM dbo.ghi_danh gd
+            WHERE gd.lop_hoc_id = q.lop_hoc_id AND gd.hoc_vien_id = @userId AND gd.trang_thai = N'dang hoc'
+          )
+          OR EXISTS (
+            SELECT 1 FROM dbo.dang_ky_khoa_hoc dk
+            WHERE dk.ma_hoc_vien = @userId
+              AND dk.ma_khoa_hoc = lh.khoa_hoc_id
+              AND (
+                dk.trang_thai = N'hoan thanh'
+                OR (dk.trang_thai = N'dang hoc' AND (dk.ngay_het_han IS NULL OR dk.ngay_het_han >= SYSDATETIME()))
+              )
+          )
+        )
+      ORDER BY kh.ten_khoa_hoc ASC, q.tieu_de ASC
+      `,
+      { userId }
+    );
+    return res.rows.map((row) => ({
+      id: row.id,
+      title: row.tieu_de,
+      timeLimitMinutes: Number(row.thoi_gian_lam_bai || 15),
+      maxAttempts: row.so_lan_lam_toi_da != null ? Number(row.so_lan_lam_toi_da) : null,
+      classId: row.lop_hoc_id || null,
+      className: row.ten_lop || null,
+      courseId: row.ma_khoa_hoc || null,
+      courseTitle: row.ten_khoa_hoc || null,
+      questionCount: Number(row.so_cau_hoi || 0),
+      lastScore: row.diem_gan_nhat != null ? Number(row.diem_gan_nhat) : null,
+      attempts: Number(row.so_lan_da_lam || 0),
+    }));
+  },
+
+  async getMyExamScores(userId) {
+    const res = await sqlQuery(
+      `
+      SELECT bl.id, bl.bai_kiem_tra_id, bl.diem_so, bl.lan_lam_thu, bl.ngay_nop, bkt.tieu_de, bkt.loai_ky_thi
+      FROM dbo.bai_lam bl
+      JOIN dbo.bai_kiem_tra bkt ON bkt.id = bl.bai_kiem_tra_id
+      WHERE bl.hoc_vien_id = @userId
+      ORDER BY bl.ngay_nop DESC
+      `,
+      { userId }
+    );
+    return res.rows;
+  },
+
   async getMyScores(userId) {
     return this.getMySubmissions(userId);
   },
 
   async getEtsTest() {
     let examRes = await sqlQuery(
-      `SELECT TOP 1 id, tieu_de, thoi_gian_phut
-       FROM dbo.bai_kiem_tra
-       ORDER BY ngay_tao DESC`
+      `SELECT TOP 1 b.id, b.tieu_de, b.thoi_gian_phut, b.so_lan_lam_toi_da, b.ngay_bat_dau, b.ngay_ket_thuc
+       FROM dbo.bai_kiem_tra b
+       WHERE EXISTS (SELECT 1 FROM dbo.cau_hoi ch WHERE ch.bai_kiem_tra_id = b.id)
+       ORDER BY b.ngay_tao DESC`
     );
 
     if (examRes.rows.length === 0) {
-      const lopRes = await sqlQuery(`SELECT TOP 1 id FROM dbo.lop_hoc ORDER BY ngay_tao DESC`);
-      const lopHocId = lopRes.rows[0]?.id || null;
-      await sqlQuery(
-        `INSERT INTO dbo.bai_kiem_tra (lop_hoc_id, tieu_de, loai_bai_thi, loai_ky_thi, thoi_gian_phut, diem_dat, so_lan_lam_toi_da)
-         VALUES (@lopHocId, N'ETS 2024 Actual Test — Listening & Reading', N'cuoi ky', N'TOEIC', 120, 50, 10)`,
-        { lopHocId }
-      );
       examRes = await sqlQuery(
-        `SELECT TOP 1 id, tieu_de, thoi_gian_phut
+        `SELECT TOP 1 id, tieu_de, thoi_gian_phut, so_lan_lam_toi_da, ngay_bat_dau, ngay_ket_thuc
          FROM dbo.bai_kiem_tra
          ORDER BY ngay_tao DESC`
       );
-      const examId = examRes.rows[0].id;
+
+      if (examRes.rows.length === 0) {
+        const lopRes = await sqlQuery(`SELECT TOP 1 id FROM dbo.lop_hoc ORDER BY ngay_tao DESC`);
+        const lopHocId = lopRes.rows[0]?.id || null;
+        await sqlQuery(
+          `INSERT INTO dbo.bai_kiem_tra (lop_hoc_id, tieu_de, loai_bai_thi, loai_ky_thi, thoi_gian_phut, diem_dat, so_lan_lam_toi_da)
+           VALUES (@lopHocId, N'ETS 2024 Actual Test — Listening & Reading', N'cuoi ky', N'TOEIC', 120, 50, 10)`,
+          { lopHocId }
+        );
+        examRes = await sqlQuery(
+          `SELECT TOP 1 id, tieu_de, thoi_gian_phut, so_lan_lam_toi_da, ngay_bat_dau, ngay_ket_thuc
+           FROM dbo.bai_kiem_tra
+           ORDER BY ngay_tao DESC`
+        );
+      }
+
+      const examId = examRes.rows[0]?.id;
+      if (!examId) throw new Error('Không tìm thấy bài thi ETS');
       const seedQuestions = [
         {
           skill: 'Nghe',
@@ -272,12 +351,39 @@ export const examService = {
       id: exam.id,
       title: exam.tieu_de,
       timeLimitMinutes: Number(exam.thoi_gian_phut || 120),
+      maxAttempts: exam.so_lan_lam_toi_da != null ? Number(exam.so_lan_lam_toi_da) : null,
+      startDate: exam.ngay_bat_dau || null,
+      endDate: exam.ngay_ket_thuc || null,
       questions,
     };
   },
 
   async submitEtsTest(userId, examId, answers = {}) {
     if (!examId) throw new Error('Thiếu mã bài thi');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(examId))) {
+      throw new Error('Mã bài thi không hợp lệ');
+    }
+    if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+      throw new Error('Danh sách câu trả lời không hợp lệ');
+    }
+
+    const examMetaRes = await sqlQuery(
+      `SELECT TOP 1 id, tieu_de, so_lan_lam_toi_da, ngay_bat_dau, ngay_ket_thuc
+       FROM dbo.bai_kiem_tra
+       WHERE id = @examId`,
+      { examId }
+    );
+    const examMeta = examMetaRes.rows[0];
+    if (!examMeta) throw new Error('Không tìm thấy bài thi ETS');
+
+    const now = Date.now();
+    if (examMeta.ngay_bat_dau && new Date(examMeta.ngay_bat_dau).getTime() > now) {
+      throw new Error('Bài thi chưa mở để làm bài');
+    }
+    if (examMeta.ngay_ket_thuc && new Date(examMeta.ngay_ket_thuc).getTime() < now) {
+      throw new Error('Bài thi đã hết thời hạn nộp bài');
+    }
+
     const qRows = await sqlQuery(
       `SELECT ch.id AS cau_hoi_id, ch.ky_nang, da.id AS dap_an_id, da.ket_qua
        FROM dbo.cau_hoi ch
@@ -326,6 +432,10 @@ export const examService = {
       { examId, userId }
     );
     const attempt = Number(attemptRes.rows[0]?.cnt || 0) + 1;
+    const maxAttempts = examMeta.so_lan_lam_toi_da != null ? Number(examMeta.so_lan_lam_toi_da) : null;
+    if (maxAttempts && maxAttempts > 0 && attempt > maxAttempts) {
+      throw new Error(`Bạn đã sử dụng hết ${maxAttempts} lượt làm bài thi này`);
+    }
 
     await sqlQuery(
       `INSERT INTO dbo.bai_lam (bai_kiem_tra_id, hoc_vien_id, diem_so, lan_lam_thu, ngay_nop)

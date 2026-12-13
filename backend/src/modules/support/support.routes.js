@@ -14,6 +14,8 @@ router.patch('/notifications/:id/read', supportController.markNotificationRead);
 // Support tickets
 router.post('/tickets', supportController.createTicket);
 router.get('/my-tickets', supportController.getMyTickets);
+router.get('/tickets/:id', supportController.getTicketDetail);
+router.post('/tickets/:id/replies', supportController.replyTicket);
 
 // Certificates
 router.get('/my-certificates', supportController.getMyCertificates);

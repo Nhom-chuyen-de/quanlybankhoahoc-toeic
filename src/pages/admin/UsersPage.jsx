@@ -87,6 +87,49 @@ export default function UsersPage() {
 
   // State cho Drawer chi tiết
   const [detailUser, setDetailUser] = useState(null);
+  const handleOpenDetail = (row) => {
+    setDetailUser(row);
+    userService
+      .getUserById(row.id)
+      .then((full) => {
+        if (full) setDetailUser((prev) => (prev?.id === row.id ? full : prev));
+      })
+      .catch(() => {});
+  };
+
+  const handleExportCsv = () => {
+    const rowsToExport = filteredUsers;
+    if (!rowsToExport.length) {
+      toast.info('Không có người dùng nào phù hợp để xuất dữ liệu.');
+      return;
+    }
+    const headers = ['ID', 'Họ và tên', 'Email', 'Số điện thoại', 'Vai trò', 'Trạng thái', 'Ngày tạo'];
+    const escapeCell = (val) => `"${String(val ?? '').replaceAll('"', '""')}"`;
+    const csvLines = [
+      headers.map(escapeCell).join(','),
+      ...rowsToExport.map((u) =>
+        [
+          u.id,
+          u.name,
+          u.email,
+          u.phone || '',
+          u.role,
+          u.status,
+          u.createdAt ? new Date(u.createdAt).toLocaleString('vi-VN') : '',
+        ]
+          .map(escapeCell)
+          .join(',')
+      ),
+    ];
+    const blob = new Blob([`\uFEFF${csvLines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `nguoi-dung-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Đã xuất ${rowsToExport.length} người dùng ra tệp CSV.`);
+  };
 
   // State cho Modal Thêm/Sửa
   const [modalState, setModalState] = useState({
@@ -348,7 +391,7 @@ export default function UsersPage() {
       render: (_, row) => (
         <div
           className="flex items-center gap-3 cursor-pointer group"
-          onClick={() => setDetailUser(row)}
+          onClick={() => handleOpenDetail(row)}
         >
           <UserAvatar name={row.name} size="md" />
           <div className="min-w-0">
@@ -412,7 +455,7 @@ export default function UsersPage() {
           <div className="flex items-center justify-end gap-1">
             <button
               title="Xem chi tiết"
-              onClick={() => setDetailUser(row)}
+              onClick={() => handleOpenDetail(row)}
               className="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
             >
               <Eye className="h-4 w-4" />
@@ -479,7 +522,7 @@ export default function UsersPage() {
             <Button
               variant="secondary"
               icon={Download}
-              onClick={() => toast.wip()}
+              onClick={handleExportCsv}
             >
               Xuất dữ liệu
             </Button>

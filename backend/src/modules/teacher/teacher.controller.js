@@ -421,22 +421,44 @@ export async function getPendingGradingList(req, res, next) {
 
 export async function getExamResults(req, res, next) {
   try {
-    const { sqlQuery } = await import('../../config/sqlServer.js');
-    const result = await sqlQuery(
-      `SELECT TOP 100
-         bl.id,
-         bl.diem_so AS score,
-         bl.lan_lam_thu AS attempt,
-         bl.ngay_nop AS submittedAt,
-         nd.ho_ten AS studentName,
-         nd.email AS studentEmail,
-         bkt.tieu_de AS examTitle
-       FROM dbo.bai_lam bl
-       INNER JOIN dbo.nguoi_dung nd ON nd.id = bl.hoc_vien_id
-       INNER JOIN dbo.bai_kiem_tra bkt ON bkt.id = bl.bai_kiem_tra_id
-       ORDER BY bl.ngay_nop DESC`
-    );
-    return apiSuccess(res, result.rows, 'Lấy kết quả thi ETS thành công');
+    const { runInTeacherContext } = await import('./teacher.context.js');
+    const sqlModule = await import('mssql');
+    const rows = await runInTeacherContext(req.user.id, async (request) => {
+      const result = await request
+        .input('TeacherId', sqlModule.default.UniqueIdentifier, req.user.id)
+        .query(`
+          SELECT TOP 100
+            bl.id,
+            bl.diem_so AS score,
+            bl.lan_lam_thu AS attempt,
+            bl.ngay_nop AS submittedAt,
+            nd.ho_ten AS studentName,
+            nd.email AS studentEmail,
+            bkt.tieu_de AS examTitle,
+            lh.ten_lop AS className
+          FROM dbo.bai_lam bl
+          INNER JOIN dbo.nguoi_dung nd ON nd.id = bl.hoc_vien_id
+          INNER JOIN dbo.bai_kiem_tra bkt ON bkt.id = bl.bai_kiem_tra_id
+          LEFT JOIN dbo.bai_hoc bh ON bh.id = bkt.bai_hoc_id
+          LEFT JOIN dbo.lop_hoc lh ON lh.id = COALESCE(bkt.lop_hoc_id, bh.lop_hoc_id)
+          LEFT JOIN dbo.khoa_hoc kh ON kh.id = COALESCE(lh.khoa_hoc_id, bh.khoa_hoc_id)
+          WHERE (
+            lh.giao_vien_id = @TeacherId
+            OR kh.nguoi_tao_id = @TeacherId
+            OR EXISTS (
+              SELECT 1
+              FROM dbo.ghi_danh gd
+              INNER JOIN dbo.lop_hoc l2 ON l2.id = gd.lop_hoc_id
+              WHERE gd.hoc_vien_id = bl.hoc_vien_id
+                AND gd.trang_thai = N'dang hoc'
+                AND l2.giao_vien_id = @TeacherId
+            )
+          )
+          ORDER BY bl.ngay_nop DESC;
+        `);
+      return result.recordset || [];
+    });
+    return apiSuccess(res, rows, 'Lấy kết quả thi ETS thành công');
   } catch (err) {
     err.status = err.statusCode || err.status || 500;
     next(err);
@@ -584,6 +606,16 @@ export async function getClassPerformanceReport(req, res, next) {
   }
 }
 
+export async function getReports(req, res, next) {
+  try {
+    const data = await reportService.getTeacherReports(req.user.id);
+    return apiSuccess(res, data, 'Lấy danh sách báo cáo đã tạo thành công');
+  } catch (err) {
+    err.status = err.statusCode || err.status || 500;
+    next(err);
+  }
+}
+
 export async function createReport(req, res, next) {
   try {
     const data = await reportService.createReportRecord(req.user.id, req.body);
@@ -651,7 +683,14 @@ export async function uploadMedia(req, res, next) {
       fs.mkdirSync(UPLOADS_DIR, { recursive: true });
     }
 
-    let fileName = req.headers['x-file-name'] ? decodeURIComponent(String(req.headers['x-file-name'])) : req.body?.fileName;
+    let fileName = req.body?.fileName;
+    if (req.headers['x-file-name']) {
+      try {
+        fileName = decodeURIComponent(String(req.headers['x-file-name']));
+      } catch {
+        return res.status(400).json({ success: false, message: 'Tên file tải lên không hợp lệ.' });
+      }
+    }
     let fileBuffer = null;
 
     if (Buffer.isBuffer(req.body)) {
@@ -672,8 +711,7 @@ export async function uploadMedia(req, res, next) {
 
     const safeName = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
     fs.writeFileSync(path.join(UPLOADS_DIR, safeName), fileBuffer);
-    const hostUrl = `${req.protocol}://${req.get('host')}`;
-    return apiSuccess(res, { url: `${hostUrl}/uploads/${safeName}`, fileName: safeName }, 'Tải file lên thành công', 201);
+    return apiSuccess(res, { url: `/uploads/${safeName}`, fileName: safeName }, 'Tải file lên thành công', 201);
   } catch (err) {
     err.status = err.statusCode || err.status || 500;
     next(err);

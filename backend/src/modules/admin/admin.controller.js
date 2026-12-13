@@ -185,4 +185,58 @@ export const adminController = {
       next(error);
     }
   },
+
+  async getClassById(req, res, next) {
+    try {
+      const data = await adminService.getClassById(req.params.id);
+      return apiSuccess(res, data, 'Lấy chi tiết lớp học thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updateClass(req, res, next) {
+    try {
+      const data = await adminService.updateClass(req.params.id, req.body);
+      return apiSuccess(res, data, 'Cập nhật lớp học thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async deleteClass(req, res, next) {
+    try {
+      await adminService.deleteClass(req.params.id);
+      return res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updateClassStatus(req, res, next) {
+    try {
+      const data = await adminService.updateClassStatus(req.params.id, req.body?.status);
+      return apiSuccess(res, data, 'Cập nhật trạng thái lớp học thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async addStudentToClass(req, res, next) {
+    try {
+      const data = await adminService.addStudentToClass(req.params.id, req.body);
+      return apiSuccess(res, data, 'Thêm học viên vào lớp thành công', 201);
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  async updateStudentInClass(req, res, next) {
+    try {
+      const data = await adminService.updateStudentInClass(req.params.id, req.params.studentId, req.body?.status);
+      return apiSuccess(res, data, 'Cập nhật trạng thái học viên trong lớp thành công');
+    } catch (error) {
+      next(error);
+    }
+  },
 };

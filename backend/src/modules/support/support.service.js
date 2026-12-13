@@ -3,9 +3,9 @@ import { sqlQuery, withTransaction, isLiveSqlConnected } from '../../config/sqlS
 
 function mapRequestTypeToCategory(requestType = '') {
   const lower = String(requestType).toLowerCase();
-  if (lower.includes('kỹ thuật') || lower.includes('phòng thi') || lower.includes('bài học')) return 'ky thuat';
-  if (lower.includes('tài khoản')) return 'tai khoan';
-  if (lower.includes('khóa học')) return 'khoa hoc';
+  if (lower.includes('kỹ thuật') || lower.includes('ky thuat') || lower.includes('phòng thi') || lower.includes('bài học') || lower.includes('video')) return 'ky thuat';
+  if (lower.includes('tài khoản') || lower.includes('tai khoan')) return 'tai khoan';
+  if (lower.includes('khóa học') || lower.includes('khoa hoc')) return 'khoa hoc';
   return 'khac';
 }
 
@@ -92,13 +92,90 @@ export const supportService = {
   // 4. Lấy danh sách ticket của học viên từ dbo.yeu_cau_ho_tro
   async getMyTickets(userId) {
     const res = await sqlQuery(
-      `SELECT id, tieu_de, danh_muc, trang_thai, do_uu_tien, ngay_tao
-       FROM dbo.yeu_cau_ho_tro
-       WHERE nguoi_dung_id = @userId
-       ORDER BY ngay_tao DESC`,
+      `SELECT yc.id, yc.tieu_de, yc.danh_muc, yc.trang_thai, yc.do_uu_tien, yc.ngay_tao, yc.ngay_cap_nhat,
+              (SELECT COUNT(*) FROM dbo.phan_hoi_ho_tro ph WHERE ph.yeu_cau_id = yc.id) AS so_phan_hoi,
+              (SELECT TOP 1 ph.noi_dung FROM dbo.phan_hoi_ho_tro ph WHERE ph.yeu_cau_id = yc.id ORDER BY ph.ngay_gui DESC) AS phan_hoi_moi_nhat
+       FROM dbo.yeu_cau_ho_tro yc
+       WHERE yc.nguoi_dung_id = @userId
+       ORDER BY yc.ngay_tao DESC`,
       { userId }
     );
     return res.rows;
+  },
+
+  async getTicketDetail(userId, ticketId) {
+    if (!ticketId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(ticketId))) {
+      throw new Error('Mã yêu cầu hỗ trợ không hợp lệ');
+    }
+    const ticketRes = await sqlQuery(
+      `SELECT TOP 1 id, nguoi_dung_id, tieu_de, danh_muc, trang_thai, do_uu_tien, ngay_tao, ngay_cap_nhat
+       FROM dbo.yeu_cau_ho_tro
+       WHERE id = @ticketId AND nguoi_dung_id = @userId`,
+      { ticketId, userId }
+    );
+    const ticket = ticketRes.rows[0];
+    if (!ticket) {
+      const err = new Error('Không tìm thấy yêu cầu hỗ trợ của bạn');
+      err.status = 404;
+      throw err;
+    }
+    const repliesRes = await sqlQuery(
+      `SELECT ph.id, ph.yeu_cau_id, ph.nguoi_gui_id, ph.noi_dung, ph.ngay_gui,
+              nd.ho_ten AS ten_nguoi_gui, nd.vai_tro AS vai_tro_nguoi_gui
+       FROM dbo.phan_hoi_ho_tro ph
+       LEFT JOIN dbo.nguoi_dung nd ON nd.id = ph.nguoi_gui_id
+       WHERE ph.yeu_cau_id = @ticketId
+       ORDER BY ph.ngay_gui ASC`,
+      { ticketId }
+    );
+    return {
+      ...ticket,
+      replies: repliesRes.rows.map((r) => ({
+        id: r.id,
+        senderId: r.nguoi_gui_id,
+        senderName: r.ten_nguoi_gui || 'Người dùng',
+        senderRole: r.vai_tro_nguoi_gui || 'hoc vien',
+        message: r.noi_dung,
+        createdAt: r.ngay_gui || r.ngay_tao || null,
+      })),
+    };
+  },
+
+  async replyTicket(userId, ticketId, { message, noiDung } = {}) {
+    if (!ticketId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(ticketId))) {
+      throw new Error('Mã yêu cầu hỗ trợ không hợp lệ');
+    }
+    const rawMsg = message ?? noiDung;
+    if (typeof rawMsg !== 'string' || !rawMsg.trim()) {
+      throw new Error('Vui lòng nhập nội dung phản hồi');
+    }
+    const cleanMsg = rawMsg.trim();
+    if (cleanMsg.length > 5000) {
+      throw new Error('Nội dung phản hồi tối đa 5.000 ký tự');
+    }
+    const ticketRes = await sqlQuery(
+      `SELECT TOP 1 id, trang_thai FROM dbo.yeu_cau_ho_tro WHERE id = @ticketId AND nguoi_dung_id = @userId`,
+      { ticketId, userId }
+    );
+    const ticket = ticketRes.rows[0];
+    if (!ticket) {
+      throw new Error('Không tìm thấy yêu cầu hỗ trợ của bạn');
+    }
+    if (String(ticket.trang_thai || '').toLowerCase() === 'da dong') {
+      throw new Error('Yêu cầu hỗ trợ này đã đóng, không thể phản hồi thêm');
+    }
+    const insertRes = await sqlQuery(
+      `DECLARE @replyId UNIQUEIDENTIFIER = NEWID();
+       INSERT INTO dbo.phan_hoi_ho_tro (id, yeu_cau_id, nguoi_gui_id, noi_dung)
+       VALUES (@replyId, @ticketId, @userId, @noiDung);
+       SELECT TOP 1 id, yeu_cau_id, nguoi_gui_id, noi_dung, ngay_gui
+       FROM dbo.phan_hoi_ho_tro WHERE id = @replyId;`,
+      { ticketId, userId, noiDung: cleanMsg }
+    );
+    return {
+      reply: insertRes.rows[0],
+      sqlServerSynced: isLiveSqlConnected(),
+    };
   },
 
   // 5. Lấy danh sách chứng chỉ của học viên từ dbo.chung_chi

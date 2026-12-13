@@ -22,6 +22,9 @@ export function buildTransferContent(orderId) {
 
 export function resolveRequiredTransferAmount(amount) {
   const roundedOrderAmount = Math.max(0, Math.round(Number(amount || 0)));
+  if (ENV.NODE_ENV === 'production' || ENV.PAYMENT?.sepayEnv === 'production') {
+    return roundedOrderAmount;
+  }
   const testAmount = Math.max(0, Math.round(Number(ENV.PAYMENT?.testTransferAmount || 0)));
   if (testAmount > 0 && roundedOrderAmount > testAmount) {
     return testAmount;
@@ -134,7 +137,10 @@ function extractIncomingWebhookSecret(headers = {}) {
 }
 
 async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmount }) {
-  const testTransferAmount = Math.max(0, Math.round(Number(ENV.PAYMENT?.testTransferAmount || 0)));
+  const isProductionMode = ENV.NODE_ENV === 'production' || ENV.PAYMENT?.sepayEnv === 'production';
+  const testTransferAmount = isProductionMode
+    ? 0
+    : Math.max(0, Math.round(Number(ENV.PAYMENT?.testTransferAmount || 0)));
   const confirmRes = await withTransaction((txQuery) =>
     txQuery(
       `
@@ -143,11 +149,13 @@ async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmou
       DECLARE @orderStatus NVARCHAR(30);
       DECLARE @expectedAmount DECIMAL(12,2);
       DECLARE @requiredAmount DECIMAL(12,2);
+      DECLARE @couponId UNIQUEIDENTIFIER;
 
       SELECT TOP 1
         @orderId = dh.ma_don_hang,
         @orderStatus = dh.trang_thai,
-        @expectedAmount = dh.so_tien_phai_tra
+        @expectedAmount = dh.so_tien_phai_tra,
+        @couponId = dh.ma_giam_gia
       FROM dbo.don_hang dh WITH (UPDLOCK, HOLDLOCK)
       WHERE REPLACE(CONVERT(NVARCHAR(36), dh.ma_don_hang), '-', '') LIKE @hexPrefix + '%'
       ORDER BY dh.ngay_tao DESC;
@@ -214,31 +222,61 @@ async function confirmOrderByHexPrefix({ hexPrefix, gatewayTransId, receivedAmou
             ngay_cap_nhat = SYSDATETIME()
         WHERE ma_don_hang = @orderId;
 
-        MERGE dbo.dang_ky_khoa_hoc AS target
-        USING (
-          SELECT
-            dh.ma_hoc_vien,
-            ct.ma_khoa_hoc,
-            dh.ma_don_hang,
-            CASE
+        IF @couponId IS NOT NULL AND OBJECT_ID(N'dbo.trg_don_hang_ma_giam_gia', N'TR') IS NULL
+        BEGIN
+          UPDATE dbo.ma_giam_gia
+          SET so_luot_da_dung = ISNULL(so_luot_da_dung, 0) + 1
+          WHERE ma_giam_gia = @couponId
+            AND (so_luong_toi_da IS NULL OR ISNULL(so_luot_da_dung, 0) < so_luong_toi_da);
+        END;
+
+        UPDATE dk
+        SET dk.trang_thai = N'dang hoc',
+            dk.ma_don_hang = @orderId,
+            dk.ngay_bat_dau = SYSDATETIME(),
+            dk.ngay_het_han = CASE
               WHEN kh.so_ngay_truy_cap IS NOT NULL THEN DATEADD(DAY, kh.so_ngay_truy_cap, SYSDATETIME())
               ELSE NULL
-            END AS ngay_het_han
-          FROM dbo.don_hang dh
-          JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
-          JOIN dbo.khoa_hoc kh ON kh.id = ct.ma_khoa_hoc
-          WHERE dh.ma_don_hang = @orderId
-        ) AS source
-        ON (target.ma_hoc_vien = source.ma_hoc_vien AND target.ma_khoa_hoc = source.ma_khoa_hoc)
-        WHEN MATCHED AND target.trang_thai <> N'dang hoc' THEN
-          UPDATE SET
-            target.trang_thai = N'dang hoc',
-            target.ma_don_hang = source.ma_don_hang,
-            target.ngay_bat_dau = SYSDATETIME(),
-            target.ngay_het_han = source.ngay_het_han
-        WHEN NOT MATCHED THEN
-          INSERT (ma_dang_ky, ma_hoc_vien, ma_khoa_hoc, ma_don_hang, ngay_bat_dau, ngay_het_han, trang_thai)
-          VALUES (NEWID(), source.ma_hoc_vien, source.ma_khoa_hoc, source.ma_don_hang, SYSDATETIME(), source.ngay_het_han, N'dang hoc');
+            END
+        FROM dbo.dang_ky_khoa_hoc dk
+        JOIN dbo.don_hang dh ON dh.ma_hoc_vien = dk.ma_hoc_vien AND dh.ma_don_hang = @orderId
+        JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang AND ct.ma_khoa_hoc = dk.ma_khoa_hoc
+        JOIN dbo.khoa_hoc kh ON kh.id = ct.ma_khoa_hoc
+        WHERE dk.trang_thai NOT IN (N'dang hoc', N'hoan thanh')
+           OR (dk.trang_thai = N'dang hoc' AND dk.ngay_het_han IS NOT NULL AND dk.ngay_het_han < SYSDATETIME());
+
+        INSERT INTO dbo.dang_ky_khoa_hoc (ma_dang_ky, ma_hoc_vien, ma_khoa_hoc, ma_don_hang, ngay_bat_dau, ngay_het_han, trang_thai)
+        SELECT NEWID(), dh.ma_hoc_vien, ct.ma_khoa_hoc, dh.ma_don_hang, SYSDATETIME(),
+               CASE WHEN kh.so_ngay_truy_cap IS NOT NULL THEN DATEADD(DAY, kh.so_ngay_truy_cap, SYSDATETIME()) ELSE NULL END,
+               N'dang hoc'
+        FROM dbo.don_hang dh
+        JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+        JOIN dbo.khoa_hoc kh ON kh.id = ct.ma_khoa_hoc
+        WHERE dh.ma_don_hang = @orderId
+          AND NOT EXISTS (
+            SELECT 1 FROM dbo.dang_ky_khoa_hoc dk
+            WHERE dk.ma_hoc_vien = dh.ma_hoc_vien AND dk.ma_khoa_hoc = ct.ma_khoa_hoc
+          );
+
+        INSERT INTO dbo.ghi_danh (lop_hoc_id, hoc_vien_id, trang_thai)
+        SELECT TOP 1 lh.id, dh.ma_hoc_vien, N'dang hoc'
+        FROM dbo.don_hang dh
+        JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+        JOIN dbo.lop_hoc lh ON lh.khoa_hoc_id = ct.ma_khoa_hoc
+        WHERE dh.ma_don_hang = @orderId
+          AND lh.trang_thai IN (N'sap dien ra', N'dang dien ra')
+          AND (
+            lh.si_so_toi_da IS NULL
+            OR (
+              SELECT COUNT(*) FROM dbo.ghi_danh g
+              WHERE g.lop_hoc_id = lh.id AND g.trang_thai = N'dang hoc'
+            ) < lh.si_so_toi_da
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM dbo.ghi_danh g2
+            WHERE g2.lop_hoc_id = lh.id AND g2.hoc_vien_id = dh.ma_hoc_vien
+          )
+        ORDER BY lh.ngay_bat_dau ASC;
 
         SELECT N'confirmed' AS resultStatus, @orderId AS orderId, @expectedAmount AS expectedAmount;
       END;
@@ -379,7 +417,10 @@ export const orderService = {
       throw new Error('Mã khóa học không hợp lệ. Vui lòng chọn khóa học từ danh sách đang mở bán.');
     }
     courseRes = await sqlQuery(
-      `SELECT TOP 1 * FROM dbo.khoa_hoc WHERE id = @courseId AND trang_thai = N'da xuat ban'`,
+      `SELECT TOP 1 * FROM dbo.khoa_hoc
+       WHERE id = @courseId
+         AND trang_thai = N'da xuat ban'
+         AND ISNULL(trang_thai_duyet, N'da duyet') = N'da duyet'`,
       { courseId: targetCourseId }
     );
 
@@ -389,7 +430,11 @@ export const orderService = {
 
     const existingEnrollment = await sqlQuery(
       `SELECT TOP 1 ma_dang_ky FROM dbo.dang_ky_khoa_hoc
-       WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId AND trang_thai IN (N'dang hoc', N'hoan thanh')`,
+       WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId
+         AND (
+           trang_thai = N'hoan thanh'
+           OR (trang_thai = N'dang hoc' AND (ngay_het_han IS NULL OR ngay_het_han >= SYSDATETIME()))
+         )`,
       { userId, courseId: targetCourseId }
     );
     if (existingEnrollment.rows.length > 0) throw new Error('Bạn đã đăng ký khóa học này');
@@ -418,7 +463,10 @@ export const orderService = {
         IF EXISTS (
           SELECT 1 FROM dbo.dang_ky_khoa_hoc WITH (UPDLOCK, HOLDLOCK)
           WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId
-            AND trang_thai IN (N'dang hoc', N'hoan thanh')
+            AND (
+              trang_thai = N'hoan thanh'
+              OR (trang_thai = N'dang hoc' AND (ngay_het_han IS NULL OR ngay_het_han >= SYSDATETIME()))
+            )
         )
         BEGIN
           ;THROW 50003, 'Bạn đã đăng ký khóa học này', 1;
@@ -544,7 +592,11 @@ export const orderService = {
 
     const existingEnrollment = await sqlQuery(
       `SELECT TOP 1 ma_dang_ky FROM dbo.dang_ky_khoa_hoc
-       WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId AND trang_thai IN (N'dang hoc', N'hoan thanh')`,
+       WHERE ma_hoc_vien = @userId AND ma_khoa_hoc = @courseId
+         AND (
+           trang_thai = N'hoan thanh'
+           OR (trang_thai = N'dang hoc' AND (ngay_het_han IS NULL OR ngay_het_han >= SYSDATETIME()))
+         )`,
       { userId, courseId: targetCourseId }
     );
     if (existingEnrollment.rows.length > 0) {
@@ -1207,8 +1259,9 @@ export const orderService = {
       IF EXISTS (
         SELECT 1 FROM dbo.yeu_cau_hoan_tien WITH (UPDLOCK, HOLDLOCK)
         WHERE ma_thanh_toan = @paymentId
+          AND trang_thai IN (N'cho xu ly', N'da chap nhan', N'da hoan tien')
       )
-        THROW 50002, 'Đơn hàng này đã có yêu cầu hoàn tiền', 1;
+        THROW 50002, 'Đơn hàng này đang có hoặc đã được xử lý hoàn tiền', 1;
 
       DECLARE @refundId UNIQUEIDENTIFIER = NEWID();
       INSERT INTO dbo.yeu_cau_hoan_tien (ma_yeu_cau, ma_thanh_toan, ma_hoc_vien, ly_do, so_tien_hoan, trang_thai)

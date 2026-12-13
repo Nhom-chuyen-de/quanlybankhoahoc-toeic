@@ -15,6 +15,10 @@ router.get('/my-courses', learningController.getMyCourses);
 router.get('/courses/:courseId/curriculum', learningController.getCourseLessons);
 router.get('/courses/:courseId/lessons/:lessonId', learningController.getLessonDetail);
 router.post('/courses/:courseId/lessons/:lessonId/complete', learningController.completeLesson);
+router.delete('/courses/:courseId/lessons/:lessonId/complete', learningController.uncompleteLesson);
+router.get('/courses/:courseId/lessons/:lessonId/notes', learningController.getLessonNotes);
+router.post('/courses/:courseId/lessons/:lessonId/notes', learningController.addLessonNote);
+router.delete('/courses/:courseId/lessons/:lessonId/notes/:noteId', learningController.deleteLessonNote);
 
 // Lớp học & Điểm danh
 router.get('/my-classes', learningController.getMyClasses);

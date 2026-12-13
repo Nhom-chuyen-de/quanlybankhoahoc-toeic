@@ -1,5 +1,5 @@
 // src/pages/admin/ClassDetailPage.jsx
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, School, Users, Calendar, Clock, MapPin, Link2,
@@ -13,28 +13,46 @@ import Tabs from '../../components/ui/Tabs';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
+import Select from '../../components/ui/Select';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import { useToastContext } from '../../contexts/ToastContext';
-import { mockClassesList } from '../../mock/training';
 import { classService } from '../../services/adminService';
+
+const classStatusOptions = [
+  { value: 'upcoming', label: 'Sắp diễn ra' },
+  { value: 'ongoing', label: 'Đang diễn ra' },
+  { value: 'completed', label: 'Đã hoàn thành' },
+  { value: 'cancelled', label: 'Đã hủy' },
+];
 
 export default function ClassDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToastContext();
 
-  const fallbackClass = useMemo(() => {
-    return mockClassesList.find((c) => c.id === id) || mockClassesList[0];
-  }, [id]);
-  const [classData, setClassData] = useState(fallbackClass);
+  const [classData, setClassData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [students, setStudents] = useState([]);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editForm, setEditForm] = useState({ name: '', maxStudents: 30, startDate: '', endDate: '', status: 'upcoming' });
 
-  const [students, setStudents] = useState(classData.students || []);
+  const loadClassDetail = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const result = await classService.getById(id);
+      setClassData(result);
+      setStudents(result?.students || []);
+    } catch (error) {
+      toast.error(error.message || 'Không tải được chi tiết lớp học.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [id, toast]);
+
   useEffect(() => {
-    classService.getById(id)
-      .then((result) => { setClassData(result); setStudents(result.students || []); })
-      .catch((error) => toast.error(error.message || 'Không tải được chi tiết lớp học.'));
-  }, [id]);
+    loadClassDetail();
+  }, [loadClassDetail]);
 
   // Modal Thêm học viên
   const [addStudentModal, setAddStudentModal] = useState(false);
@@ -79,8 +97,69 @@ export default function ClassDetailPage() {
     setDropConfirm({ isOpen: false, student: null });
   };
 
+  const handleReenrollStudent = async (stu) => {
+    try {
+      await classService.updateStudent(id, stu.id, 'studying');
+      setStudents((prev) => prev.map((s) => (s.id === stu.id ? { ...s, status: 'studying' } : s)));
+      toast.success(`Đã kích hoạt lại học viên "${stu.name}" trong lớp`);
+    } catch (error) {
+      toast.error(error.message || 'Không cập nhật được ghi danh.');
+    }
+  };
+
+  const handleOpenEditModal = () => {
+    if (!classData) return;
+    setEditForm({
+      name: classData.name || '',
+      maxStudents: classData.maxStudents || 30,
+      startDate: String(classData.startDate || '').slice(0, 10),
+      endDate: String(classData.endDate || '').slice(0, 10),
+      status: classData.status || 'upcoming',
+    });
+    setEditModalOpen(true);
+  };
+
+  const handleSaveClass = async (e) => {
+    e?.preventDefault();
+    if (!editForm.name.trim() || !editForm.startDate || !editForm.endDate || editForm.endDate <= editForm.startDate) {
+      toast.error('Tên lớp hợp lệ và ngày kết thúc phải sau ngày bắt đầu.');
+      return;
+    }
+    try {
+      await classService.update(id, {
+        name: editForm.name.trim(),
+        courseId: classData.courseId,
+        teacherId: classData.teacherId,
+        capacity: Number(editForm.maxStudents),
+        startDate: editForm.startDate,
+        endDate: editForm.endDate,
+        status: editForm.status,
+      });
+      toast.success('Đã cập nhật thông tin lớp học');
+      setEditModalOpen(false);
+      await loadClassDetail();
+    } catch (error) {
+      toast.error(error.message || 'Không cập nhật được lớp học.');
+    }
+  };
+
+  if (isLoading && !classData) {
+    return <div className="p-8 text-center text-sm text-slate-500">Đang tải chi tiết lớp học...</div>;
+  }
+  if (!classData) {
+    return (
+      <div className="p-8 text-center space-y-3">
+        <p className="text-sm text-slate-500">Không tìm thấy lớp học.</p>
+        <Button size="sm" variant="secondary" onClick={() => navigate('/admin/lop-hoc')}>
+          Quay lại danh sách lớp học
+        </Button>
+      </div>
+    );
+  }
+
+  const maxCap = Math.max(1, Number(classData.maxStudents || 1));
   const percentEnrolled = Math.min(
-    Math.round((students.filter((s) => s.status === 'studying').length / classData.maxStudents) * 100),
+    Math.round((students.filter((s) => s.status === 'studying').length / maxCap) * 100),
     100
   );
 
@@ -106,7 +185,7 @@ export default function ClassDetailPage() {
           actions={
             <div className="flex items-center gap-2">
               <StatusBadge status={classData.status} />
-              <Button size="sm" variant="secondary" icon={Pencil} onClick={() => toast.wip()}>
+              <Button size="sm" variant="secondary" icon={Pencil} onClick={handleOpenEditModal}>
                 Chỉnh sửa lớp
               </Button>
             </div>
@@ -197,6 +276,26 @@ export default function ClassDetailPage() {
                       <strong>Ghi chú điều hành:</strong> {classData.note}
                     </div>
                   )}
+
+                  {Array.isArray(classData.sessions) && classData.sessions.length > 0 && (
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                      <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        Lịch học đã lên ({classData.sessions.length} buổi)
+                      </div>
+                      <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto">
+                        {classData.sessions.map((ses) => (
+                          <div key={ses.id} className="px-4 py-2.5 flex items-center justify-between text-xs">
+                            <span className="font-mono font-medium text-slate-700 dark:text-slate-200">
+                              {String(ses.date || '').slice(0, 10)} • {String(ses.startsAt || '').slice(0, 5)}–{String(ses.endsAt || '').slice(0, 5)}
+                            </span>
+                            <span className="text-slate-500">
+                              {ses.room || (ses.onlineLink ? 'Trực tuyến' : 'Chưa xếp phòng')}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ),
             },
@@ -277,7 +376,13 @@ export default function ClassDetailPage() {
                                       <UserMinus className="h-3.5 w-3.5" /> Cho nghỉ
                                     </button>
                                   ) : (
-                                    <span className="text-gray-400 text-xs italic">Đã ngừng học</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleReenrollStudent(stu)}
+                                      className="text-xs text-blue-700 hover:text-blue-800 dark:text-blue-400 font-medium hover:underline"
+                                    >
+                                      Kích hoạt lại
+                                    </button>
                                   )}
                                 </td>
                               </tr>
@@ -362,6 +467,61 @@ export default function ClassDetailPage() {
         variant="warning"
         confirmLabel="Đồng ý cho nghỉ"
       />
+
+      <Modal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        title={`Chỉnh sửa lớp: ${classData.name}`}
+        size="md"
+        footer={
+          <div className="flex items-center justify-end gap-2 w-full">
+            <Button variant="secondary" onClick={() => setEditModalOpen(false)}>Hủy</Button>
+            <Button onClick={handleSaveClass}>Lưu thay đổi</Button>
+          </div>
+        }
+      >
+        <form onSubmit={handleSaveClass} className="space-y-4">
+          <Input
+            label="Tên lớp học"
+            required
+            value={editForm.name}
+            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Sĩ số tối đa"
+              required
+              type="number"
+              min={1}
+              max={500}
+              value={editForm.maxStudents}
+              onChange={(e) => setEditForm({ ...editForm, maxStudents: e.target.value })}
+            />
+            <Select
+              label="Trạng thái lớp học"
+              value={editForm.status}
+              onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
+              options={classStatusOptions}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Ngày bắt đầu"
+              required
+              type="date"
+              value={editForm.startDate}
+              onChange={(e) => setEditForm({ ...editForm, startDate: e.target.value })}
+            />
+            <Input
+              label="Ngày kết thúc"
+              required
+              type="date"
+              value={editForm.endDate}
+              onChange={(e) => setEditForm({ ...editForm, endDate: e.target.value })}
+            />
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

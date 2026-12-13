@@ -18,9 +18,9 @@ export async function comparePassword(plainPassword, hashedPassword) {
 
   // 2. Nếu là mã băm SHA-256 hex từ dữ liệu mẫu SQL Server (QuanLyDaoTao_HopNhat.sql)
   const sha256Hex = crypto.createHash('sha256').update(plain, 'utf8').digest('hex');
-  if (sha256Hex.toLowerCase() === hash.toLowerCase()) {
+  if (/^[a-f0-9]{64}$/i.test(hash) && sha256Hex.toLowerCase() === hash.toLowerCase()) {
     return true;
   }
 
-  return plain === hash;
+  return false;
 }

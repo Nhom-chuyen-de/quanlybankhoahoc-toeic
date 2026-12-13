@@ -66,9 +66,7 @@ export default function SupportPage() {
   const [notifTitle, setNotifTitle] = useState('');
   const [notifContent, setNotifContent] = useState('');
   const [targetAudience, setTargetAudience] = useState('all');
-  const [targetClass, setTargetClass] = useState('toeic_650');
   const [channelInApp, setChannelInApp] = useState(true);
-  const [channelEmail, setChannelEmail] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
 
   // Filter tickets
@@ -145,7 +143,7 @@ export default function SupportPage() {
       render: (_, row) => (
         <div className="max-w-md">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400">({row.messages?.length || 0} phản hồi)</span>
+            <span className="text-xs text-gray-400">({row.replyCount ?? (row.messages?.length || 0)} phản hồi)</span>
           </div>
           <button
             type="button"
@@ -548,28 +546,11 @@ export default function SupportPage() {
                   value={targetAudience}
                   onChange={(e) => setTargetAudience(e.target.value)}
                 >
-                  <option value="all">Tất cả người dùng hệ thống (~2,450 tài khoản)</option>
-                  <option value="role_student">Chỉ gửi cho Toàn bộ Học viên (~1,850 học viên)</option>
-                  <option value="role_teacher">Chỉ gửi cho Toàn bộ Giảng viên (42 giảng viên)</option>
-                  <option value="class">Theo từng Lớp học cụ thể</option>
+                  <option value="all">Tất cả người dùng đang hoạt động</option>
+                  <option value="role_student">Chỉ gửi cho Toàn bộ Học viên</option>
+                  <option value="role_teacher">Chỉ gửi cho Toàn bộ Giảng viên</option>
                 </Select>
               </div>
-
-              {targetAudience === 'class' && (
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Chọn lớp học
-                  </label>
-                  <Select
-                    value={targetClass}
-                    onChange={(e) => setTargetClass(e.target.value)}
-                  >
-                    <option value="toeic_650">Lớp TOEIC 650+ Chinh phục mục tiêu - K10</option>
-                    <option value="ielts_intensive">Lớp IELTS Intensive 6.5 Cấp tốc - K15</option>
-                    <option value="toeic_starter">Lớp TOEIC Căn bản 450+ - K08</option>
-                  </Select>
-                </div>
-              )}
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
@@ -584,16 +565,6 @@ export default function SupportPage() {
                       className="rounded text-blue-700 focus:ring-blue-700"
                     />
                     Thông báo ứng dụng (In-app)
-                  </label>
-                  <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={channelEmail}
-                      onChange={(e) => setChannelEmail(e.target.checked)}
-                      disabled
-                      className="rounded text-blue-700 focus:ring-blue-700"
-                    />
-                    Gửi qua Email (chưa cấu hình)
                   </label>
                 </div>
               </div>

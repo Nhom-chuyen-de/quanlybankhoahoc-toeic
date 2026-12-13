@@ -1,4 +1,7 @@
-const RAW_API_URL = import.meta.env.VITE_ADMIN_API_URL || import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const RAW_API_URL =
+  import.meta.env.VITE_ADMIN_API_URL ||
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api');
 const API_URL = RAW_API_URL.replace(/\/v1\/?$/, '').replace(/\/$/, '');
 
 async function request(path, { method = 'GET', body, params, token = localStorage.getItem('auth_token') } = {}) {
@@ -115,7 +118,10 @@ export const reportService = {
   download: async (id) => {
     const response = await fetch(`${API_URL}/admin/reports/${id}/download`, { headers: { Authorization: `Bearer ${localStorage.getItem('auth_token') || ''}` } });
     if (!response.ok) { const payload = await response.json().catch(() => ({})); throw new Error(payload.error?.message || 'Không tải được báo cáo.'); }
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || `report-${id}.csv`;
     const blob = await response.blob(), url = URL.createObjectURL(blob), anchor = document.createElement('a');
-    anchor.href = url; anchor.download = `report-${id}.csv`; anchor.click(); URL.revokeObjectURL(url);
+    anchor.href = url; anchor.download = filename; anchor.click(); URL.revokeObjectURL(url);
   },
 };

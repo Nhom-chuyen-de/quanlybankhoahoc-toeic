@@ -10,11 +10,12 @@ import {
   ChevronDown, CheckCircle, XCircle, AlertCircle, Download,
   MessageSquare, User, LogOut, Moon, Sun, ArrowRight, Play, Pause,
   Send, Layers, Eye, Edit3, Pencil, Plus, Check, ExternalLink, Menu, X, ArrowLeft,
-  Loader2, RefreshCw, Trash2
+  Loader2, RefreshCw, Trash2, Bell
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToastContext } from '../../contexts/ToastContext';
 import { ROLES } from '../../constants/roles';
+import { resolveBackendAssetUrl } from '../../services/apiClient';
 import { studentPortalService } from '../../services/studentService';
 import { teacherService } from '../../services/teacherService';
 import QrPaymentModal from '../../components/shared/QrPaymentModal';
@@ -30,274 +31,152 @@ function usePortalSql() {
 
 const MOCK_DATA = {
   teacher: {
-    name: 'ThS. Nguyễn Minh Quân',
-    title: 'Giảng viên Chuyên gia TOEIC 985/990',
-    email: 'quan.nguyen@toeicmaster.vn',
+    name: 'Giang Vien Demo',
+    title: 'Giảng viên TOEIC Master',
+    email: 'teacher@demo.local',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     stats: {
-      totalClasses: 4,
-      totalStudents: 128,
+      totalClasses: 2,
+      totalStudents: 2,
       avgAttendance: 94.6,
-      pendingGrading: 6,
+      pendingGrading: 1,
     },
     upcomingClasses: [
-      { id: 'c1', name: 'Lớp TOEIC Cấp Tốc 750+ (K28)', code: 'TOEIC-K28-T246', time: '18:00 - 20:00 Hôm nay', room: 'Phòng P.402 (Offline)', students: 32, type: 'offline' },
-      { id: 'c2', name: 'Lớp Luyện Đề ETS 2024 (K15)', code: 'ETS-K15-T357', time: '20:15 - 22:15 Tối nay', link: 'https://meet.google.com/xyz-toeic', students: 35, type: 'online' },
-      { id: 'c3', name: 'Lớp Chữa Đề Listening Part 3 & 4', code: 'LIS-PART-09', time: '18:00 - 20:00 Ngày mai', room: 'Phòng P.201 (Offline)', students: 28, type: 'offline' },
+      { id: '44444444-4444-4444-8444-444444444401', name: 'TOEIC-650-K26A', code: 'TOEIC-650-K26A', time: '18:30 - 20:30', room: 'Phòng A201', link: 'https://meet.google.com/toeic-k26a-01', students: 35, type: 'offline' },
+      { id: '44444444-4444-4444-8444-444444444402', name: 'TOEIC-800-K26B', code: 'TOEIC-800-K26B', time: 'Sắp diễn ra', room: 'Phòng A202', students: 30, type: 'offline' },
     ],
     pendingSubmissions: [
       {
         id: 'sub1',
-        studentName: 'Trần Bảo Ngọc',
-        studentCode: 'HV-9021',
-        examTitle: 'Speaking Part 2 - Describe a Picture',
-        classCode: 'TOEIC-K28-T246',
-        type: 'audio',
-        submittedAt: '10 phút trước',
-        deadline: '23:59 Hôm nay',
-        completionRate: 100,
-        duration: '42 phút 15 giây',
-        correctAnswers: 'N/A (Tự luận nói)',
-        toeicScore: '160/200 SW',
-        status: 'pending',
-        gradeScore: '',
-        feedback: '',
-        transcript: 'In this picture, I can see a group of colleagues having a business meeting around a modern conference table. One woman is presenting financial charts on a projector screen while others are taking notes attentively.'
-      },
-      {
-        id: 'sub2',
-        studentName: 'Lê Hoàng Long',
-        studentCode: 'HV-8842',
-        examTitle: 'Writing Part 2 - Respond to a Request',
-        classCode: 'ETS-K15-T357',
+        studentName: 'Hoc Vien Demo',
+        studentCode: '4D1288B0',
+        examTitle: 'Bài tập 1: Phân tích & Chép chính tả 30 câu Listening Part 2',
+        classCode: 'TOEIC-650-K26A',
         type: 'text',
-        submittedAt: '45 phút trước',
-        deadline: '23:59 Hôm nay',
-        completionRate: 95,
-        duration: '35 phút 20 giây',
-        correctAnswers: 'N/A (Tự luận viết)',
-        toeicScore: '170/200 SW',
-        status: 'pending',
-        gradeScore: '',
-        feedback: '',
-        content: 'Dear Mr. Henderson,\n\nThank you for reaching out regarding the upcoming Regional Sales Conference. I am pleased to confirm our company reservation for 5 attendees.\n\nCould you please provide the detailed agenda and verify if vegetarian catering options are available?\n\nSincerely,\nLe Hoang Long'
-      },
-      {
-        id: 'sub3',
-        studentName: 'Vũ Minh Anh',
-        studentCode: 'HV-7619',
-        examTitle: 'Mini-Test Ngữ Pháp & Từ Vựng Part 5 & 6',
-        classCode: 'TOEIC-K28-T246',
-        type: 'quiz',
-        submittedAt: '2 giờ trước',
-        deadline: 'Hôm qua',
+        submittedAt: '20/11/2026',
+        deadline: '30/11/2026',
         completionRate: 100,
-        duration: '28 phút 40 giây',
-        correctAnswers: '28/30',
-        toeicScore: '880/990 TOEIC',
+        duration: '40 phút',
+        correctAnswers: '27/30',
+        toeicScore: '680/990 TOEIC',
         status: 'graded',
-        gradeScore: '93/100',
-        feedback: 'Bài làm xuất sắc! Cần lưu ý phân biệt liên từ chỉ nguyên nhân (due to + Noun Phrase vs because + Clause).'
-      },
-      {
-        id: 'sub4',
-        studentName: 'Nguyễn Thúy Hằng',
-        studentCode: 'HV-9023',
-        examTitle: 'ETS Actual Test 2024 - Full Mock Test (LC + RC)',
-        classCode: 'ETS-K15-T357',
-        type: 'quiz',
-        submittedAt: 'Hôm qua',
-        deadline: '23:59 20/11/2026',
-        completionRate: 88,
-        duration: '115 phút 00 giây',
-        correctAnswers: '176/200',
-        toeicScore: '815/990 TOEIC',
-        status: 'graded',
-        gradeScore: '88/100',
-        feedback: 'Listening Part 3 & 4 bứt phá tốt. Reading Part 7 cần đẩy nhanh tốc độ quét từ khóa để kịp giờ làm 2 đoạn đọc ba cuối.'
+        gradeScore: '85/100',
+        feedback: 'Hoàn thành tốt yêu cầu chép chính tả Listening Part 2.'
       }
     ],
     courses: [
       {
-        id: 'CRS-01',
-        title: 'TOEIC Bứt Phá 750+ Toàn Diện 4 Kỹ Năng',
-        level: '750+ Target',
-        price: 2890000,
-        description: 'Khóa học trang bị đầy đủ chiến lược xử lý bẫy nghe Part 1-4, phương pháp Skimming & Scanning bài đọc Part 7 và kỹ năng phản xạ Speaking - Writing thương mại.',
-        chaptersCount: 12,
-        lessonsCount: 48,
+        id: '11111111-1111-4111-8111-111111111101',
+        title: 'TOEIC Intensive 650+ (Listening & Reading ETS 2026)',
+        level: 'TOEIC 400+ -> 650+',
+        price: 1500000,
+        description: 'Khóa học chiến thuật giải đề TOEIC ETS chuẩn quốc tế, nắm vững 7 Parts Listening & Reading và bộ từ vựng ăn điểm 650-750+.',
+        chaptersCount: 2,
+        lessonsCount: 4,
         status: 'da duyet',
         statusText: 'Đã duyệt',
-        studentsCount: 342,
+        studentsCount: 2,
         rating: 4.9,
         chapters: [
           {
-            id: 'ch1',
-            title: 'Chương 1: Chiến thuật xử lý bẫy Listening Part 1 & 2',
-            duration: '4 bài • 120 phút',
+            id: '22222222-2222-4222-8222-222222222201',
+            title: 'Chương 1: Chiến thuật Listening Part 1 & Part 2',
+            duration: '2 bài • 35 phút',
             lessons: [
-              { id: 'l1', title: 'Bài 1: Phân tích tranh miêu tả hành động người & bẫy chủ thể', type: 'video', duration: 30, resource: 'Video MP4 (1080p)' },
-              { id: 'l2', title: 'Bài 2: Bẫy tranh vật và thì bị động hiện tại tiếp diễn Being + V3/ed', type: 'video', duration: 25, resource: 'Video MP4 (1080p)' },
-              { id: 'l3', title: 'Bài 3: Bộ Slide 120 từ vựng cốt lõi mô tả tranh thường gặp', type: 'slide', duration: 20, resource: 'Slide PDF (Full HD)' },
-              { id: 'l4', title: 'Bài 4: Luyện tập 50 câu hỏi gián tiếp và câu trả lời bất ngờ Part 2', type: 'quiz', duration: 45, resource: 'ETS Practice Quiz' },
+              { id: '33333333-3333-4333-8333-333333333301', title: 'Bài 1: Bí quyết xử lý tranh tả người & tả vật trong TOEIC Part 1', type: 'video', duration: 15, resource: 'TOEIC_Part1_Vocabulary_ETS2026.pdf' },
+              { id: '33333333-3333-4333-8333-333333333302', title: 'Bài 2: Tuyệt chiêu bắt câu trả lời gián tiếp trong TOEIC Part 2', type: 'video', duration: 20, resource: 'TOEIC_Part2_QuestionResponse.pdf' },
             ]
           },
           {
-            id: 'ch2',
-            title: 'Chương 2: Phân tích biểu đồ và hội thoại 3 người Part 3',
-            duration: '5 bài • 150 phút',
+            id: '22222222-2222-4222-8222-222222222202',
+            title: 'Chương 2: Kỹ năng Skimming & Scanning Reading Part 5, 6, 7',
+            duration: '2 bài • 55 phút',
             lessons: [
-              { id: 'l5', title: 'Bài 1: Kỹ năng đọc trước câu hỏi và dự đoán ngữ cảnh 8 giây vàng', type: 'video', duration: 35, resource: 'Video MP4' },
-              { id: 'l6', title: 'Bài 2: Chiến lược bẻ khóa dạng bài đồ thị biểu đồ và bản đồ', type: 'slide', duration: 25, resource: 'Slide PDF' },
-              { id: 'l7', title: 'Bài 3: Thực hành nghe hội thoại 3 người có giọng Anh - Úc', type: 'audio', duration: 40, resource: 'Audio MP3' },
-            ]
-          },
-          {
-            id: 'ch3',
-            title: 'Chương 3: Cấu trúc ngữ pháp trọng điểm Part 5 & 6',
-            duration: '6 bài • 180 phút',
-            lessons: [
-              { id: 'l8', title: 'Bài 1: 10 bẫy cấu trúc mệnh đề quan hệ rút gọn', type: 'video', duration: 35, resource: 'Video MP4' },
-              { id: 'l9', title: 'Bài 2: Tổng hợp liên từ và giới từ dễ nhầm lẫn trong hợp đồng kinh tế', type: 'slide', duration: 30, resource: 'Slide PDF' },
-            ]
-          },
-          {
-            id: 'ch4',
-            title: 'Chương 4: Kỹ năng Skimming & Scanning bài đọc Part 7',
-            duration: '7 bài • 210 phút',
-            lessons: [
-              { id: 'l10', title: 'Bài 1: Phương pháp đọc dò thông tin đoạn đơn trong 45 giây', type: 'video', duration: 40, resource: 'Video MP4' },
-              { id: 'l11', title: 'Bài 2: Xử lý bài đọc kép và bài đọc ba liên hoàn Part 7', type: 'video', duration: 45, resource: 'Video MP4' },
+              { id: '33333333-3333-4333-8333-333333333303', title: 'Bài 3: Hệ thống Từ loại & Chia động từ siêu tốc trong 10 giây (Part 5)', type: 'video', duration: 25, resource: 'TOEIC_Part5_Grammar_Formulas.pdf' },
+              { id: '33333333-3333-4333-8333-333333333304', title: 'Bài 4: Chiến thuật giải nhanh đoạn văn kép & ba (Double/Triple Passages - Part 7)', type: 'slide', duration: 30, resource: 'TOEIC_Part7_Reading_Strategies.pdf' },
             ]
           },
         ]
       },
       {
-        id: 'CRS-02',
-        title: 'Luyện Đề ETS 2024 & Giải Đề Thi Thật',
-        level: 'Luyện Đề 600-800',
-        price: 1950000,
-        description: 'Giải chi tiết 10 đề thi thật ETS mới nhất, phân tích mọi bẫy từ vựng đồng âm, ngữ pháp nâng cao và kỹ năng phân bổ thời gian 120 phút.',
-        chaptersCount: 10,
-        lessonsCount: 30,
-        status: 'cho duyet',
-        statusText: 'Chờ duyệt',
-        studentsCount: 0,
-        rating: 0,
+        id: '11111111-1111-4111-8111-111111111102',
+        title: 'TOEIC Master 800+ Toàn Diện & Giải Đề Thực Chiến',
+        level: 'TOEIC 600+ -> 800+',
+        price: 2200000,
+        description: 'Chinh phục mốc 800-900+ TOEIC với bộ đề ETS mới nhất, phân tích bẫy Part 3, 4, 7 và luyện phản xạ tốc độ cao.',
+        chaptersCount: 1,
+        lessonsCount: 1,
+        status: 'da duyet',
+        statusText: 'Đã duyệt',
+        studentsCount: 1,
+        rating: 4.9,
         chapters: [
           {
-            id: 'ch21',
-            title: 'Test 01: Full Actual Test ETS 2024 RC & LC',
-            duration: '2 bài • 120 phút',
-            lessons: [
-              { id: 'l201', title: 'Bài 1: Thực chiến 100 câu Listening Full Test 01', type: 'audio', duration: 45, resource: 'Audio ETS 2024' },
-              { id: 'l202', title: 'Bài 2: Giải chi tiết 100 câu Reading Test 01 kèm bẫy từ vựng', type: 'video', duration: 75, resource: 'Video MP4' }
-            ]
-          },
-          {
-            id: 'ch22',
-            title: 'Test 02: Phân tích chuyên sâu bẫy từ vựng đồng âm',
-            duration: '3 bài • 90 phút',
-            lessons: [
-              { id: 'l203', title: 'Bài 1: 50 cặp từ đồng âm gây mất điểm Part 1 & 2', type: 'slide', duration: 30, resource: 'Slide PDF' }
-            ]
+            id: '22222222-2222-4222-8222-222222222203',
+            title: 'Chương 1: Chuyên đề Bẫy hội thoại Part 3 & Bài nói chuyện Part 4',
+            duration: '1 bài • 30 phút',
+            lessons: []
           },
         ]
       },
       {
-        id: 'CRS-03',
-        title: 'Chinh Phục TOEIC Speaking & Writing Tự Tin',
-        level: 'SW 300+',
+        id: '11111111-1111-4111-8111-111111111103',
+        title: 'IELTS Academic 6.5+ Foundation to Intensive',
+        level: 'IELTS 4.5+ -> 6.5+',
         price: 3200000,
-        description: 'Khóa học chuyên sâu rèn luyện phát âm chuẩn, cấu trúc trả lời Speaking 3 bước và kỹ năng viết Email, Essay thương mại chuẩn quốc tế.',
-        chaptersCount: 8,
-        lessonsCount: 24,
-        status: 'tu choi',
-        statusText: 'Từ chối duyệt',
-        rejectReason: 'Chất lượng video bài giảng số 3 bị rè âm thanh, vui lòng chuẩn hóa âm lượng theo tiêu chuẩn -14 LUFS.',
-        studentsCount: 0,
-        rating: 0,
-        chapters: [
-          {
-            id: 'ch31',
-            title: 'Chương 1: Phát âm và ngữ điệu câu hỏi đuôi',
-            duration: '3 bài • 60 phút',
-            lessons: [
-              { id: 'l301', title: 'Bài 1: Luyện ngữ điệu lên xuống và nối âm tự nhiên', type: 'video', duration: 25, resource: 'Video MP4' }
-            ]
-          },
-        ]
+        description: 'Lộ trình bài bản 4 kỹ năng Nghe - Nói - Đọc - Viết chuẩn Cambridge, chấm chữa Writing Task 1 & 2 chi tiết.',
+        chaptersCount: 0,
+        lessonsCount: 0,
+        status: 'da duyet',
+        statusText: 'Đã duyệt',
+        studentsCount: 1,
+        rating: 4.9,
+        chapters: []
       }
     ],
     classDetails: {
-      id: 'TOEIC-K28-T246',
-      name: 'Lớp TOEIC Cấp Tốc 750+ (K28)',
-      schedule: 'Thứ 2 - 4 - 6 (18:00 - 20:00)',
-      target: 'Mục tiêu 750+ điểm chuẩn ETS',
+      id: '44444444-4444-4444-8444-444444444401',
+      name: 'TOEIC-650-K26A',
+      schedule: '18:30 - 20:30 (Phòng A201)',
+      target: 'Mục tiêu TOEIC 650+',
       students: [
-        { id: 'st1', name: 'Trần Bảo Ngọc', code: 'HV-9021', target: 'TOEIC 800', attendance: 96, scoreAvg: 820, status: 'Đang học' },
-        { id: 'st2', name: 'Phạm Đức Duy', code: 'HV-9022', target: 'TOEIC 750', attendance: 88, scoreAvg: 740, status: 'Đang học' },
-        { id: 'st3', name: 'Nguyễn Thúy Hằng', code: 'HV-9023', target: 'TOEIC 750', attendance: 100, scoreAvg: 790, status: 'Đang học' },
-        { id: 'st4', name: 'Hoàng Văn Nam', code: 'HV-9024', target: 'TOEIC 850', attendance: 92, scoreAvg: 860, status: 'Đang học' },
-        { id: 'st5', name: 'Lê Minh Tuấn', code: 'HV-9025', target: 'TOEIC 700', attendance: 78, scoreAvg: 680, status: 'Cần kèm cặp' },
+        { id: '4D1288B0-3AAA-43AF-B63E-32A0CD82AE39', name: 'Hoc Vien Demo', code: '4D1288B0', target: 'TOEIC 700', attendance: 100, scoreAvg: 80, status: 'Đang học' },
       ],
       lessons: [
-        { session: 1, title: 'Buổi 1: Định hướng đề thi TOEIC mới & Chiến thuật Part 1', status: 'Đã hoàn thành', doc: 'Slide_Buoi_01.pdf' },
-        { session: 2, title: 'Buổi 2: Xử lý câu hỏi phủ định, câu hỏi gắn thẻ Part 2', status: 'Đã hoàn thành', doc: 'Vocab_Part2.docx' },
-        { session: 3, title: 'Buổi 3: Luyện tập hội thoại thương mại 3 người Part 3', status: 'Sắp tới', doc: 'Audio_Practice_03.mp3' },
-        { session: 4, title: 'Buổi 4: Các thì hoàn thành & cấu trúc giả định Part 5', status: 'Chưa diễn ra', doc: 'Grammar_Drills_04.pdf' },
+        { session: 1, title: 'Tài liệu Chiến thuật Listening Part 1 & 2', status: 'Đã hoàn thành', doc: 'ETS_2026_Listening_Part1_2_Workbook.pdf' },
+        { session: 2, title: 'Tài liệu Ngữ pháp & Đọc hiểu Reading Part 5 - 7', status: 'Đang diễn ra', doc: 'TOEIC_Part5_6_7_Grammar_And_Reading_Key.pdf' },
       ],
       assignments: [
-        { id: 'a1', title: 'Bài tập về nhà: Nghe chép chính tả 10 audio Part 2', deadline: '23:59 - 18/11/2026', submitted: '29/32', status: 'Đang mở' },
-        { id: 'a2', title: 'Mini-Test Ngữ Pháp Part 5 & 6 (30 câu trắc nghiệm)', deadline: '23:59 - 20/11/2026', submitted: '31/32', status: 'Đang mở' },
+        { id: '99999999-9999-4999-8999-999999999901', title: 'Bài tập 1: Phân tích & Chép chính tả 30 câu Listening Part 2', deadline: '20/11/2026', submitted: '1/1', status: 'Đang mở' },
+        { id: '99999999-9999-4999-8999-999999999902', title: 'Bài tập 2: Giải chi tiết 40 câu ngữ pháp Part 5 (Đề ETS Test 01)', deadline: '30/11/2026', submitted: '0/1', status: 'Đang mở' },
       ]
     }
   },
 
   student: {
-    name: 'Hoàng Văn Nam',
-    code: 'HV-9024',
-    email: 'nam.hoang@student.toeicmaster.vn',
+    name: 'Hoc Vien Demo',
+    code: '4D1288B0',
+    email: 'student@demo.local',
     avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-    target: 'TOEIC 850+',
+    target: 'TOEIC 700+',
     enrolledCourses: [
       {
-        id: 'CRS-01',
-        title: 'TOEIC Bứt Phá 750+ Toàn Diện 4 Kỹ Năng',
-        teacher: 'ThS. Nguyễn Minh Quân',
-        progress: 75,
-        totalLessons: 48,
-        completedLessons: 36,
-        lastAccessed: 'Bài 36: Skimming kỹ năng đọc email Part 7',
-        banner: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=600&auto=format&fit=crop&q=80'
-      },
-      {
-        id: 'CRS-04',
-        title: 'Kho 1000 Từ Vựng TOEIC Cốt Lõi Đi Thi Hay Gặp',
-        teacher: 'Cô Trần Mai Lan (990 TOEIC)',
-        progress: 92,
-        totalLessons: 20,
-        completedLessons: 18,
-        lastAccessed: 'Chương 9: Finance & Investment Terms',
-        banner: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=600&auto=format&fit=crop&q=80'
+        id: '11111111-1111-4111-8111-111111111101',
+        title: 'TOEIC Intensive 650+ (Listening & Reading ETS 2026)',
+        teacher: 'Giang Vien Demo',
+        progress: 50,
+        totalLessons: 4,
+        completedLessons: 2,
+        lastAccessed: 'Bài 2: Tuyệt chiêu bắt câu trả lời gián tiếp trong TOEIC Part 2',
+        banner: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80'
       }
     ],
     enrolledClasses: [
-      { id: 'cls1', name: 'Lớp TOEIC Cấp Tốc 750+ (K28)', teacher: 'ThS. Nguyễn Minh Quân', schedule: 'T2 - T4 - T6 (18:00 - 20:00)', room: 'P.402 (Offline)', attendanceRate: 92 },
+      { id: '44444444-4444-4444-8444-444444444401', name: 'TOEIC-650-K26A', teacher: 'Giang Vien Demo', schedule: '18:30 - 20:30', room: 'Phòng A201', attendanceRate: 100 },
     ],
-    certificates: [
-      {
-        id: 'CERT-2026-9024',
-        courseName: 'Khóa TOEIC Nền Tảng Cho Người Mất Gốc (0 - 450+)',
-        code: 'TM-CERT-88921-VN',
-        issueDate: '15/10/2026',
-        score: '585/990 TOEIC Mock Test',
-        status: 'hoan thanh',
-      }
-    ],
+    certificates: [],
     transactions: [
-      { id: 'INV-2026-0089', date: '01/11/2026', course: 'TOEIC Bứt Phá 750+ Toàn Diện', amount: 2890000, method: 'VNPAY QR', status: 'Thành công', canRefund: true },
-      { id: 'INV-2026-0012', date: '10/09/2026', course: 'Kho 1000 Từ Vựng TOEIC Cốt Lõi', amount: 690000, method: 'Ví MoMo', status: 'Thành công', canRefund: false },
+      { id: 'INV-2026-0001', date: '20/11/2026', course: 'TOEIC Intensive 650+ (Listening & Reading ETS 2026)', amount: 1200000, method: 'VNPay', status: 'Thành công', canRefund: false },
     ]
   }
 };
@@ -308,9 +187,11 @@ const MOCK_DATA = {
 
 const TEACHER_NAV_ITEMS = [
   { id: 'dashboard', label: 'Tổng quan', shortLabel: 'Tổng quan', icon: Layers },
-  { id: 'courses', label: 'Khóa học & Điểm danh', shortLabel: 'Khóa học', icon: BookOpen },
-  { id: 'grading', label: 'Giao Bài Tập & Chấm Điểm', shortLabel: 'Bài tập & Điểm', icon: CheckSquare },
+  { id: 'courses', label: 'Khóa học & Đề cương', shortLabel: 'Khóa học', icon: BookOpen },
+  { id: 'schedule', label: 'Lịch dạy & Điểm danh', shortLabel: 'Lịch dạy', icon: Calendar },
+  { id: 'grading', label: 'Lớp học & Chấm điểm', shortLabel: 'Lớp & Điểm', icon: CheckSquare },
   { id: 'reports', label: 'Báo cáo & Thống kê', shortLabel: 'Báo cáo', icon: FileText },
+  { id: 'support', label: 'Hỗ trợ Giảng viên', shortLabel: 'Hỗ trợ', icon: MessageSquare },
   { id: 'profile', label: 'Hồ Sơ & Tài Khoản', shortLabel: 'Cá nhân', icon: User },
 ];
 
@@ -352,6 +233,26 @@ export default function UserPortalPage({ defaultRole = 'teacher' }) {
   const [sqlOverview, setSqlOverview] = useState(null);
   const [sqlLoading, setSqlLoading] = useState(false);
   const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [studentNotifications, setStudentNotifications] = useState([]);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+
+  const loadStudentNotifications = useCallback(async () => {
+    if (user?.vaiTro !== ROLES.STUDENT) {
+      setStudentNotifications([]);
+      return;
+    }
+    try {
+      const res = await studentPortalService.getNotifications();
+      const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      setStudentNotifications(list);
+    } catch {
+      // silent
+    }
+  }, [user?.vaiTro]);
+
+  useEffect(() => {
+    loadStudentNotifications();
+  }, [loadStudentNotifications]);
 
   const refreshSqlOverview = useCallback(async () => {
     if (user?.vaiTro !== ROLES.STUDENT) {
@@ -434,35 +335,107 @@ export default function UserPortalPage({ defaultRole = 'teacher' }) {
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <div className="w-9 h-9 rounded-lg bg-blue-700 text-white flex items-center justify-center shrink-0">
-              {role === 'teacher' ? <Award className="w-4 h-4 sm:w-5 sm:h-5" /> : <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" />}
-            </div>
-
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">TOEIC Master</span>
-                <span className="hidden sm:inline-block text-[11px] font-medium text-slate-500 dark:text-slate-400 border-l border-slate-200 dark:border-slate-700 pl-2">
-                  Chuẩn ETS
-                </span>
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              title="Về trang chủ Landing Page"
+              className="flex items-center gap-2.5 sm:gap-3 text-left rounded-lg hover:opacity-90 transition-opacity focus-visible:outline-none cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-lg bg-blue-700 text-white flex items-center justify-center shrink-0">
+                {role === 'teacher' ? <Award className="w-4 h-4 sm:w-5 sm:h-5" /> : <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" />}
               </div>
-              <p className="hidden xs:block text-[11px] text-slate-500 dark:text-slate-400 leading-none mt-0.5">
-                {role === 'teacher' ? 'Cổng Nghiệp Vụ Giảng Viên' : 'Không Gian Học Tập Học Viên'}
-              </p>
-            </div>
+
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">TOEIC Master</span>
+                  <span className="hidden sm:inline-block text-[11px] font-medium text-slate-500 dark:text-slate-400 border-l border-slate-200 dark:border-slate-700 pl-2">
+                    Chuẩn ETS
+                  </span>
+                </div>
+                <p className="hidden xs:block text-[11px] text-slate-500 dark:text-slate-400 leading-none mt-0.5">
+                  {role === 'teacher' ? 'Cổng Nghiệp Vụ Giảng Viên' : 'Không Gian Học Tập Học Viên'}
+                </p>
+              </div>
+            </button>
           </div>
 
           {/* User Profile & Công cụ phải */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {role === 'student' && (
-              <button
-                onClick={() => navigate('/store')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-xs font-medium transition-colors"
-                title="Đến Cửa Hàng Bán Khóa Học"
-                aria-label="Cửa hàng khóa học"
-              >
-                <ShoppingCart className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-                <span className="hidden md:inline">Cửa hàng</span>
-              </button>
+              <>
+                <button
+                  onClick={() => navigate('/store')}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-xs font-medium transition-colors"
+                  title="Đến Cửa Hàng Bán Khóa Học"
+                  aria-label="Cửa hàng khóa học"
+                >
+                  <ShoppingCart className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                  <span className="hidden md:inline">Cửa hàng</span>
+                </button>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setNotifDropdownOpen((prev) => !prev)}
+                    className="relative p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    title="Thông báo của bạn"
+                    aria-label="Thông báo"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {studentNotifications.some((n) => !n.isRead) && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                        {studentNotifications.filter((n) => !n.isRead).length}
+                      </span>
+                    )}
+                  </button>
+                  {notifDropdownOpen && (
+                    <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] shadow-lg z-50 overflow-hidden">
+                      <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">Thông báo học tập</span>
+                        <button
+                          type="button"
+                          onClick={() => setNotifDropdownOpen(false)}
+                          className="text-[11px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                        >
+                          Đóng
+                        </button>
+                      </div>
+                      <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                        {studentNotifications.length === 0 ? (
+                          <p className="p-4 text-xs text-slate-500 text-center">Chưa có thông báo mới.</p>
+                        ) : (
+                          studentNotifications.map((notif) => (
+                            <div
+                              key={notif.id}
+                              className={`p-3 text-xs space-y-1 ${notif.isRead ? 'opacity-70' : 'bg-blue-50/40 dark:bg-blue-950/20'}`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="font-semibold text-slate-900 dark:text-white">{notif.title}</p>
+                                {!notif.isRead && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      try {
+                                        await studentPortalService.markNotificationRead(notif.id);
+                                        await loadStudentNotifications();
+                                      } catch {
+                                        // ignore
+                                      }
+                                    }}
+                                    className="text-[10px] font-semibold text-blue-700 dark:text-blue-400 shrink-0 hover:underline"
+                                  >
+                                    Đã đọc
+                                  </button>
+                                )}
+                              </div>
+                              <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{notif.message}</p>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
             )}
 
             <button
@@ -482,7 +455,7 @@ export default function UserPortalPage({ defaultRole = 'teacher' }) {
             >
               <img
                 src={
-                  user?.anhDaiDien ||
+                  resolveBackendAssetUrl(user?.anhDaiDien) ||
                   (role === 'teacher'
                     ? MOCK_DATA.teacher.avatar
                     : `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="%231d4ed8"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="24" font-weight="bold">${encodeURIComponent((user?.hoTen || 'HV').trim().slice(0, 2).toUpperCase())}</text></svg>`)
@@ -685,6 +658,8 @@ function TeacherViews({ currentTab, setTab }) {
       return <TeacherScheduleView />;
     case 'reports':
       return <TeacherReportsView />;
+    case 'support':
+      return <TeacherSupportView />;
     case 'profile':
       return <UserProfileEditView role="teacher" />;
     default:
@@ -863,26 +838,35 @@ function TeacherDashboardView({ setTab }) {
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {upcomingClasses.map((item) => (
-                <div key={item.id} className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {upcomingClasses.map((item) => {
+                const onlineUrl = item.onlineLink || item.link_hoc_online;
+                const classTitle = item.className || item.ten_lop || item.name || 'Lớp học';
+                const courseTitle = item.courseName || item.ma_lop || item.ten_khoa_hoc || 'TOEIC';
+                const studyDateVal = item.studyDate || item.ngay_hoc;
+                const startT = item.startTime || item.gio_bat_dau;
+                const endT = item.endTime || item.gio_ket_thuc;
+                const roomName = item.room || item.phong_hoc;
+                const studentTotal = item.studentsCount ?? item.si_so;
+                return (
+                <div key={item.scheduleId || item.id} className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-3">
                     <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 text-blue-700 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
-                      {item.link_hoc_online ? <Video className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
+                      {onlineUrl ? <Video className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
                     </div>
                     <div>
                       <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
-                        {item.ten_lop || item.name || 'Lớp học'}
+                        {classTitle}
                       </h4>
                       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-medium text-blue-700 dark:text-blue-400">{item.ma_lop || item.ten_khoa_hoc || 'TOEIC'}</span>
+                        <span className="font-medium text-blue-700 dark:text-blue-400">{courseTitle}</span>
                         <span>•</span>
                         <span>
-                          {item.ngay_hoc ? new Date(item.ngay_hoc).toLocaleDateString('vi-VN') : ''} ({item.gio_bat_dau ? item.gio_bat_dau.slice(0, 5) : ''} - {item.gio_ket_thuc ? item.gio_ket_thuc.slice(0, 5) : ''})
+                          {studyDateVal ? new Date(studyDateVal).toLocaleDateString('vi-VN') : ''} ({startT ? startT.slice(0, 5) : ''} - {endT ? endT.slice(0, 5) : ''})
                         </span>
-                        {item.si_so !== undefined && (
+                        {studentTotal !== undefined && (
                           <>
                             <span>•</span>
-                            <span>{item.si_so} HV</span>
+                            <span>{studentTotal} HV</span>
                           </>
                         )}
                       </div>
@@ -890,9 +874,9 @@ function TeacherDashboardView({ setTab }) {
                   </div>
 
                   <div className="flex items-center gap-2 self-end sm:self-center w-full sm:w-auto justify-end">
-                    {item.link_hoc_online ? (
+                    {onlineUrl ? (
                       <a
-                        href={item.link_hoc_online}
+                        href={onlineUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="flex-1 sm:flex-none text-center px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
@@ -902,7 +886,7 @@ function TeacherDashboardView({ setTab }) {
                       </a>
                     ) : (
                       <span className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium">
-                        {item.phong_hoc || 'Phòng học'}
+                        {roomName || 'Phòng học'}
                       </span>
                     )}
                     <button
@@ -913,7 +897,8 @@ function TeacherDashboardView({ setTab }) {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -933,15 +918,21 @@ function TeacherDashboardView({ setTab }) {
             </div>
           ) : (
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {pendingSubmissions.map((sub) => (
-                <div key={sub.id} className="py-3 first:pt-0 last:pb-0 space-y-1.5">
+              {pendingSubmissions.map((sub) => {
+                const subId = sub.submissionId || sub.id;
+                const subTitle = sub.title || sub.tieu_de_bai_tap || sub.tieu_de || sub.examTitle || 'Bài tập';
+                const studentFullName = sub.studentName || sub.ho_ten || 'Học viên';
+                const clsLabel = sub.className || sub.ten_lop || sub.classCode;
+                const submittedTime = sub.submittedAt || sub.ngay_nop;
+                return (
+                <div key={subId} className="py-3 first:pt-0 last:pb-0 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h5 className="font-semibold text-xs text-slate-900 dark:text-white truncate">
-                        {sub.tieu_de_bai_tap || sub.tieu_de || sub.examTitle || 'Bài kiểm tra'}
+                        {subTitle}
                       </h5>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        HV: <span className="font-medium text-slate-700 dark:text-slate-300">{sub.ho_ten || sub.studentName || 'Học viên'}</span> {sub.ten_lop || sub.classCode ? `(${sub.ten_lop || sub.classCode})` : ''}
+                        HV: <span className="font-medium text-slate-700 dark:text-slate-300">{studentFullName}</span> {clsLabel ? `(${clsLabel})` : ''}
                       </p>
                     </div>
                     <span className="text-[11px] font-medium px-2 py-0.5 rounded-md shrink-0 bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
@@ -950,7 +941,7 @@ function TeacherDashboardView({ setTab }) {
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-slate-400">
-                      {sub.ngay_nop ? new Date(sub.ngay_nop).toLocaleDateString('vi-VN') : ''}
+                      {submittedTime ? new Date(submittedTime).toLocaleDateString('vi-VN') : ''}
                     </span>
                     <button
                       onClick={() => setTab('grading')}
@@ -961,7 +952,8 @@ function TeacherDashboardView({ setTab }) {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -987,8 +979,10 @@ function TeacherCoursesView() {
   const [newContentTitle, setNewContentTitle] = useState('');
   const [newContentType, setNewContentType] = useState('video');
   const [newContentUrl, setNewContentUrl] = useState('');
+  const [newContentDocUrl, setNewContentDocUrl] = useState('');
   const [newContentBody, setNewContentBody] = useState('');
   const [editingContentId, setEditingContentId] = useState(null);
+  const [editingContentOrder, setEditingContentOrder] = useState(null);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [isCreatingCourse, setIsCreatingCourse] = useState(false);
   const [categories, setCategories] = useState([]);
@@ -1131,9 +1125,10 @@ function TeacherCoursesView() {
       const payload = {
         tieuDe: newContentTitle.trim(),
         loaiNoiDung: newContentType,
-        duongDanVideo: newContentUrl.trim() || undefined,
-        noiDung: newContentBody.trim() || undefined,
-        thuTu: contents.length + 1,
+        duongDanVideo: newContentUrl.trim() || null,
+        taiLieuDinhKem: newContentDocUrl.trim() || null,
+        noiDung: newContentBody.trim() || null,
+        thuTu: editingContentId ? (editingContentOrder || 1) : contents.length + 1,
       };
       if (editingContentId) {
         await teacherService.updateContent(editingContentId, payload);
@@ -1144,8 +1139,10 @@ function TeacherCoursesView() {
       }
       setNewContentTitle('');
       setNewContentUrl('');
+      setNewContentDocUrl('');
       setNewContentBody('');
       setEditingContentId(null);
+      setEditingContentOrder(null);
       setIsAddingContent(false);
       await loadContents(chapId);
       setTimeout(() => setSuccessMsg(null), 3000);
@@ -1159,11 +1156,12 @@ function TeacherCoursesView() {
   // Xóa bài học
   const handleDeleteContent = async (contentId) => {
     if (!window.confirm('Bạn có chắc muốn xóa bài học này?')) return;
+    const chapId = selectedChapter?.maChuong || selectedChapter?.id;
     try {
       await teacherService.deleteContent(contentId);
       setSuccessMsg('Đã xóa bài học thành công!');
-      if (selectedChapter?.id) {
-        await loadContents(selectedChapter.id);
+      if (chapId) {
+        await loadContents(chapId);
       }
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err) {
@@ -1276,7 +1274,11 @@ function TeacherCoursesView() {
         </div>
       </div>
 
-      {isCreatingCourse && (
+      {activeSubTab === 'attendance' ? (
+        <TeacherScheduleView />
+      ) : (
+        <>
+          {isCreatingCourse && (
         <form onSubmit={handleCreateCourse} className="p-5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-3.5">
           <h4 className="text-xs font-semibold text-slate-900 dark:text-white uppercase tracking-wider">Tạo Khóa Học Mới</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1376,9 +1378,10 @@ function TeacherCoursesView() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {courses.map((course) => {
             const isSelected = selectedCourse?.id === course.id;
-            const rawStatus = course.trangThai || course.trang_thai;
-            const isApproved = rawStatus === 'da xuat ban' || rawStatus === 'da duyet';
-            const isPending = rawStatus === 'nhap' || rawStatus === 'cho duyet';
+            const modStatus = String(course.trangThaiDuyet || course.trang_thai_duyet || '').toLowerCase();
+            const rawStatus = modStatus || String(course.trangThai || course.trang_thai || '').toLowerCase();
+            const isApproved = rawStatus === 'da duyet' || rawStatus === 'da xuat ban';
+            const isPending = rawStatus === 'cho duyet' || rawStatus === 'nhap';
             const statusLabel = isApproved ? 'Đã duyệt' : (isPending ? 'Chờ duyệt' : 'Từ chối');
             return (
               <div
@@ -1420,7 +1423,9 @@ function TeacherCoursesView() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 gap-3">
             <div>
               <span className="text-xs text-blue-700 dark:text-blue-400 font-semibold uppercase tracking-wider">Đang biên soạn đề cương</span>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5">{selectedCourse.ten_khoa_hoc || selectedCourse.title}</h3>
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+                {selectedCourse.tenKhoaHoc || selectedCourse.ten_khoa_hoc || selectedCourse.title}
+              </h3>
             </div>
             <button
               onClick={() => setIsAddingChapter(true)}
@@ -1496,10 +1501,12 @@ function TeacherCoursesView() {
                           </span>
                           <div className="min-w-0">
                             <h5 className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
-                              {chap.tieu_de || chap.title}
+                              {chap.tenChuong || chap.ten_chuong || chap.tieu_de || chap.title}
                             </h5>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                              {chap.so_bai_hoc !== undefined ? `${chap.so_bai_hoc} bài học` : 'Nhấp để xem nội dung'}
+                              {chap.soNoiDung !== undefined
+                                ? `${chap.soNoiDung} bài học`
+                                : (chap.so_bai_hoc !== undefined ? `${chap.so_bai_hoc} bài học` : 'Nhấp để xem nội dung')}
                             </p>
                           </div>
                         </div>
@@ -1507,7 +1514,13 @@ function TeacherCoursesView() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setSelectedChapter(chap);
+                              handleSelectChapter(chap);
+                              setEditingContentId(null);
+                              setEditingContentOrder(null);
+                              setNewContentTitle('');
+                              setNewContentUrl('');
+                              setNewContentDocUrl('');
+                              setNewContentBody('');
                               setIsAddingContent(true);
                             }}
                             className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-700"
@@ -1515,7 +1528,7 @@ function TeacherCoursesView() {
                             + Bài
                           </button>
                           <button
-                            onClick={(e) => handleDeleteChapter(chap.id, e)}
+                            onClick={(e) => handleDeleteChapter(chapId, e)}
                             className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                             title="Xóa chương"
                           >
@@ -1554,14 +1567,14 @@ function TeacherCoursesView() {
                               <div className="flex flex-col sm:flex-row gap-2">
                                 <input
                                   type="text"
-                                  placeholder="Đường dẫn Video / Tài liệu (URL)..."
+                                  placeholder="Đường dẫn Video (YouTube hoặc /uploads/...)..."
                                   value={newContentUrl}
                                   onChange={(e) => setNewContentUrl(e.target.value)}
                                   className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
                                 />
                                 <label className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 shrink-0">
                                   <Upload className="w-3.5 h-3.5" />
-                                  <span>{isUploadingFile ? 'Đang tải lên...' : 'Chọn Video / File'}</span>
+                                  <span>{isUploadingFile ? 'Đang tải lên...' : 'Chọn Video / Tài liệu'}</span>
                                   <input
                                     type="file"
                                     accept="video/*,audio/*,.pdf,.doc,.docx,.ppt,.pptx"
@@ -1575,7 +1588,11 @@ function TeacherCoursesView() {
                                       try {
                                         const uploaded = await teacherService.uploadFile(file);
                                         if (uploaded?.url) {
-                                          setNewContentUrl(uploaded.url);
+                                          if (file.type?.startsWith('video/') || file.type?.startsWith('audio/')) {
+                                            setNewContentUrl(uploaded.url);
+                                          } else {
+                                            setNewContentDocUrl(uploaded.url);
+                                          }
                                           setSuccessMsg(`Đã tải lên: ${file.name}`);
                                           setTimeout(() => setSuccessMsg(null), 3000);
                                         }
@@ -1589,6 +1606,13 @@ function TeacherCoursesView() {
                                   />
                                 </label>
                               </div>
+                              <input
+                                type="text"
+                                placeholder="Đường dẫn tài liệu đính kèm (PDF/Slide/Word)..."
+                                value={newContentDocUrl}
+                                onChange={(e) => setNewContentDocUrl(e.target.value)}
+                                className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+                              />
                               <textarea
                                 rows={2}
                                 placeholder="Nội dung / Ghi chú bài học..."
@@ -1620,8 +1644,10 @@ function TeacherCoursesView() {
                                   onClick={() => {
                                     setIsAddingContent(false);
                                     setEditingContentId(null);
+                                    setEditingContentOrder(null);
                                     setNewContentTitle('');
                                     setNewContentUrl('');
+                                    setNewContentDocUrl('');
                                     setNewContentBody('');
                                   }}
                                   className="px-3 py-1.5 text-slate-600 dark:text-slate-400 text-xs hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
@@ -1638,23 +1664,46 @@ function TeacherCoursesView() {
                             <div className="text-xs text-slate-500 py-2">Chưa có bài học nào trong chương này.</div>
                           ) : (
                             <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-[#111827]">
-                              {contents.map((item) => (
-                                <div key={item.id} className="px-3 py-2 flex items-center justify-between text-xs gap-2">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <FileText className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
-                                    <span className="font-medium text-slate-800 dark:text-slate-200 truncate">{item.tieuDe || item.tieu_de}</span>
-                                    <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
-                                      • {item.loaiNoiDung || item.loai_noi_dung || item.loai}
-                                    </span>
+                              {contents.map((item) => {
+                                const contentId = item.maNoiDung || item.id;
+                                const modSt = String(item.trangThaiDuyet || item.trang_thai_duyet || '').toLowerCase();
+                                return (
+                                <div key={contentId} className="px-3 py-2 flex items-center justify-between text-xs gap-2">
+                                  <div className="min-w-0 space-y-0.5">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <FileText className="w-3.5 h-3.5 text-blue-700 dark:text-blue-400 shrink-0" />
+                                      <span className="font-medium text-slate-800 dark:text-slate-200 truncate">{item.tieuDe || item.tieu_de}</span>
+                                      <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                                        • {item.loaiNoiDung || item.loai_noi_dung || item.loai}
+                                      </span>
+                                      {modSt && (
+                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
+                                          modSt === 'da duyet'
+                                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                            : modSt === 'tu choi'
+                                              ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                                        }`}>
+                                          {modSt === 'da duyet' ? 'Đã duyệt' : modSt === 'tu choi' ? 'Từ chối' : 'Chờ duyệt'}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {(item.lyDoTuChoi || item.ly_do_tu_choi) && modSt === 'tu choi' && (
+                                      <p className="text-[11px] text-rose-600 dark:text-rose-400 pl-5">
+                                        Lý do từ chối: {item.lyDoTuChoi || item.ly_do_tu_choi}
+                                      </p>
+                                    )}
                                   </div>
                                   <div className="flex items-center gap-1 shrink-0">
                                     <button
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        setEditingContentId(item.id);
+                                        setEditingContentId(contentId);
+                                        setEditingContentOrder(item.thuTu || item.thu_tu || null);
                                         setNewContentTitle(item.tieuDe || item.tieu_de || '');
                                         setNewContentType(item.loaiNoiDung || item.loai_noi_dung || 'video');
                                         setNewContentUrl(item.duongDanVideo || item.duong_dan_video || '');
+                                        setNewContentDocUrl(item.taiLieuDinhKem || item.tai_lieu_dinh_kem || '');
                                         setNewContentBody(item.noiDung || item.noi_dung || '');
                                         setIsAddingContent(true);
                                       }}
@@ -1664,7 +1713,7 @@ function TeacherCoursesView() {
                                       <Edit3 className="w-3.5 h-3.5" />
                                     </button>
                                     <button
-                                      onClick={(e) => { e.stopPropagation(); handleDeleteContent(item.id); }}
+                                      onClick={(e) => { e.stopPropagation(); handleDeleteContent(contentId); }}
                                       className="text-slate-400 hover:text-rose-600 p-1 rounded"
                                       title="Xóa bài học"
                                     >
@@ -1672,7 +1721,8 @@ function TeacherCoursesView() {
                                     </button>
                                   </div>
                                 </div>
-                              ))}
+                                );
+                              })}
                             </div>
                           )}
                         </div>
@@ -1684,6 +1734,8 @@ function TeacherCoursesView() {
             )}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );
@@ -1709,6 +1761,12 @@ function TeacherClassDetailView() {
   const [newClassMaxStudents, setNewClassMaxStudents] = useState('30');
   const [teacherCourses, setTeacherCourses] = useState([]);
   const [selectedCourseForClass, setSelectedCourseForClass] = useState('');
+  const [selectedStudentDetail, setSelectedStudentDetail] = useState(null);
+  const [loadingStudentDetail, setLoadingStudentDetail] = useState(false);
+  const [editingAssignmentId, setEditingAssignmentId] = useState(null);
+  const [viewingAssignment, setViewingAssignment] = useState(null);
+  const [assignmentSubmissions, setAssignmentSubmissions] = useState([]);
+  const [loadingSubmissions, setLoadingSubmissions] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -1813,7 +1871,7 @@ function TeacherClassDetailView() {
     loadSubData();
   }, [loadSubData]);
 
-  // Giao bài tập mới
+  // Giao hoặc cập nhật bài tập
   const handleAddAssignment = async (e) => {
     e.preventDefault();
     if (!newAssignmentTitle.trim() || !selectedClass?.id) return;
@@ -1821,23 +1879,97 @@ function TeacherClassDetailView() {
     setErrorMsg(null);
     try {
       const deadlineVal = newAssignmentDeadline ? new Date(newAssignmentDeadline).toISOString() : new Date(Date.now() + 7 * 86400000).toISOString();
-      await teacherService.createAssignment(selectedClass.id, {
-        tieuDe: newAssignmentTitle.trim(),
-        moTa: newAssignmentDesc.trim() || 'Bài tập rèn luyện kỹ năng',
-        hanNop: deadlineVal,
-      });
-      setSuccessMsg('Giao bài tập mới thành công!');
+      if (editingAssignmentId) {
+        await teacherService.updateAssignment(editingAssignmentId, {
+          tieuDe: newAssignmentTitle.trim(),
+          moTa: newAssignmentDesc.trim() || 'Bài tập rèn luyện kỹ năng',
+          hanNop: deadlineVal,
+        });
+        setSuccessMsg('Cập nhật bài tập thành công!');
+      } else {
+        await teacherService.createAssignment(selectedClass.id, {
+          tieuDe: newAssignmentTitle.trim(),
+          moTa: newAssignmentDesc.trim() || 'Bài tập rèn luyện kỹ năng',
+          hanNop: deadlineVal,
+        });
+        setSuccessMsg('Giao bài tập mới thành công!');
+      }
       setNewAssignmentTitle('');
       setNewAssignmentDesc('');
       setNewAssignmentDeadline('');
+      setEditingAssignmentId(null);
       setIsAddingAssignment(false);
       await loadSubData();
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err) {
-      setErrorMsg(err.message || 'Không thể tạo bài tập');
+      setErrorMsg(err.message || 'Không thể lưu bài tập');
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleOpenStudentDetail = async (studentId) => {
+    if (!selectedClass?.id || !studentId) return;
+    setLoadingStudentDetail(true);
+    setSelectedStudentDetail({ loading: true });
+    try {
+      const detail = await teacherService.getStudentDetailInClass(selectedClass.id, studentId);
+      setSelectedStudentDetail(detail);
+    } catch (err) {
+      setSelectedStudentDetail(null);
+      toast.error(err.message || 'Không thể tải chi tiết học viên.');
+    } finally {
+      setLoadingStudentDetail(false);
+    }
+  };
+
+  const handleOpenSubmissionsModal = async (asg) => {
+    if (!asg?.id) return;
+    setViewingAssignment(asg);
+    setLoadingSubmissions(true);
+    try {
+      const data = await teacherService.getAssignmentSubmissions(asg.id);
+      const list = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
+      setAssignmentSubmissions(list);
+    } catch (err) {
+      toast.error(err.message || 'Không thể tải danh sách bài nộp.');
+      setAssignmentSubmissions([]);
+    } finally {
+      setLoadingSubmissions(false);
+    }
+  };
+
+  const handleExportStudentsCsv = () => {
+    if (!students.length) {
+      toast.info('Chưa có học viên nào trong lớp để xuất.');
+      return;
+    }
+    const headers = ['Ho va ten', 'Email', 'So dien thoai', 'Ngay ghi danh', 'Trang thai'];
+    const csvRows = [
+      headers.join(','),
+      ...students.map((st) =>
+        [
+          st.ho_ten || st.name || '',
+          st.email || '',
+          st.so_dien_thoai || '',
+          st.ngay_ghi_danh ? new Date(st.ngay_ghi_danh).toLocaleDateString('vi-VN') : '',
+          st.trang_thai_ghi_danh || 'dang hoc',
+        ]
+          .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+          .join(',')
+      ),
+    ];
+    const blob = new Blob([`\uFEFF${csvRows.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const clsName = (selectedClass?.tenLop || selectedClass?.ten_lop || 'lop_hoc').replace(/[^a-zA-Z0-9_-]/g, '_');
+    a.download = `hoc_vien_${clsName}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success('Đã xuất file danh sách học viên (CSV).');
   };
 
   if (isLoadingClasses) {
@@ -1951,19 +2083,19 @@ function TeacherClassDetailView() {
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="font-semibold text-blue-700 dark:text-blue-400">
-                {selectedClass.ma_lop || selectedClass.ten_khoa_hoc || 'TOEIC'}
+                {selectedClass.tenKhoaHoc || selectedClass.ten_khoa_hoc || selectedClass.ma_lop || 'TOEIC'}
               </span>
-              {(selectedClass.ngay_bat_dau || selectedClass.ngay_ket_thuc) && (
+              {(selectedClass.ngayBatDau || selectedClass.ngay_bat_dau || selectedClass.ngayKetThuc || selectedClass.ngay_ket_thuc) && (
                 <span className="text-slate-500 dark:text-slate-400">
-                  • {selectedClass.ngay_bat_dau ? new Date(selectedClass.ngay_bat_dau).toLocaleDateString('vi-VN') : ''} - {selectedClass.ngay_ket_thuc ? new Date(selectedClass.ngay_ket_thuc).toLocaleDateString('vi-VN') : ''}
+                  • {(selectedClass.ngayBatDau || selectedClass.ngay_bat_dau) ? new Date(selectedClass.ngayBatDau || selectedClass.ngay_bat_dau).toLocaleDateString('vi-VN') : ''} - {(selectedClass.ngayKetThuc || selectedClass.ngay_ket_thuc) ? new Date(selectedClass.ngayKetThuc || selectedClass.ngay_ket_thuc).toLocaleDateString('vi-VN') : ''}
                 </span>
               )}
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-1">
-              {selectedClass.ten_lop}
+              {selectedClass.tenLop || selectedClass.ten_lop}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Sĩ số tối đa: {selectedClass.si_so_toi_da || 30} • Trạng thái: {selectedClass.trang_thai || 'Đang mở'}
+              Sĩ số tối đa: {selectedClass.siSoToiDa || selectedClass.si_so_toi_da || 30} • Trạng thái: {selectedClass.trangThai || selectedClass.trang_thai || 'Đang mở'}
             </p>
           </div>
 
@@ -1997,11 +2129,11 @@ function TeacherClassDetailView() {
               Danh sách học viên ghi danh ({students.length})
             </h4>
             <button
-              onClick={() => toast.info('Xuất danh sách học viên dạng Excel')}
+              onClick={handleExportStudentsCsv}
               className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline flex items-center gap-1"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Xuất Excel</span>
+              <span>Xuất danh sách (CSV)</span>
             </button>
           </div>
 
@@ -2028,7 +2160,13 @@ function TeacherClassDetailView() {
                     </div>
                     <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
                       <span>SĐT: <span className="font-medium text-slate-700 dark:text-slate-300">{st.so_dien_thoai || 'Chưa cập nhật'}</span></span>
-                      <span>Ghi danh: {st.ngay_ghi_danh ? new Date(st.ngay_ghi_danh).toLocaleDateString('vi-VN') : '-'}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenStudentDetail(st.id || st.hoc_vien_id)}
+                        className="font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                      >
+                        Chi tiết
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -2044,6 +2182,7 @@ function TeacherClassDetailView() {
                       <th className="py-3 px-4">Số điện thoại</th>
                       <th className="py-3 px-4">Ngày ghi danh</th>
                       <th className="py-3 px-4">Trạng thái</th>
+                      <th className="py-3 px-4 text-right">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2061,6 +2200,15 @@ function TeacherClassDetailView() {
                           <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                             {st.trang_thai_ghi_danh || 'Đang học'}
                           </span>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenStudentDetail(st.id || st.hoc_vien_id)}
+                            className="px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-semibold hover:bg-blue-100"
+                          >
+                            Chi tiết
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -2118,7 +2266,13 @@ function TeacherClassDetailView() {
               Bài tập & Quiz ({assignments.length})
             </h4>
             <button
-              onClick={() => setIsAddingAssignment(!isAddingAssignment)}
+              onClick={() => {
+                setEditingAssignmentId(null);
+                setNewAssignmentTitle('');
+                setNewAssignmentDesc('');
+                setNewAssignmentDeadline('');
+                setIsAddingAssignment(!isAddingAssignment);
+              }}
               className="px-3.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -2128,7 +2282,9 @@ function TeacherClassDetailView() {
 
           {isAddingAssignment && (
             <form onSubmit={handleAddAssignment} className="p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-3">
-              <h5 className="font-semibold text-xs text-slate-900 dark:text-white">Tạo bài tập mới cho lớp</h5>
+              <h5 className="font-semibold text-xs text-slate-900 dark:text-white">
+                {editingAssignmentId ? 'Cập nhật bài tập' : 'Tạo bài tập mới cho lớp'}
+              </h5>
               <input
                 type="text"
                 placeholder="Tiêu đề bài tập..."
@@ -2176,15 +2332,44 @@ function TeacherClassDetailView() {
             </div>
           ) : (
             <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-              {assignments.map((asg) => (
+              {assignments.map((asg) => {
+                const asgTitle = asg.tieuDe || asg.tieu_de || asg.title;
+                const asgDesc = asg.moTa || asg.mo_ta || '';
+                const asgDeadline = asg.hanNop || asg.han_nop;
+                return (
                 <div key={asg.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h5 className="font-semibold text-sm text-slate-900 dark:text-white">{asg.tieu_de || asg.title}</h5>
+                    <h5 className="font-semibold text-sm text-slate-900 dark:text-white">{asgTitle}</h5>
+                    {asgDesc && <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-1">{asgDesc}</p>}
                     <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      <span>Hạn nộp: <strong className="text-amber-700 dark:text-amber-400 font-medium">{asg.han_nop ? new Date(asg.han_nop).toLocaleString('vi-VN') : 'Không giới hạn'}</strong></span>
+                      <span>Hạn nộp: <strong className="text-amber-700 dark:text-amber-400 font-medium">{asgDeadline ? new Date(asgDeadline).toLocaleString('vi-VN') : 'Không giới hạn'}</strong></span>
+                      {asg.soBaiNop !== undefined && (
+                        <span>• Đã nộp: <strong>{asg.soBaiNop}</strong> bài</span>
+                      )}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 self-end sm:self-center">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenSubmissionsModal(asg)}
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      Bài nộp
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingAssignmentId(asg.id);
+                        setNewAssignmentTitle(asgTitle || '');
+                        setNewAssignmentDesc(asgDesc || '');
+                        setNewAssignmentDeadline(asgDeadline ? new Date(asgDeadline).toISOString().slice(0, 16) : '');
+                        setIsAddingAssignment(true);
+                      }}
+                      className="p-1.5 text-slate-400 hover:text-blue-700 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/30"
+                      title="Chỉnh sửa bài tập"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
                     <button
                       onClick={async () => {
                         if (window.confirm('Bạn có chắc muốn xóa bài tập này?')) {
@@ -2205,9 +2390,98 @@ function TeacherClassDetailView() {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
+        </div>
+      )}
+
+      {selectedStudentDetail && (
+        <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#111827] max-w-lg w-full max-h-[85vh] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                Chi tiết học tập học viên
+              </h4>
+              <button type="button" onClick={() => setSelectedStudentDetail(null)} className="text-slate-400 hover:text-slate-600">
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+            {loadingStudentDetail ? (
+              <p className="text-xs text-slate-500">Đang tải thông tin...</p>
+            ) : (
+              <div className="space-y-3 text-xs">
+                <div>
+                  <p className="font-bold text-sm text-slate-900 dark:text-white">{selectedStudentDetail.hoTen || selectedStudentDetail.ho_ten}</p>
+                  <p className="text-slate-500">{selectedStudentDetail.email}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                    <span className="text-slate-500">Chuyên cần lớp</span>
+                    <p className="font-bold text-sm text-slate-900 dark:text-white mt-0.5">
+                      {selectedStudentDetail.attendance?.presentCount ?? 0} / {selectedStudentDetail.attendance?.totalSessions ?? 0} buổi
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60">
+                    <span className="text-slate-500">Tiến độ khóa học</span>
+                    <p className="font-bold text-sm text-emerald-700 dark:text-emerald-400 mt-0.5">
+                      {selectedStudentDetail.courseProgress?.progressPercent ?? 0}% ({selectedStudentDetail.courseProgress?.completedLessons ?? 0}/{selectedStudentDetail.courseProgress?.totalLessons ?? 0} bài)
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <h5 className="font-semibold text-slate-800 dark:text-slate-200">Bài tập trong lớp</h5>
+                  {(selectedStudentDetail.assignments || []).length === 0 ? (
+                    <p className="text-slate-500">Chưa có bài tập.</p>
+                  ) : (
+                    (selectedStudentDetail.assignments || []).map((a) => (
+                      <div key={a.baiTapId} className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <span className="truncate">{a.tieuDe}</span>
+                        <span className="font-semibold shrink-0 ml-2">
+                          {a.diem !== null ? `${a.diem}/100` : a.trangThaiNop === 'da nop' ? 'Đã nộp (Chờ chấm)' : 'Chưa nộp'}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {viewingAssignment && (
+        <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#111827] max-w-xl w-full max-h-[85vh] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+                Bài nộp: {viewingAssignment.tieuDe || viewingAssignment.tieu_de}
+              </h4>
+              <button type="button" onClick={() => setViewingAssignment(null)} className="text-slate-400 hover:text-slate-600">
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+            {loadingSubmissions ? (
+              <p className="text-xs text-slate-500">Đang tải danh sách bài nộp...</p>
+            ) : assignmentSubmissions.length === 0 ? (
+              <p className="text-xs text-slate-500">Chưa có học viên nào nộp bài này.</p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                {assignmentSubmissions.map((s) => (
+                  <div key={s.id || s.submissionId} className="py-2.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 dark:text-white">{s.hoTenHocVien || s.hoTen || s.studentName}</p>
+                      <p className="text-slate-500 truncate">{s.duongDanFile || s.duong_dan_file}</p>
+                    </div>
+                    <span className="font-bold text-blue-700 dark:text-blue-400 shrink-0">
+                      {s.diem != null ? `${s.diem}/100` : 'Chờ chấm'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -2216,6 +2490,7 @@ function TeacherClassDetailView() {
 
 // --- 4. Ngân hàng Đề thi & Chấm điểm 4 Kỹ Năng (Kết nối Backend API MSSQL Thật) ---
 function TeacherGradingView() {
+  const [gradeFilter, setGradeFilter] = useState('pending'); // 'pending' | 'graded'
   const [pendingList, setPendingList] = useState([]);
   const [examResults, setExamResults] = useState([]);
   const [selectedSub, setSelectedSub] = useState(null);
@@ -2231,7 +2506,7 @@ function TeacherGradingView() {
     setErrorMsg(null);
     try {
       const [data, etsRes] = await Promise.all([
-        teacherService.getGradingPending(),
+        teacherService.getGradingPending({ status: gradeFilter }),
         teacherService.getExamResults().catch(() => []),
       ]);
       const submissions = Array.isArray(data) ? data : (data?.submissions || data?.data || []);
@@ -2263,7 +2538,7 @@ function TeacherGradingView() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [gradeFilter]);
 
   useEffect(() => {
     loadPendingList();
@@ -2321,13 +2596,31 @@ function TeacherGradingView() {
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Chấm bài nộp trực tiếp của học viên và nhập điểm chuẩn</p>
         </div>
 
-        <button
-          onClick={loadPendingList}
-          className="self-start sm:self-auto px-3.5 py-2 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Làm mới</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="inline-flex p-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            <button
+              type="button"
+              onClick={() => setGradeFilter('pending')}
+              className={`px-3 py-1 rounded-md font-semibold ${gradeFilter === 'pending' ? 'bg-white dark:bg-[#111827] text-blue-700 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'}`}
+            >
+              Chờ chấm
+            </button>
+            <button
+              type="button"
+              onClick={() => setGradeFilter('graded')}
+              className={`px-3 py-1 rounded-md font-semibold ${gradeFilter === 'graded' ? 'bg-white dark:bg-[#111827] text-blue-700 dark:text-blue-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'}`}
+            >
+              Đã chấm
+            </button>
+          </div>
+          <button
+            onClick={loadPendingList}
+            className="px-3.5 py-2 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Làm mới</span>
+          </button>
+        </div>
       </div>
 
       {errorMsg && (
@@ -2371,7 +2664,9 @@ function TeacherGradingView() {
                       <span className="font-medium text-slate-500 dark:text-slate-400">
                         {sub.ten_lop || sub.classCode || 'Lớp học'}
                       </span>
-                      <span className="text-amber-700 dark:text-amber-400 font-medium">Chưa chấm</span>
+                      <span className={sub.diem != null ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : 'text-amber-700 dark:text-amber-400 font-medium'}>
+                        {sub.diem != null ? `${sub.diem}/100` : 'Chưa chấm'}
+                      </span>
                     </div>
                     <h5 className="font-semibold text-xs text-slate-900 dark:text-white mt-1">
                       {sub.ho_ten || sub.studentName || 'Học viên'}
@@ -2407,19 +2702,27 @@ function TeacherGradingView() {
                   <span>Nội dung / File bài làm của học viên</span>
                 </h5>
                 <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
-                  {(selectedSub.duongDanFile || selectedSub.duong_dan_file) ? (
-                    <a
-                      href={selectedSub.duongDanFile || selectedSub.duong_dan_file}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-blue-700 dark:text-blue-400 underline font-medium flex items-center gap-1"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Xem file bài làm: {selectedSub.duong_dan_file || selectedSub.duongDanFile}</span>
-                    </a>
-                  ) : (
-                    <p className="text-slate-500 italic">Học viên nộp trực tuyến qua hệ thống.</p>
-                  )}
+                  {(() => {
+                    const rawSub = selectedSub.duongDanFile || selectedSub.duong_dan_file || '';
+                    if (!rawSub) {
+                      return <p className="text-slate-500 italic">Học viên nộp trực tuyến qua hệ thống.</p>;
+                    }
+                    if (/^(https?:\/\/|\/uploads\/)/i.test(rawSub.trim())) {
+                      const resolvedUrl = resolveBackendAssetUrl(rawSub.trim());
+                      return (
+                        <a
+                          href={resolvedUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-blue-700 dark:text-blue-400 underline font-medium flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Xem file bài làm: {rawSub}</span>
+                        </a>
+                      );
+                    }
+                    return <p className="text-slate-800 dark:text-slate-200 whitespace-pre-wrap">{rawSub}</p>;
+                  })()}
                 </div>
               </div>
 
@@ -2433,6 +2736,7 @@ function TeacherGradingView() {
                     type="number"
                     min="0"
                     max="100"
+                    step="any"
                     required
                     placeholder="VD: 85"
                     value={gradeScore}
@@ -2526,21 +2830,47 @@ function TeacherGradingView() {
 // --- 5. Lịch giảng dạy & Điểm danh (Kết nối Backend API MSSQL Thật) ---
 function TeacherScheduleView() {
   const [schedules, setSchedules] = useState([]);
+  const [teacherClasses, setTeacherClasses] = useState([]);
+  const [selectedStatsClassId, setSelectedStatsClassId] = useState('');
+  const [attendanceStats, setAttendanceStats] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isScheduleFormOpen, setIsScheduleFormOpen] = useState(false);
+  const [editingScheduleId, setEditingScheduleId] = useState(null);
+  const [schForm, setSchForm] = useState({
+    lopHocId: '',
+    ngayHoc: '',
+    gioBatDau: '18:30',
+    gioKetThuc: '20:30',
+    phongHoc: '',
+    duongLinkOnline: '',
+  });
+  const [isSavingSchedule, setIsSavingSchedule] = useState(false);
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
   const [selectedSchedule, setSelectedSchedule] = useState(null);
   const [attendanceList, setAttendanceList] = useState([]);
   const [isLoadingAttendance, setIsLoadingAttendance] = useState(false);
   const [isSavingAttendance, setIsSavingAttendance] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [modalErrorMsg, setModalErrorMsg] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
 
   const loadSchedules = useCallback(async () => {
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const data = await teacherService.getSchedules();
+      const [data, clsRes] = await Promise.all([
+        teacherService.getSchedules(),
+        teacherService.getClasses({ limit: 50 }).catch(() => ({ classes: [] })),
+      ]);
       const list = Array.isArray(data) ? data : (data?.schedules || data?.submissions || data?.data || []);
+      const clsList = Array.isArray(clsRes) ? clsRes : (clsRes?.classes || clsRes?.data || []);
+      setTeacherClasses(clsList);
+      if (clsList.length > 0 && !selectedStatsClassId) {
+        setSelectedStatsClassId(clsList[0].id);
+      }
+      if (clsList.length > 0 && !schForm.lopHocId) {
+        setSchForm((prev) => ({ ...prev, lopHocId: clsList[0].id }));
+      }
       setSchedules(list.map((schedule) => ({
         ...schedule,
         ten_lop: schedule.ten_lop || schedule.tenLop,
@@ -2555,11 +2885,67 @@ function TeacherScheduleView() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [selectedStatsClassId, schForm.lopHocId]);
 
   useEffect(() => {
     loadSchedules();
   }, [loadSchedules]);
+
+  useEffect(() => {
+    if (!selectedStatsClassId) {
+      setAttendanceStats(null);
+      return;
+    }
+    teacherService.getClassAttendanceStats(selectedStatsClassId)
+      .then((res) => setAttendanceStats(res))
+      .catch(() => setAttendanceStats(null));
+  }, [selectedStatsClassId]);
+
+  const handleSaveScheduleForm = async (e) => {
+    e.preventDefault();
+    if (!schForm.ngayHoc || !schForm.gioBatDau || !schForm.gioKetThuc) {
+      setErrorMsg('Vui lòng nhập đầy đủ ngày học và khung giờ.');
+      return;
+    }
+    setIsSavingSchedule(true);
+    setErrorMsg(null);
+    try {
+      if (editingScheduleId) {
+        await teacherService.updateSchedule(editingScheduleId, {
+          ngayHoc: schForm.ngayHoc,
+          gioBatDau: schForm.gioBatDau,
+          gioKetThuc: schForm.gioKetThuc,
+          phongHoc: schForm.phongHoc,
+          duongLinkOnline: schForm.duongLinkOnline,
+        });
+        setSuccessMsg('Cập nhật buổi học thành công!');
+      } else {
+        await teacherService.createSchedule(schForm);
+        setSuccessMsg('Tạo buổi học mới thành công!');
+      }
+      setIsScheduleFormOpen(false);
+      setEditingScheduleId(null);
+      await loadSchedules();
+      setTimeout(() => setSuccessMsg(null), 3000);
+    } catch (err) {
+      setErrorMsg(err.message || 'Không thể lưu buổi học.');
+    } finally {
+      setIsSavingSchedule(false);
+    }
+  };
+
+  const handleDeleteSchedule = async (scheduleId) => {
+    if (!window.confirm('Bạn có chắc muốn xóa buổi học này?')) return;
+    setErrorMsg(null);
+    try {
+      await teacherService.deleteSchedule(scheduleId);
+      setSuccessMsg('Đã xóa buổi học.');
+      await loadSchedules();
+      setTimeout(() => setSuccessMsg(null), 3000);
+    } catch (err) {
+      setErrorMsg(err.message || 'Không thể xóa buổi học (Có thể đã có dữ liệu điểm danh).');
+    }
+  };
 
   // Mở modal điểm danh
   const handleOpenAttendance = async (sch) => {
@@ -2567,6 +2953,7 @@ function TeacherScheduleView() {
     setIsAttendanceModalOpen(true);
     setIsLoadingAttendance(true);
     setErrorMsg(null);
+    setModalErrorMsg(null);
     try {
       const data = await teacherService.getAttendance(sch.id);
       const list = Array.isArray(data) ? data : (data?.students || data?.attendance || data?.submissions || data?.data || []);
@@ -2576,12 +2963,16 @@ function TeacherScheduleView() {
         hoc_vien_id: st.hocVienId || st.hoc_vien_id || st.id,
         ho_ten: st.ho_ten || st.hoTen || st.name,
         trang_thai: st.trang_thai || st.trangThaiDiemDanh,
-        status: (st.trang_thai || st.trangThaiDiemDanh) === 'co mat'
-          ? 'present'
-          : ((st.trang_thai || st.trangThaiDiemDanh) === 'di tre' ? 'late' : 'absent'),
+        status: (() => {
+          const stCode = st.trang_thai || st.trangThaiDiemDanh;
+          if (stCode === 'co mat') return 'present';
+          if (stCode === 'di tre') return 'late';
+          if (stCode === 'co phep') return 'excused';
+          return 'absent';
+        })(),
       })));
     } catch (err) {
-      setErrorMsg(err.message || 'Không thể tải danh sách điểm danh');
+      setModalErrorMsg(err.message || 'Không thể tải danh sách điểm danh');
     } finally {
       setIsLoadingAttendance(false);
     }
@@ -2597,18 +2988,25 @@ function TeacherScheduleView() {
   const handleSaveAttendance = async () => {
     if (!selectedSchedule?.id) return;
     setIsSavingAttendance(true);
-    setErrorMsg(null);
+    setModalErrorMsg(null);
     try {
       const payload = attendanceList.map(st => ({
         hocVienId: st.hoc_vien_id || st.hocVienId || st.id,
-        trangThai: st.status === 'present' ? 'co mat' : (st.status === 'late' ? 'di tre' : 'vang mat'),
+        trangThai:
+          st.status === 'present'
+            ? 'co mat'
+            : (st.status === 'late' ? 'di tre' : (st.status === 'excused' ? 'co phep' : 'vang mat')),
       }));
       await teacherService.saveAttendance(selectedSchedule.id, payload);
       setSuccessMsg('Đã lưu dữ liệu điểm danh thành công!');
       setIsAttendanceModalOpen(false);
+      await loadSchedules();
+      if (selectedStatsClassId) {
+        teacherService.getClassAttendanceStats(selectedStatsClassId).then(setAttendanceStats).catch(() => {});
+      }
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err) {
-      setErrorMsg(err.message || 'Không thể lưu điểm danh (Không được điểm danh ngày tương lai).');
+      setModalErrorMsg(err.message || 'Không thể lưu điểm danh (Không được điểm danh ngày tương lai).');
     } finally {
       setIsSavingAttendance(false);
     }
@@ -2632,16 +3030,123 @@ function TeacherScheduleView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">Lịch Giảng Dạy & Điểm Danh Nhanh</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Theo dõi lịch dạy và thực hiện điểm danh học viên</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Theo dõi lịch dạy, tạo buổi học và thực hiện điểm danh học viên</p>
         </div>
-        <button
-          onClick={loadSchedules}
-          className="self-start sm:self-auto px-3.5 py-2 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Làm mới</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingScheduleId(null);
+              setSchForm({
+                lopHocId: teacherClasses[0]?.id || '',
+                ngayHoc: new Date().toISOString().slice(0, 10),
+                gioBatDau: '18:30',
+                gioKetThuc: '20:30',
+                phongHoc: '',
+                duongLinkOnline: '',
+              });
+              setIsScheduleFormOpen((prev) => !prev);
+            }}
+            className="px-3.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold flex items-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Thêm buổi học</span>
+          </button>
+          <button
+            onClick={loadSchedules}
+            className="px-3.5 py-2 rounded-lg bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Làm mới</span>
+          </button>
+        </div>
       </div>
+
+      {teacherClasses.length > 0 && attendanceStats && (
+        <div className="p-4 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-slate-600 dark:text-slate-400">Thống kê chuyên cần lớp:</span>
+            <select
+              value={selectedStatsClassId}
+              onChange={(e) => setSelectedStatsClassId(e.target.value)}
+              className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold"
+            >
+              {teacherClasses.map((c) => (
+                <option key={c.id} value={c.id}>{c.tenLop || c.ten_lop}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 font-medium">
+            <span className="text-emerald-700 dark:text-emerald-400">Tỷ lệ: <strong>{attendanceStats.attendanceRate}%</strong></span>
+            <span>Có mặt: {attendanceStats.presentCount}</span>
+            <span>Trễ: {attendanceStats.lateCount}</span>
+            <span>Có phép: {attendanceStats.excusedCount}</span>
+            <span>Vắng: {attendanceStats.absentCount}</span>
+          </div>
+        </div>
+      )}
+
+      {isScheduleFormOpen && (
+        <form onSubmit={handleSaveScheduleForm} className="p-4 sm:p-5 rounded-xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 space-y-3">
+          <h4 className="text-xs font-bold uppercase text-slate-700 dark:text-slate-300">
+            {editingScheduleId ? 'Cập nhật buổi học' : 'Tạo buổi học mới'}
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            {!editingScheduleId && (
+              <select
+                value={schForm.lopHocId}
+                onChange={(e) => setSchForm({ ...schForm, lopHocId: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+              >
+                {teacherClasses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.tenLop || c.ten_lop}</option>
+                ))}
+              </select>
+            )}
+            <input
+              type="date"
+              required
+              value={schForm.ngayHoc}
+              onChange={(e) => setSchForm({ ...schForm, ngayHoc: e.target.value })}
+              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+            <input
+              type="time"
+              required
+              value={schForm.gioBatDau}
+              onChange={(e) => setSchForm({ ...schForm, gioBatDau: e.target.value })}
+              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+            <input
+              type="time"
+              required
+              value={schForm.gioKetThuc}
+              onChange={(e) => setSchForm({ ...schForm, gioKetThuc: e.target.value })}
+              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+            <input
+              type="text"
+              placeholder="Phòng học offline (VD: P.201)..."
+              value={schForm.phongHoc}
+              onChange={(e) => setSchForm({ ...schForm, phongHoc: e.target.value })}
+              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+            <input
+              type="url"
+              placeholder="Link học online (Google Meet/Zoom)..."
+              value={schForm.duongLinkOnline}
+              onChange={(e) => setSchForm({ ...schForm, duongLinkOnline: e.target.value })}
+              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setIsScheduleFormOpen(false)} className="px-3 py-1.5 text-xs text-slate-600 rounded-lg hover:bg-slate-100">Hủy</button>
+            <button type="submit" disabled={isSavingSchedule} className="px-4 py-1.5 bg-blue-700 text-white text-xs font-semibold rounded-lg disabled:opacity-50">
+              {isSavingSchedule ? 'Đang lưu...' : 'Lưu buổi học'}
+            </button>
+          </div>
+        </form>
+      )}
 
       {errorMsg && (
         <div className="p-3.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between">
@@ -2708,6 +3213,33 @@ function TeacherScheduleView() {
                   >
                     Điểm danh
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingScheduleId(item.id);
+                      setSchForm({
+                        lopHocId: item.lopHocId || item.lop_hoc_id || '',
+                        ngayHoc: item.ngay_hoc ? new Date(item.ngay_hoc).toISOString().slice(0, 10) : '',
+                        gioBatDau: item.gio_bat_dau?.slice(0, 5) || '18:30',
+                        gioKetThuc: item.gio_ket_thuc?.slice(0, 5) || '20:30',
+                        phongHoc: item.phong_hoc || '',
+                        duongLinkOnline: item.link_hoc_online || '',
+                      });
+                      setIsScheduleFormOpen(true);
+                    }}
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-blue-700"
+                    title="Sửa lịch buổi học"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSchedule(item.id)}
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-rose-600"
+                    title="Xóa buổi học"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             ))}
@@ -2733,6 +3265,13 @@ function TeacherScheduleView() {
               </button>
             </div>
 
+            {modalErrorMsg && (
+              <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between">
+                <span>{modalErrorMsg}</span>
+                <button type="button" onClick={() => setModalErrorMsg(null)} className="font-semibold underline ml-2">Đóng</button>
+              </div>
+            )}
+
             {isLoadingAttendance ? (
               <div className="text-center py-8 text-xs text-slate-500">Đang tải danh sách học viên...</div>
             ) : attendanceList.length === 0 ? (
@@ -2751,6 +3290,7 @@ function TeacherScheduleView() {
                       {[
                         { key: 'present', label: 'Có mặt', color: 'bg-emerald-600 text-white' },
                         { key: 'late', label: 'Trễ', color: 'bg-amber-600 text-white' },
+                        { key: 'excused', label: 'Có phép', color: 'bg-sky-600 text-white' },
                         { key: 'absent', label: 'Vắng', color: 'bg-rose-600 text-white' },
                       ].map((opt) => (
                         <button
@@ -2796,6 +3336,10 @@ function TeacherScheduleView() {
 // --- 6. Báo cáo & Thống kê (Kết nối Backend API MSSQL Thật) ---
 function TeacherReportsView() {
   const [overview, setOverview] = useState(null);
+  const [classes, setClasses] = useState([]);
+  const [selectedClassId, setSelectedClassId] = useState('');
+  const [classReport, setClassReport] = useState(null);
+  const [savedReports, setSavedReports] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [successMsg, setSuccessMsg] = useState(null);
@@ -2805,28 +3349,50 @@ function TeacherReportsView() {
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const data = await teacherService.getOverviewReport();
+      const [data, clsRes, repList] = await Promise.all([
+        teacherService.getOverviewReport(),
+        teacherService.getClasses({ limit: 50 }).catch(() => ({ classes: [] })),
+        teacherService.getReports().catch(() => []),
+      ]);
       setOverview(data);
+      const clsList = Array.isArray(clsRes) ? clsRes : (clsRes?.classes || clsRes?.data || []);
+      setClasses(clsList);
+      if (clsList.length > 0 && !selectedClassId) {
+        setSelectedClassId(clsList[0].id);
+      }
+      setSavedReports(Array.isArray(repList) ? repList : (repList?.data || []));
     } catch (err) {
       setErrorMsg(err.message || 'Không thể tải báo cáo');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [selectedClassId]);
 
   useEffect(() => {
     loadReport();
   }, [loadReport]);
 
+  useEffect(() => {
+    if (!selectedClassId) {
+      setClassReport(null);
+      return;
+    }
+    teacherService.getClassReport(selectedClassId)
+      .then((res) => setClassReport(res))
+      .catch(() => setClassReport(null));
+  }, [selectedClassId]);
+
   const handleCreateReport = async () => {
     setIsExporting(true);
+    setErrorMsg(null);
     try {
       await teacherService.createReport({
-        loai_bao_cao: 'khoa hoc',
-        tieu_de: 'Báo cáo hiệu suất giảng dạy TOEIC',
-        du_lieu: overview,
+        loaiBaoCao: 'khoa hoc',
+        boLoc: { generatedAt: new Date().toISOString(), classId: selectedClassId || null, overview },
       });
       setSuccessMsg('Đã tạo và lưu báo cáo vào hệ thống!');
+      const repList = await teacherService.getReports().catch(() => []);
+      setSavedReports(Array.isArray(repList) ? repList : (repList?.data || []));
       setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err) {
       setErrorMsg(err.message || 'Không thể tạo báo cáo');
@@ -2904,6 +3470,246 @@ function TeacherReportsView() {
           <p className="text-xs text-slate-500 dark:text-slate-400">Số lớp học đang được phân công giảng dạy.</p>
         </div>
       </div>
+
+      {classes.length > 0 && (
+        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white">Hiệu suất chi tiết theo lớp</h3>
+            <select
+              value={selectedClassId}
+              onChange={(e) => setSelectedClassId(e.target.value)}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+            >
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>{c.tenLop || c.ten_lop}</option>
+              ))}
+            </select>
+          </div>
+          {classReport && (
+            <div className="space-y-3 text-xs">
+              <div className="flex flex-wrap gap-4 text-slate-600 dark:text-slate-300">
+                <span>Tổng bài tập: <strong>{classReport.assignments?.totalAssignments ?? 0}</strong></span>
+                <span>Lượt nộp: <strong>{classReport.assignments?.totalSubmissions ?? 0}</strong></span>
+                <span>Điểm TB lớp: <strong>{classReport.assignments?.classAvgScore ?? '—'}</strong></span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead className="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase text-slate-500">
+                    <tr>
+                      <th className="py-2 pr-3">Học viên</th>
+                      <th className="py-2 pr-3">Điểm TB bài tập</th>
+                      <th className="py-2">Chuyên cần</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {(classReport.students || []).map((st) => (
+                      <tr key={st.hocVienId}>
+                        <td className="py-2 pr-3 font-medium text-slate-900 dark:text-white">{st.hoTen}</td>
+                        <td className="py-2 pr-3">{st.diemTrungBinh ?? '—'}</td>
+                        <td className="py-2">{st.attendanceRate}% ({st.soBuoiCoMat}/{st.tongBuoiDiemDanh})</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+        <h3 className="font-bold text-sm text-slate-900 dark:text-white">Lịch sử báo cáo đã lưu ({savedReports.length})</h3>
+        {savedReports.length === 0 ? (
+          <p className="text-xs text-slate-500">Chưa có báo cáo nào được lưu.</p>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+            {savedReports.map((rep) => (
+              <div key={rep.id} className="py-2 flex items-center justify-between">
+                <span className="font-medium text-slate-800 dark:text-slate-200">Loại: {rep.loaiBaoCao}</span>
+                <span className="text-slate-500">{rep.ngayTao ? new Date(rep.ngayTao).toLocaleString('vi-VN') : ''}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --- 6b. Hỗ trợ Giảng viên ---
+function TeacherSupportView() {
+  const [tickets, setTickets] = useState([]);
+  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('ky thuat');
+  const [priority, setPriority] = useState('trung binh');
+  const [content, setContent] = useState('');
+  const [replyText, setReplyText] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState(null);
+  const [ok, setOk] = useState(null);
+
+  const loadTickets = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await teacherService.getTickets();
+      const rows = Array.isArray(res) ? res : (res?.tickets || res?.data || []);
+      setTickets(rows);
+    } catch (e) {
+      setErr(e.message || 'Không thể tải danh sách yêu cầu hỗ trợ.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTickets();
+  }, [loadTickets]);
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    if (!title.trim() || submitting) return;
+    setSubmitting(true);
+    setErr(null);
+    try {
+      await teacherService.createTicket({
+        tieuDe: title.trim(),
+        danhMuc: category,
+        doUuTien: priority,
+        noiDung: content.trim(),
+      });
+      setTitle('');
+      setContent('');
+      setOk('Đã gửi yêu cầu hỗ trợ đến ban quản trị!');
+      await loadTickets();
+      setTimeout(() => setOk(null), 3000);
+    } catch (e2) {
+      setErr(e2.message || 'Không thể gửi yêu cầu hỗ trợ.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openDetail = async (ticketId) => {
+    try {
+      const res = await teacherService.getTicketDetail(ticketId);
+      setSelectedTicket(res);
+    } catch (e2) {
+      setErr(e2.message || 'Không thể tải chi tiết yêu cầu.');
+    }
+  };
+
+  const handleReply = async (e) => {
+    e.preventDefault();
+    if (!selectedTicket?.id || !replyText.trim()) return;
+    try {
+      await teacherService.replyTicket(selectedTicket.id, replyText.trim());
+      setReplyText('');
+      await openDetail(selectedTicket.id);
+      await loadTickets();
+    } catch (e2) {
+      setErr(e2.message || 'Không thể gửi phản hồi.');
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">Hỗ Trợ Giảng Viên</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Gửi yêu cầu kỹ thuật hoặc đề xuất vận hành tới quản trị viên</p>
+      </div>
+      {err && <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-xs text-rose-700 dark:text-rose-300">{err}</div>}
+      {ok && <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-xs text-emerald-700 dark:text-emerald-300">{ok}</div>}
+
+      <form onSubmit={handleCreate} className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-3 text-xs">
+        <h3 className="font-bold text-sm text-slate-900 dark:text-white">Tạo yêu cầu hỗ trợ mới</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            type="text"
+            required
+            placeholder="Tiêu đề yêu cầu..."
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="sm:col-span-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+          />
+          <select value={category} onChange={(e) => setCategory(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="ky thuat">Kỹ thuật</option>
+            <option value="khoa hoc">Khóa học</option>
+            <option value="tai khoan">Tài khoản</option>
+            <option value="khac">Khác</option>
+          </select>
+          <select value={priority} onChange={(e) => setPriority(e.target.value)} className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+            <option value="thap">Ưu tiên: Thấp</option>
+            <option value="trung binh">Ưu tiên: Trung bình</option>
+            <option value="cao">Ưu tiên: Cao</option>
+          </select>
+        </div>
+        <textarea
+          rows={3}
+          placeholder="Mô tả chi tiết vấn đề..."
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+        />
+        <button type="submit" disabled={submitting} className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold disabled:opacity-50">
+          {submitting ? 'Đang gửi...' : 'Gửi yêu cầu'}
+        </button>
+      </form>
+
+      <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-3 text-xs">
+        <h3 className="font-bold text-sm text-slate-900 dark:text-white">Danh sách yêu cầu đã gửi ({tickets.length})</h3>
+        {loading ? (
+          <p className="text-slate-500">Đang tải...</p>
+        ) : tickets.length === 0 ? (
+          <p className="text-slate-500">Bạn chưa gửi yêu cầu hỗ trợ nào.</p>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {tickets.map((t) => (
+              <div key={t.id} className="py-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-slate-900 dark:text-white">{t.tieuDe}</p>
+                  <p className="text-slate-500">{t.danhMuc} • {t.trangThai} • {t.soPhanHoi || 0} phản hồi</p>
+                </div>
+                <button type="button" onClick={() => openDetail(t.id)} className="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold">
+                  Chi tiết
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {selectedTicket && (
+          <div className="mt-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div className="flex justify-between items-center">
+              <strong className="text-sm text-slate-900 dark:text-white">{selectedTicket.tieuDe}</strong>
+              <button type="button" onClick={() => setSelectedTicket(null)} className="text-slate-500">Đóng</button>
+            </div>
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {(selectedTicket.messages || []).map((m) => (
+                <div key={m.id} className="p-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                  <div className="flex justify-between text-[11px] text-slate-500">
+                    <strong>{m.hoTenNguoiGui}</strong>
+                    <span>{m.ngayGui ? new Date(m.ngayGui).toLocaleString('vi-VN') : ''}</span>
+                  </div>
+                  <p className="mt-1 text-slate-800 dark:text-slate-200">{m.noiDung}</p>
+                </div>
+              ))}
+            </div>
+            {selectedTicket.trangThai !== 'da dong' && (
+              <form onSubmit={handleReply} className="flex gap-2">
+                <input
+                  type="text"
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  placeholder="Nhập phản hồi..."
+                  className="flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
+                />
+                <button type="submit" className="px-3.5 py-2 rounded-lg bg-blue-700 text-white font-semibold">Gửi</button>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -2922,17 +3728,10 @@ function UserProfileEditView({ role = 'teacher' }) {
   const [profileForm, setProfileForm] = useState({
     name: user?.hoTen || (isTeacher ? defaultData.name : ''),
     email: user?.email || (isTeacher ? defaultData.email : ''),
-    phone: isTeacher ? (user?.soDienThoai || '0912 345 678') : (user?.soDienThoai || portalSql?.sqlOverview?.user?.phone || ''),
-    address: isTeacher ? 'Quận 1, TP. Hồ Chí Minh' : '',
-    dob: isTeacher ? '15/08/1988' : '',
-    // Dành cho giảng viên
-    title: isTeacher ? (defaultData.title || 'Giảng viên Chuyên gia TOEIC 985/990') : '',
-    bio: isTeacher ? 'Hơn 8 năm kinh nghiệm luyện thi TOEIC chuyên sâu 4 kỹ năng. Đã đào tạo hơn 3,500 học viên đạt mục tiêu 750+ và 850+.' : '',
-    // Dành cho học viên
+    phone: user?.soDienThoai || portalSql?.sqlOverview?.user?.phone || '',
+    title: isTeacher ? (defaultData.title || 'Giảng viên Chuyên gia TOEIC') : '',
     studentCode: derivedStudentCode,
     targetScore: studentTargetFromSql,
-    examDate: '',
-    notes: ''
   });
 
   // State đổi mật khẩu
@@ -3001,16 +3800,13 @@ function UserProfileEditView({ role = 'teacher' }) {
         });
       } else {
         const trimmedName = profileForm.name.trim();
-        const trimmedEmail = profileForm.email.trim();
         const trimmedPhone = profileForm.phone.trim();
         await studentPortalService.updateProfile({
           hoTen: trimmedName,
-          email: trimmedEmail,
           soDienThoai: trimmedPhone,
         });
         updateUser({
           hoTen: trimmedName,
-          email: trimmedEmail,
           soDienThoai: trimmedPhone,
         });
         await portalSql?.refreshSqlOverview?.();
@@ -3169,118 +3965,32 @@ function UserProfileEditView({ role = 'teacher' }) {
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">Địa chỉ Email (*)</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">Địa chỉ Email</label>
                 <input
                   type="email"
-                  required
+                  disabled
+                  title="Email đăng nhập được dùng để định danh tài khoản"
                   value={profileForm.email}
-                  onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900/60 text-slate-500 font-mono cursor-not-allowed"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">Số điện thoại (*)</label>
+                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">Số điện thoại</label>
                 <input
                   type="tel"
+                  placeholder="Nhập số điện thoại liên hệ..."
                   value={profileForm.phone}
                   onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
                 />
               </div>
-
-              <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">Ngày sinh</label>
-                <input
-                  type="text"
-                  value={profileForm.dob}
-                  onChange={(e) => setProfileForm({ ...profileForm, dob: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">Địa chỉ thường trú</label>
-                <input
-                  type="text"
-                  value={profileForm.address}
-                  onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
-                />
-              </div>
             </div>
 
-            {/* Các trường chuyên biệt */}
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
-              <h4 className="font-semibold text-xs uppercase text-slate-500 dark:text-slate-400 tracking-wider">
-                {isTeacher ? 'Hồ sơ chuyên môn giảng dạy' : 'Mục tiêu & Kế hoạch học tập'}
-              </h4>
-
-              {isTeacher ? (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                      Chức danh & Chứng chỉ TOEIC
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.title}
-                      onChange={(e) => setProfileForm({ ...profileForm, title: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                      Bio tóm tắt kinh nghiệm & phương pháp đào tạo
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={profileForm.bio}
-                      onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                      Mục tiêu điểm số TOEIC hướng đến
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.targetScore}
-                      onChange={(e) => setProfileForm({ ...profileForm, targetScore: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-blue-700 dark:text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                      Ngày dự kiến thi chứng chỉ IIG
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.examDate}
-                      onChange={(e) => setProfileForm({ ...profileForm, examDate: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                      Ghi chú / Kế hoạch cá nhân
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={profileForm.notes}
-                      onChange={(e) => setProfileForm({ ...profileForm, notes: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
-                    />
-                  </div>
-                </div>
-              )}
+            <div className="pt-2 text-[11px] text-slate-500 dark:text-slate-400">
+              {isTeacher
+                ? 'Họ và tên cùng số điện thoại được đồng bộ trực tiếp vào hồ sơ giảng viên trong SQL Server.'
+                : `Mã học viên: ${profileForm.studentCode}${profileForm.targetScore ? ` • Mục tiêu lớp hiện tại: ${profileForm.targetScore}` : ''}`}
             </div>
 
             <div className="pt-3 flex justify-end">
@@ -4175,7 +4885,7 @@ function StudentCheckoutView({ setTab }) {
                   <input
                     type="text"
                     value={couponCode}
-                    placeholder="Nhập mã giảm giá (VD: TOEICMASTER2026)"
+                    placeholder="Nhập mã giảm giá (VD: TOEIC20, GIAM300K)"
                     onChange={(e) => {
                       setCouponCode(e.target.value);
                       setCouponApplied(false);
@@ -4255,6 +4965,17 @@ function StudentCheckoutView({ setTab }) {
 }
 
 // --- 4. Trình phát Bài học (Đọc chương & bài học từ dbo.chuong_khoa_hoc & dbo.noi_dung_khoa_hoc trong SQL Server) ---
+function getYoutubeEmbedUrl(rawUrl) {
+  const url = String(rawUrl || '').trim();
+  if (!url) return null;
+  if (/youtube\.com\/embed\//i.test(url)) return url;
+  const watchMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{6,})/i);
+  if (watchMatch?.[1]) {
+    return `https://www.youtube.com/embed/${watchMatch[1]}`;
+  }
+  return null;
+}
+
 function StudentCoursePlayerView() {
   const portalSql = usePortalSql();
   const toast = useToastContext();
@@ -4276,6 +4997,12 @@ function StudentCoursePlayerView() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentLessonId, setCurrentLessonId] = useState('');
   const [currentLesson, setCurrentLesson] = useState('');
+  const [togglingComplete, setTogglingComplete] = useState(false);
+  const [lessonNotes, setLessonNotes] = useState([]);
+  const [loadingNotes, setLoadingNotes] = useState(false);
+  const [noteInput, setNoteInput] = useState('');
+  const [noteTimestamp, setNoteTimestamp] = useState('00:00');
+  const [savingNote, setSavingNote] = useState(false);
 
   const allLessons = chapters.flatMap((c) => c.lessons || []);
   const activeLessonObj =
@@ -4296,6 +5023,76 @@ function StudentCoursePlayerView() {
       setCurrentLesson(allLessons[0].title);
     }
   }, [activeCourseId, chapters.length, allLessons.length]);
+
+  const loadLessonNotes = useCallback(async () => {
+    if (!activeCourseId || !activeLessonObj?.id) {
+      setLessonNotes([]);
+      return;
+    }
+    try {
+      setLoadingNotes(true);
+      const res = await studentPortalService.getLessonNotes(activeCourseId, activeLessonObj.id);
+      const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      setLessonNotes(list);
+    } catch {
+      setLessonNotes([]);
+    } finally {
+      setLoadingNotes(false);
+    }
+  }, [activeCourseId, activeLessonObj?.id]);
+
+  useEffect(() => {
+    loadLessonNotes();
+  }, [loadLessonNotes]);
+
+  const handleToggleLessonComplete = async () => {
+    if (!activeCourseId || !activeLessonObj?.id || togglingComplete) return;
+    setTogglingComplete(true);
+    try {
+      if (activeLessonObj.completed) {
+        await studentPortalService.uncompleteLesson(activeCourseId, activeLessonObj.id);
+        toast?.info?.('Đã bỏ đánh dấu hoàn thành bài học.');
+      } else {
+        await studentPortalService.completeLesson(activeCourseId, activeLessonObj.id);
+        toast?.success?.('Đã hoàn thành bài học!');
+      }
+      await portalSql?.refreshSqlOverview?.();
+    } catch (err) {
+      toast?.error?.(err?.message || 'Không thể cập nhật tiến độ bài học');
+    } finally {
+      setTogglingComplete(false);
+    }
+  };
+
+  const handleAddLessonNote = async (e) => {
+    e.preventDefault();
+    if (!activeCourseId || !activeLessonObj?.id || !noteInput.trim() || savingNote) return;
+    setSavingNote(true);
+    try {
+      await studentPortalService.addLessonNote(activeCourseId, activeLessonObj.id, {
+        noiDung: noteInput.trim(),
+        mocThoiGian: noteTimestamp.trim() || '00:00',
+      });
+      setNoteInput('');
+      toast?.success?.('Đã lưu ghi chú cá nhân.');
+      await loadLessonNotes();
+    } catch (err) {
+      toast?.error?.(err?.message || 'Không thể lưu ghi chú.');
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handleDeleteLessonNote = async (noteId) => {
+    if (!activeCourseId || !activeLessonObj?.id || !noteId) return;
+    try {
+      await studentPortalService.deleteLessonNote(activeCourseId, activeLessonObj.id, noteId);
+      await loadLessonNotes();
+      toast?.info?.('Đã xóa ghi chú.');
+    } catch (err) {
+      toast?.error?.(err?.message || 'Không thể xóa ghi chú.');
+    }
+  };
 
   if (enrolledCourses.length === 0) {
     return (
@@ -4353,8 +5150,29 @@ function StudentCoursePlayerView() {
             {activeLessonObj?.title || activeCourse?.title || 'Nội dung khóa học'}
           </h2>
         </div>
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="text-xs px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {activeLessonObj?.id && (
+            <button
+              type="button"
+              disabled={togglingComplete}
+              onClick={handleToggleLessonComplete}
+              className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                activeLessonObj.completed
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-blue-700 text-white hover:bg-blue-800'
+              }`}
+            >
+              <CheckCircle className="w-3.5 h-3.5" />
+              <span>
+                {togglingComplete
+                  ? 'Đang lưu...'
+                  : activeLessonObj.completed
+                    ? 'Đã hoàn thành'
+                    : 'Đánh dấu hoàn thành'}
+              </span>
+            </button>
+          )}
+          <span className="text-xs px-2.5 py-1.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold tabular-nums">
             Tiến độ: {activeCourse?.progress ?? 0}%
           </span>
         </div>
@@ -4366,12 +5184,25 @@ function StudentCoursePlayerView() {
           <div className="bg-slate-950 rounded-xl overflow-hidden aspect-video max-h-[360px] sm:max-h-[400px] lg:max-h-[430px] w-full relative flex items-center justify-center border border-slate-800">
             {(() => {
               if (activeLessonObj?.videoUrl) {
+                const ytEmbedUrl = getYoutubeEmbedUrl(activeLessonObj.videoUrl);
+                if (ytEmbedUrl) {
+                  return (
+                    <iframe
+                      key={`${activeLessonObj.id}_${ytEmbedUrl}`}
+                      title={activeLessonObj.title || 'Bài giảng video'}
+                      src={ytEmbedUrl}
+                      className="w-full h-full border-0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  );
+                }
                 return (
                   <video
                     key={`${activeLessonObj.id}_${activeLessonObj.videoUrl}`}
                     controls
                     className="w-full h-full object-contain bg-black"
-                    src={activeLessonObj.videoUrl}
+                    src={resolveBackendAssetUrl(activeLessonObj.videoUrl)}
                   />
                 );
               }
@@ -4396,12 +5227,27 @@ function StudentCoursePlayerView() {
                     {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 ml-0.5 fill-white" />}
                   </button>
                   <p className="text-xs sm:text-sm font-medium text-slate-300">
-                    {isPlaying ? 'Đang phát bài giảng...' : 'Bài giảng này chưa có liên kết video trực tiếp'}
+                    {activeLessonObj?.contentType === 'bai doc'
+                      ? 'Bài đọc hiểu / Tài liệu văn bản (xem nội dung bên dưới)'
+                      : isPlaying
+                        ? 'Đang phát bài giảng...'
+                        : 'Bài giảng này chưa có liên kết video trực tiếp'}
                   </p>
                 </div>
               );
             })()}
           </div>
+
+          {activeLessonObj?.contentText && (
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Nội dung bài học
+              </h4>
+              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
+                {activeLessonObj.contentText}
+              </p>
+            </div>
+          )}
 
           {/* Tài liệu đính kèm bài giảng (chỉ hiện khi bài học có tài liệu thật) */}
           {activeLessonObj?.attachment && (
@@ -4417,15 +5263,16 @@ function StudentCoursePlayerView() {
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">Tài liệu đính kèm bài giảng</p>
                 </div>
               </div>
-              {/^https?:\/\//i.test(activeLessonObj.attachment) ? (
+              {/^(https?:\/\/|\/uploads\/)/i.test(activeLessonObj.attachment) ? (
                 <a
-                  href={activeLessonObj.attachment}
+                  href={resolveBackendAssetUrl(activeLessonObj.attachment)}
                   target="_blank"
                   rel="noreferrer"
+                  download
                   className="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Mở tài liệu</span>
+                  <span>Tải / Mở tài liệu</span>
                 </a>
               ) : (
                 <button
@@ -4436,6 +5283,70 @@ function StudentCoursePlayerView() {
                   <Download className="w-3.5 h-3.5" />
                   <span>Xem tên file</span>
                 </button>
+              )}
+            </div>
+          )}
+
+          {/* Ghi chú cá nhân bài học (dbo.ghi_chu_bai_hoc) */}
+          {activeLessonObj?.id && (
+            <div className="p-4 sm:p-5 bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-white">
+                  Ghi chú cá nhân của bạn ({lessonNotes.length})
+                </h4>
+              </div>
+              <form onSubmit={handleAddLessonNote} className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={noteTimestamp}
+                  onChange={(e) => setNoteTimestamp(e.target.value)}
+                  placeholder="00:00"
+                  maxLength={20}
+                  className="w-full sm:w-24 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono"
+                />
+                <input
+                  type="text"
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  placeholder="Thêm ghi chú kiến thức quan trọng tại bài học này..."
+                  className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={savingNote || !noteInput.trim()}
+                  className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-50 text-white text-xs font-semibold shrink-0"
+                >
+                  {savingNote ? 'Đang lưu...' : 'Lưu ghi chú'}
+                </button>
+              </form>
+              {loadingNotes ? (
+                <p className="text-xs text-slate-500">Đang tải ghi chú...</p>
+              ) : lessonNotes.length === 0 ? (
+                <p className="text-xs text-slate-500 dark:text-slate-400">Chưa có ghi chú nào cho bài học này.</p>
+              ) : (
+                <div className="space-y-2 max-h-52 overflow-y-auto">
+                  {lessonNotes.map((note) => (
+                    <div
+                      key={note.id}
+                      className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-2 text-xs"
+                    >
+                      <div className="space-y-0.5 min-w-0">
+                        <span className="inline-block font-mono text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                          {note.timestamp || '00:00'}
+                        </span>
+                        <p className="text-slate-800 dark:text-slate-200 whitespace-pre-wrap">{note.content}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteLessonNote(note.id)}
+                        className="p-1 text-slate-400 hover:text-rose-600 shrink-0"
+                        title="Xóa ghi chú"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           )}
@@ -4465,15 +5376,9 @@ function StudentCoursePlayerView() {
                     return (
                       <div
                         key={les.id}
-                        onClick={async () => {
+                        onClick={() => {
                           setCurrentLessonId(les.id);
                           setCurrentLesson(les.title);
-                          try {
-                            await studentPortalService.completeLesson(chap.courseId || activeCourseId, les.id);
-                            await portalSql?.refreshSqlOverview?.();
-                          } catch (err) {
-                            toast?.error?.(err?.message || 'Không thể lưu tiến độ bài học');
-                          }
                         }}
                         className={`p-2.5 rounded-lg border cursor-pointer flex items-center justify-between gap-2.5 text-xs transition-colors ${isCurrent
                           ? 'border-blue-700 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
@@ -4510,6 +5415,7 @@ function StudentCoursePlayerView() {
 // --- 5. Phòng thi & Làm bài (Exam / Quiz có sticky timer trên mobile) ---
 function StudentExamQuizView() {
   const toast = useToastContext();
+  const [modeTab, setModeTab] = useState('ets'); // 'ets' | 'quiz' | 'scores'
   const [examStatus, setExamStatus] = useState('in_progress');
   const [timeLeft, setTimeLeft] = useState(7200);
   const [etsTest, setEtsTest] = useState(null);
@@ -4517,6 +5423,20 @@ function StudentExamQuizView() {
   const [submittingTest, setSubmittingTest] = useState(false);
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [examResult, setExamResult] = useState(null);
+  const autoSubmittedRef = useRef(false);
+
+  // Quiz state
+  const [quizzes, setQuizzes] = useState([]);
+  const [loadingQuizzes, setLoadingQuizzes] = useState(false);
+  const [activeQuiz, setActiveQuiz] = useState(null);
+  const [quizAnswers, setQuizAnswers] = useState({});
+  const [submittingQuiz, setSubmittingQuiz] = useState(false);
+  const [quizResult, setQuizResult] = useState(null);
+
+  // Scores history state
+  const [quizScores, setQuizScores] = useState([]);
+  const [examScores, setExamScores] = useState([]);
+  const [loadingScores, setLoadingScores] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -4528,6 +5448,7 @@ function StudentExamQuizView() {
         if (mounted && data?.id) {
           setEtsTest(data);
           setTimeLeft(Number(data.timeLimitMinutes || 120) * 60);
+          autoSubmittedRef.current = false;
         }
       } catch (err) {
         toast?.error?.(err?.message || 'Không thể tải đề thi thử lúc này');
@@ -4538,13 +5459,77 @@ function StudentExamQuizView() {
     return () => { mounted = false; };
   }, []);
 
+  const loadQuizzes = useCallback(async () => {
+    try {
+      setLoadingQuizzes(true);
+      const res = await studentPortalService.getAvailableQuizzes();
+      const rows = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      setQuizzes(rows);
+    } catch {
+      setQuizzes([]);
+    } finally {
+      setLoadingQuizzes(false);
+    }
+  }, []);
+
+  const loadScores = useCallback(async () => {
+    try {
+      setLoadingScores(true);
+      const [qRes, eRes] = await Promise.all([
+        studentPortalService.getMyScores(),
+        studentPortalService.getMyExamScores(),
+      ]);
+      setQuizScores(Array.isArray(qRes?.data) ? qRes.data : Array.isArray(qRes) ? qRes : []);
+      setExamScores(Array.isArray(eRes?.data) ? eRes.data : Array.isArray(eRes) ? eRes : []);
+    } catch {
+      // ignore
+    } finally {
+      setLoadingScores(false);
+    }
+  }, []);
+
   useEffect(() => {
-    if (examStatus !== 'in_progress') return;
+    if (modeTab === 'quiz') loadQuizzes();
+    if (modeTab === 'scores') loadScores();
+  }, [modeTab, loadQuizzes, loadScores]);
+
+  const handleSubmitEts = useCallback(async (isAuto = false) => {
+    if (submittingTest || !etsTest?.id) return;
+    try {
+      setSubmittingTest(true);
+      const res = await studentPortalService.submitEtsTest(etsTest.id, selectedAnswers);
+      setExamResult(res?.data || res);
+      setExamStatus('submitted');
+      toast?.success?.(isAuto ? 'Hết giờ làm bài! Hệ thống đã tự động nộp bài và chấm điểm.' : 'Đã nộp bài và lưu điểm!');
+    } catch (err) {
+      toast?.error?.(err?.message || 'Không thể nộp bài thi');
+    } finally {
+      setSubmittingTest(false);
+    }
+  }, [etsTest?.id, selectedAnswers, submittingTest, toast]);
+
+  useEffect(() => {
+    if (examStatus !== 'in_progress' || modeTab !== 'ets' || !etsTest?.id) return;
     const timer = setInterval(() => {
       setTimeLeft(prev => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [examStatus]);
+  }, [examStatus, modeTab, etsTest?.id]);
+
+  useEffect(() => {
+    if (
+      examStatus === 'in_progress' &&
+      modeTab === 'ets' &&
+      etsTest?.id &&
+      timeLeft === 0 &&
+      !loadingTest &&
+      !submittingTest &&
+      !autoSubmittedRef.current
+    ) {
+      autoSubmittedRef.current = true;
+      handleSubmitEts(true);
+    }
+  }, [examStatus, modeTab, etsTest?.id, timeLeft, loadingTest, submittingTest, handleSubmitEts]);
 
   const formatTimer = (sec) => {
     const m = Math.floor(sec / 60);
@@ -4552,9 +5537,241 @@ function StudentExamQuizView() {
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  const reachedMaxAttempts =
+    etsTest?.maxAttempts && examResult?.attempt && Number(examResult.attempt) >= Number(etsTest.maxAttempts);
+
   return (
     <div className="space-y-5">
-      {examStatus === 'submitted' ? (
+      {/* Sub-tabs */}
+      <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-[#111827] p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+        {[
+          { id: 'ets', label: 'Thi thử ETS Mock Test' },
+          { id: 'quiz', label: 'Luyện tập Quiz theo bài học' },
+          { id: 'scores', label: 'Lịch sử điểm số' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setModeTab(tab.id)}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+              modeTab === tab.id
+                ? 'bg-blue-700 text-white'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {modeTab === 'quiz' ? (
+        <div className="space-y-4">
+          {activeQuiz ? (
+            <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">{activeQuiz.title}</h3>
+                  <p className="text-xs text-slate-500">
+                    {activeQuiz.questions?.length || 0} câu hỏi • Thời gian tham khảo {activeQuiz.timeLimitMinutes || 15} phút
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveQuiz(null);
+                    setQuizAnswers({});
+                    setQuizResult(null);
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold"
+                >
+                  Quay lại danh sách Quiz
+                </button>
+              </div>
+
+              {quizResult ? (
+                <div className="p-6 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-center space-y-3">
+                  <p className="text-xs font-semibold uppercase text-emerald-700 dark:text-emerald-400">Kết quả làm bài</p>
+                  <p className="text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+                    {quizResult.diem_so ?? quizResult.diem ?? 0} / 100 điểm
+                  </p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Trả lời đúng {quizResult.so_cau_dung ?? 0}/{quizResult.tong_so_cau ?? activeQuiz.questions.length} câu • Lần thứ {quizResult.lan_lam_thu ?? 1}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuizAnswers({});
+                      setQuizResult(null);
+                    }}
+                    className="px-4 py-2 rounded-lg bg-blue-700 text-white text-xs font-semibold"
+                  >
+                    Làm lại bài Quiz
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {(activeQuiz.questions || []).map((q, qIdx) => (
+                    <div key={q.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+                      <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">
+                        Câu {qIdx + 1}: {q.text}
+                      </p>
+                      <div className="space-y-2">
+                        {(q.choices || []).map((choice) => {
+                          const isSelected = String(quizAnswers[q.id] || '').toLowerCase() === String(choice.id).toLowerCase();
+                          return (
+                            <button
+                              key={choice.id}
+                              type="button"
+                              onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: choice.id }))}
+                              className={`w-full text-left p-2.5 rounded-lg border text-xs sm:text-sm transition-colors ${
+                                isSelected
+                                  ? 'border-blue-700 bg-blue-50/70 dark:bg-blue-950/40 font-semibold text-blue-900 dark:text-blue-200'
+                                  : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                              }`}
+                            >
+                              {choice.text}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={submittingQuiz}
+                      onClick={async () => {
+                        try {
+                          setSubmittingQuiz(true);
+                          const res = await studentPortalService.submitExam(activeQuiz.id, quizAnswers);
+                          const sub = res?.data?.submission || res?.submission || res?.data || res;
+                          setQuizResult(sub);
+                          toast?.success?.('Đã chấm điểm Quiz thành công!');
+                          loadQuizzes();
+                        } catch (err) {
+                          toast?.error?.(err?.message || 'Không thể nộp bài Quiz');
+                        } finally {
+                          setSubmittingQuiz(false);
+                        }
+                      }}
+                      className="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold"
+                    >
+                      {submittingQuiz ? 'Đang chấm điểm...' : 'Nộp bài Quiz'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">Danh sách Quiz luyện tập</h3>
+                <span className="text-xs text-slate-500">{quizzes.length} bài quiz</span>
+              </div>
+              {loadingQuizzes ? (
+                <p className="text-xs text-slate-500">Đang tải danh sách bài Quiz...</p>
+              ) : quizzes.length === 0 ? (
+                <p className="text-xs text-slate-500">Hiện chưa có bài Quiz khả dụng cho khóa học của bạn.</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {quizzes.map((qz) => (
+                    <div
+                      key={qz.id}
+                      className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400">
+                          {qz.courseTitle || 'Luyện tập chung'}
+                        </span>
+                        <h4 className="font-semibold text-sm text-slate-900 dark:text-white">{qz.title}</h4>
+                        <p className="text-xs text-slate-500">
+                          {qz.questionCount} câu hỏi • {qz.timeLimitMinutes} phút
+                          {qz.lastScore != null ? ` • Điểm gần nhất: ${qz.lastScore}` : ''}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const res = await studentPortalService.getQuiz(qz.id);
+                            setActiveQuiz(res?.data || res);
+                            setQuizAnswers({});
+                            setQuizResult(null);
+                          } catch (err) {
+                            toast?.error?.(err?.message || 'Không thể tải đề Quiz');
+                          }
+                        }}
+                        className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold w-fit"
+                      >
+                        Làm bài ngay
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      ) : modeTab === 'scores' ? (
+        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">Lịch sử điểm thi & Quiz</h3>
+          {loadingScores ? (
+            <p className="text-xs text-slate-500">Đang tải lịch sử điểm số...</p>
+          ) : (
+            <div className="space-y-5">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                  Bài thi ETS Mock Test ({examScores.length})
+                </h4>
+                {examScores.length === 0 ? (
+                  <p className="text-xs text-slate-500">Chưa có bài thi ETS nào được nộp.</p>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg">
+                    {examScores.map((s) => (
+                      <div key={s.id} className="p-3 flex items-center justify-between text-xs">
+                        <div>
+                          <p className="font-semibold text-slate-900 dark:text-white">{s.tieu_de}</p>
+                          <p className="text-slate-500">
+                            Lần thứ {s.lan_lam_thu} • {s.ngay_nop ? new Date(s.ngay_nop).toLocaleString('vi-VN') : ''}
+                          </p>
+                        </div>
+                        <span className="font-bold text-blue-700 dark:text-blue-400 text-sm tabular-nums">
+                          {s.diem_so} / 990
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                  Bài tập Quiz ({quizScores.length})
+                </h4>
+                {quizScores.length === 0 ? (
+                  <p className="text-xs text-slate-500">Chưa có bài Quiz nào được nộp.</p>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg">
+                    {quizScores.map((s) => (
+                      <div key={s.id} className="p-3 flex items-center justify-between text-xs">
+                        <div>
+                          <p className="font-semibold text-slate-900 dark:text-white">{s.tieu_de}</p>
+                          <p className="text-slate-500">
+                            Lần thứ {s.lan_lam_thu} • {s.ngay_nop ? new Date(s.ngay_nop).toLocaleString('vi-VN') : ''}
+                          </p>
+                        </div>
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400 text-sm tabular-nums">
+                          {s.diem_so} / 100
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : examStatus === 'submitted' ? (
         <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-10 max-w-2xl mx-auto space-y-5 text-center">
           <div className="w-14 h-14 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center mx-auto">
             <Award className="w-7 h-7" />
@@ -4588,17 +5805,24 @@ function StudentExamQuizView() {
             </p>
           )}
 
-          <button
-            onClick={() => {
-              setSelectedAnswers({});
-              setExamResult(null);
-              setTimeLeft(Number(etsTest?.timeLimitMinutes || 120) * 60);
-              setExamStatus('in_progress');
-            }}
-            className="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors"
-          >
-            Làm lại bài thi
-          </button>
+          {reachedMaxAttempts ? (
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+              Bạn đã sử dụng tối đa {etsTest.maxAttempts} lượt thi cho bài kiểm tra này.
+            </p>
+          ) : (
+            <button
+              onClick={() => {
+                setSelectedAnswers({});
+                setExamResult(null);
+                autoSubmittedRef.current = false;
+                setTimeLeft(Number(etsTest?.timeLimitMinutes || 120) * 60);
+                setExamStatus('in_progress');
+              }}
+              className="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors"
+            >
+              Làm lại bài thi
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-5">
@@ -4625,19 +5849,7 @@ function StudentExamQuizView() {
               </div>
               <button
                 disabled={submittingTest || !etsTest?.id}
-                onClick={async () => {
-                  try {
-                    setSubmittingTest(true);
-                    const res = await studentPortalService.submitEtsTest(etsTest.id, selectedAnswers);
-                    setExamResult(res?.data || res);
-                    setExamStatus('submitted');
-                    toast?.success?.('Đã nộp bài và lưu điểm!');
-                  } catch (err) {
-                    toast?.error?.(err?.message || 'Không thể nộp bài thi');
-                  } finally {
-                    setSubmittingTest(false);
-                  }
-                }}
+                onClick={() => handleSubmitEts(false)}
                 className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold transition-colors"
               >
                 {submittingTest ? 'Đang chấm...' : 'Nộp Bài'}
@@ -4757,15 +5969,37 @@ function StudentScheduleView() {
   const navigate = useNavigate();
   const sqlSchedules = portalSql?.sqlOverview?.schedules || [];
   const enrolledClasses = portalSql?.sqlOverview?.enrolledClasses || [];
-  const sqlClass = enrolledClasses[0] || null;
+  const [selectedClassFilter, setSelectedClassFilter] = useState('all');
 
-  const scheduleItems = sqlSchedules.map((s, idx) => ({
-    id: s.sessionNumber || idx + 1,
+  const activeClass =
+    enrolledClasses.find((c) => String(c.id) === String(selectedClassFilter)) ||
+    enrolledClasses[0] ||
+    null;
+
+  const filteredSchedules =
+    selectedClassFilter === 'all'
+      ? sqlSchedules
+      : sqlSchedules.filter((s) => String(s.classId || '') === String(selectedClassFilter));
+
+  const scheduleItems = filteredSchedules.map((s, idx) => ({
+    id: s.id || s.sessionNumber || idx + 1,
+    sessionNumber: s.sessionNumber || idx + 1,
     title: s.title,
     date: s.date,
     room: s.room,
+    onlineLink: s.onlineLink,
     status: s.status,
+    attendanceStatus: s.attendanceStatus,
   }));
+
+  const getAttendanceBadge = (statusText, rawAtt) => {
+    const raw = String(rawAtt || '').toLowerCase();
+    if (raw === 'co mat') return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300';
+    if (raw === 'di tre' || raw === 'co phep') return 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300';
+    if (raw === 'vang' || raw === 'vang mat') return 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300';
+    if (statusText === 'Hôm nay') return 'bg-blue-700 text-white';
+    return 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+  };
 
   return (
     <div className="space-y-5">
@@ -4776,7 +6010,7 @@ function StudentScheduleView() {
         </p>
       </div>
 
-      {!sqlClass && scheduleItems.length === 0 ? (
+      {enrolledClasses.length === 0 && scheduleItems.length === 0 ? (
         <div className="bg-white dark:bg-[#111827] rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center space-y-3">
           <Calendar className="w-8 h-8 text-blue-700 dark:text-blue-400 mx-auto" />
           <p className="text-base font-bold text-slate-900 dark:text-white">
@@ -4795,72 +6029,122 @@ function StudentScheduleView() {
           </button>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-            <div className="space-y-1">
-              <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-                Lớp đang theo học
-              </span>
-              <h4 className="font-bold text-base sm:text-lg text-slate-900 dark:text-white">
-                {sqlClass?.name || 'Lớp học của bạn'}
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {sqlClass?.schedule ? `Lịch học: ${sqlClass.schedule}` : 'Lịch học chi tiết từng buổi bên dưới'}
-              </p>
+        <div className="space-y-4">
+          {enrolledClasses.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              {enrolledClasses.map((cls) => (
+                <div
+                  key={cls.id}
+                  onClick={() =>
+                    setSelectedClassFilter((prev) =>
+                      String(prev) === String(cls.id) ? 'all' : cls.id
+                    )
+                  }
+                  className={`cursor-pointer rounded-xl border p-4 transition-colors space-y-1.5 ${
+                    String(selectedClassFilter) === String(cls.id)
+                      ? 'border-blue-700 bg-blue-50/50 dark:bg-blue-950/30'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="text-[11px] font-semibold uppercase text-blue-700 dark:text-blue-400">
+                        {cls.courseTitle || 'Lớp học đang theo học'}
+                      </span>
+                      <h4 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                        {cls.name}
+                      </h4>
+                    </div>
+                    {cls.attendanceRate != null && (
+                      <span className="text-[11px] px-2.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold shrink-0">
+                        Chuyên cần: {cls.attendanceRate}%
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {cls.teacher ? `GV: ${cls.teacher} • ` : ''}
+                    {cls.schedule || 'Xem lịch từng buổi bên dưới'}
+                  </p>
+                </div>
+              ))}
             </div>
-            {sqlClass?.attendanceRate != null && (
-              <div className="self-start sm:self-auto">
-                <span className="text-xs px-3 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold shrink-0">
-                  Chuyên cần: {sqlClass.attendanceRate}%
-                </span>
-              </div>
-            )}
-          </div>
+          )}
 
-          {scheduleItems.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-              Lớp học chưa có buổi học nào được lên lịch.
+          <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="space-y-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                  Lịch học chi tiết
+                </span>
+                <h4 className="font-bold text-base sm:text-lg text-slate-900 dark:text-white">
+                  {selectedClassFilter === 'all'
+                    ? 'Tất cả buổi học của bạn'
+                    : activeClass?.name || 'Lớp học của bạn'}
+                </h4>
+              </div>
+              {enrolledClasses.length > 1 && (
+                <select
+                  value={selectedClassFilter}
+                  onChange={(e) => setSelectedClassFilter(e.target.value)}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+                >
+                  <option value="all">Tất cả lớp ({sqlSchedules.length} buổi)</option>
+                  {enrolledClasses.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
-          ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {scheduleItems.map((s) => {
-                const isToday = s.status === 'Hôm nay';
-                return (
+
+            {scheduleItems.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                Chưa có buổi học nào được lên lịch.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {scheduleItems.map((s) => (
                   <div
                     key={s.id}
-                    className={`py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isToday ? 'bg-blue-50/40 dark:bg-blue-950/20 -mx-3 px-3 rounded-lg' : ''}`}
+                    className="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-start gap-3.5">
-                      <div
-                        className={`w-9 h-9 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 ${isToday
-                          ? 'bg-blue-700 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                          }`}
-                      >
-                        #{s.id}
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center font-semibold text-xs shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                        #{s.sessionNumber}
                       </div>
-                      <div className="space-y-0.5">
+                      <div className="space-y-1">
                         <span className="text-xs font-semibold text-blue-700 dark:text-blue-400">
-                          Buổi #{s.id} • {s.date}
+                          Buổi #{s.sessionNumber} • {s.date}
                         </span>
                         <h5 className="font-semibold text-sm text-slate-900 dark:text-white">{s.title}</h5>
-                        {s.room && <p className="text-xs text-slate-500 dark:text-slate-400">{s.room}</p>}
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                          {s.room && <span>Phòng: {s.room}</span>}
+                          {s.onlineLink && /^https?:\/\//i.test(s.onlineLink) && (
+                            <a
+                              href={s.onlineLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold text-blue-700 dark:text-blue-400 hover:underline"
+                            >
+                              <Video className="w-3.5 h-3.5" />
+                              Vào lớp trực tuyến
+                            </a>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <span
-                      className={`self-start sm:self-auto px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 ${isToday
-                        ? 'bg-blue-700 text-white'
-                        : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                        }`}
+                      className={`self-start sm:self-auto px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 ${getAttendanceBadge(s.status, s.attendanceStatus)}`}
                     >
-                      {isToday ? <Clock className="w-3.5 h-3.5" /> : <CheckCircle className="w-3.5 h-3.5" />}
+                      {s.attendanceStatus === 'co mat' ? <CheckCircle className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
                       <span>{s.status}</span>
                     </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -4868,11 +6152,20 @@ function StudentScheduleView() {
 }
 
 // --- 7. Chứng chỉ & Đánh giá (Tự động lưu đánh giá sao vào dbo.danh_gia_khoa_hoc trong SQL Server) ---
+function escapeHtmlText(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function StudentCertificatesView() {
+  const { user } = useAuth();
   const portalSql = usePortalSql();
   const toast = useToastContext();
   const sqlCerts = portalSql?.sqlOverview?.certificates || [];
-  const cert = sqlCerts[0] || null;
   const enrolledCourses = portalSql?.sqlOverview?.enrolledCourses || [];
   const completedCourses = enrolledCourses.filter((course) => course.status === 'hoan thanh');
   const [reviewCourseId, setReviewCourseId] = useState('');
@@ -4883,6 +6176,22 @@ function StudentCertificatesView() {
     (course) => String(course.id) === String(reviewCourseId)
   ) || completedCourses[0];
 
+  const handlePrintCertificate = (certItem) => {
+    const win = window.open('', '_blank', 'width=900,height=650');
+    if (!win) {
+      toast?.warning?.('Trình duyệt đang chặn cửa sổ bật lên. Vui lòng cho phép popup để in chứng chỉ.');
+      return;
+    }
+    const studentName = escapeHtmlText(user?.hoTen || 'Học viên TOEIC Master');
+    const courseName = escapeHtmlText(certItem.course || certItem.courseName || 'Khóa học TOEIC');
+    const certCode = escapeHtmlText(certItem.code || certItem.certificateNumber || '');
+    const issueDate = escapeHtmlText(certItem.issuedDate || certItem.issueDate || '');
+    win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Chứng Chỉ ${certCode}</title>
+      <style>body{font-family:Georgia,serif;background:#f8fafc;margin:0;padding:40px;color:#0f172a}.card{max-width:760px;margin:0 auto;background:#fff;border:8px double #1d4ed8;padding:48px;text-align:center}h1{color:#1d4ed8;margin:0 0 8px;letter-spacing:2px;font-size:28px}.name{font-size:32px;font-weight:700;color:#0f172a;margin:20px 0}.meta{margin-top:32px;display:flex;justify-content:space-between;font-size:13px;font-family:sans-serif;color:#475569;border-top:1px solid #cbd5e1;padding-top:16px}@media print{body{background:#fff;padding:0}}</style>
+      </head><body><div class="card"><div style="font-size:13px;font-family:sans-serif;color:#475569;text-transform:uppercase;letter-spacing:2px">TOEIC MASTER TRAINING CENTER</div><h1>GIẤY CHỨNG NHẬN HOÀN THÀNH</h1><p style="font-family:sans-serif;color:#64748b">Trân trọng chứng nhận học viên</p><div class="name">${studentName}</div><p style="font-family:sans-serif">Đã hoàn thành xuất sắc chương trình đào tạo</p><h2 style="margin:12px 0;color:#1e293b">${courseName}</h2><div class="meta"><span>Mã chứng chỉ: <strong>${certCode}</strong></span><span>Ngày cấp: <strong>${issueDate}</strong></span></div></div><script>window.onload=function(){window.print();}</script></body></html>`);
+    win.document.close();
+  };
+
   return (
     <div className="space-y-5">
       <div>
@@ -4890,55 +6199,61 @@ function StudentCertificatesView() {
           Chứng Chỉ Khóa Học & Đánh Giá
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Tải về chứng chỉ hoàn thành khóa học và gửi nhận xét
+          Xem, in chứng chỉ hoàn thành khóa học và gửi nhận xét
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5">
-          {cert ? (
-            <>
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 flex items-center justify-center shrink-0">
-                  <Award className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
-                    {cert.status === 'het han' ? 'Đã hết hạn' : cert.status === 'bi thu hoi' ? 'Đã thu hồi' : 'Đã cấp'}
-                  </span>
-                  <h4 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white mt-1">
-                    {cert.course || cert.courseName}
-                  </h4>
-                </div>
-              </div>
-
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800 text-xs font-mono">
-                <div className="flex justify-between py-2.5">
-                  <span className="text-slate-500 dark:text-slate-400">Mã chứng chỉ</span>
-                  <strong className="text-slate-900 dark:text-slate-100">{cert.code || cert.certificateNumber}</strong>
-                </div>
-                <div className="flex justify-between py-2.5">
-                  <span className="text-slate-500 dark:text-slate-400">Ngày cấp</span>
-                  <strong className="text-slate-900 dark:text-slate-100">{cert.issuedDate || cert.issueDate}</strong>
-                </div>
-                {cert.expiryDate && (
-                  <div className="flex justify-between py-2.5">
-                    <span className="text-slate-500 dark:text-slate-400">Ngày hết hạn</span>
-                    <strong className="text-slate-900 dark:text-slate-100">{cert.expiryDate}</strong>
-                  </div>
-                )}
-              </div>
-
-              <button
-                onClick={() => toast.info('Bản PDF tải về đang được hoàn thiện; mã chứng chỉ của bạn đã được lưu trên hệ thống.')}
-                className="w-full py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2"
+        <div className="space-y-4">
+          {sqlCerts.length > 0 ? (
+            sqlCerts.map((cert) => (
+              <div
+                key={cert.id || cert.code}
+                className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5"
               >
-                <Download className="w-4 h-4" />
-                <span>Tải Chứng Chỉ (PDF)</span>
-              </button>
-            </>
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800 flex items-center justify-center shrink-0">
+                    <Award className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                      {cert.status === 'het han' ? 'Đã hết hạn' : cert.status === 'bi thu hoi' ? 'Đã thu hồi' : 'Đã cấp'}
+                    </span>
+                    <h4 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white mt-1">
+                      {cert.course || cert.courseName}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-100 dark:border-slate-800 text-xs font-mono">
+                  <div className="flex justify-between py-2.5">
+                    <span className="text-slate-500 dark:text-slate-400">Mã chứng chỉ</span>
+                    <strong className="text-slate-900 dark:text-slate-100">{cert.code || cert.certificateNumber}</strong>
+                  </div>
+                  <div className="flex justify-between py-2.5">
+                    <span className="text-slate-500 dark:text-slate-400">Ngày cấp</span>
+                    <strong className="text-slate-900 dark:text-slate-100">{cert.issuedDate || cert.issueDate}</strong>
+                  </div>
+                  {cert.expiryDate && (
+                    <div className="flex justify-between py-2.5">
+                      <span className="text-slate-500 dark:text-slate-400">Ngày hết hạn</span>
+                      <strong className="text-slate-900 dark:text-slate-100">{cert.expiryDate}</strong>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handlePrintCertificate(cert)}
+                  className="w-full py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>In / Lưu PDF Chứng Chỉ</span>
+                </button>
+              </div>
+            ))
           ) : (
-            <div className="min-h-48 flex flex-col items-center justify-center text-center gap-2 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 p-5">
+            <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 min-h-48 flex flex-col items-center justify-center text-center gap-2">
               <Award className="w-7 h-7 text-amber-600 dark:text-amber-400" />
               <p className="font-semibold text-sm text-slate-800 dark:text-slate-200">
                 Bạn chưa được cấp chứng chỉ
