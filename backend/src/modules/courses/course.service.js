@@ -132,7 +132,7 @@ export const courseService = {
         trangThai: c.trang_thai,
         syllabus: courseChapters,
         perks: [
-          'Tài liệu & Đề thi lấy trực tiếp từ CSDL SQL Server',
+          'Tài liệu và đề thi bám sát nội dung khóa học',
           'Hỗ trợ giải đáp 24/7 từ Giảng viên phụ trách',
           'Cấp chứng chỉ hoàn thành khóa học chính thức',
         ],
