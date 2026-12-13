@@ -11,7 +11,7 @@ BEGIN
     ma_admin_xu_ly   UNIQUEIDENTIFIER NULL REFERENCES dbo.nguoi_dung(id),
     ngay_xu_ly       DATETIME2 NULL,
     CONSTRAINT ck_hoan_tien_so_tien CHECK (so_tien_hoan >= 0),
-    CONSTRAINT ck_hoan_tien_tt      CHECK (trang_thai IN (N'cho xu ly', N'da duyet', N'tu choi', N'da hoan tien'))
+    CONSTRAINT ck_hoan_tien_tt      CHECK (trang_thai IN (N'cho xu ly', N'da chap nhan', N'tu choi', N'da hoan tien'))
   );
 
   CREATE INDEX IX_yeu_cau_hoan_tien_hoc_vien_ngay

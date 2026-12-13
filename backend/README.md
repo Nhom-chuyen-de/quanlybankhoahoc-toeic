@@ -9,7 +9,7 @@ REST API cho giao diện React trong repository này. Dùng Express và SQL Serv
 3. Tạo tài khoản quản trị trong `dbo.nguoi_dung` với `vai_tro=N'quan tri vien'`, `trang_thai=N'dang hoat dong'` và `mat_khau_hash` là bcrypt hash. Có thể lấy hash bằng `node -e "import('bcryptjs').then(async b=>console.log(await b.hash('mat-khau-manh',12)))"` sau khi cài dependencies.
 4. Chạy `npm install` trong thư mục `backend`, sau đó `npm run dev`.
 
-API chạy ở `http://localhost:4000`. Endpoint nghiệp vụ cần `Authorization: Bearer <token>`. Đăng nhập tại `POST /api/admin/auth/login` với `{ "email", "password" }`.
+API chạy ở `http://localhost:5000` theo `PORT` mặc định trong `.env.example`. Endpoint nghiệp vụ cần `Authorization: Bearer <token>`. Đăng nhập tại `POST /api/admin/auth/login` với `{ "email", "password" }`.
 
 ## API
 
