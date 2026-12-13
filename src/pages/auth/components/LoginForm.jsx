@@ -125,7 +125,7 @@ export default function LoginForm({ onForgotPassword }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMockErrorBanner(null);
+    setLoginError('');
 
     const newErrors = {};
     if (!email.trim()) {
@@ -230,7 +230,7 @@ export default function LoginForm({ onForgotPassword }) {
           className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2"
         >
           <Ban className="w-4 h-4 shrink-0" />
-          <span>Tài khoản đã bị khóa. Vui lòng liên hệ ban quản trị để được hỗ trợ.</span>
+          <span>{loginError}</span>
         </div>
       )}
 

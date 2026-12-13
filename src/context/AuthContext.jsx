@@ -1,6 +1,7 @@
 // src/context/AuthContext.jsx
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { ROLES } from '../constants/roles';
+import { authService } from '../services/adminService';
 
 const AuthContext = createContext(null);
 
