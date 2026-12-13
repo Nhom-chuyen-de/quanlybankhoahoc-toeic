@@ -66,8 +66,8 @@ export async function getCourses(teacherId, options = {}) {
       whereClause += ` AND kh.danh_muc_id = @DanhMucId`;
     }
 
-    if (trangThai && typeof trangThai === 'string' && trangThai.trim()) {
-      request.input('TrangThai', sql.NVarChar(20), trangThai.trim());
+    if (effectiveStatus && typeof effectiveStatus === 'string' && effectiveStatus.trim()) {
+      request.input('TrangThai', sql.NVarChar(20), effectiveStatus.trim());
       whereClause += ` AND kh.trang_thai = @TrangThai`;
     }
 
