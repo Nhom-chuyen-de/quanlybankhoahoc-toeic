@@ -132,7 +132,6 @@ export default function MyNotificationsPage() {
             icon={CheckCheck}
             onClick={handleMarkAllRead}
             disabled={unreadCount === 0}
-            className="shadow-sm"
           >
             Đánh dấu tất cả đã đọc
           </Button>
@@ -140,27 +139,27 @@ export default function MyNotificationsPage() {
       />
 
       {/* Thanh Tabs và Ô tìm kiếm */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-700 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
         {/* Hai Tab: Tất cả (n) và Chưa đọc (n) */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('all')}
             className={`
-              relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200
+              relative flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150
               ${activeTab === 'all'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800'
+                ? 'bg-blue-700 text-white'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
               }
             `}
           >
             <Layers className="h-4 w-4" />
             <span>Tất cả</span>
             <span
-              className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+              className={`text-xs px-1.5 py-0.5 rounded-md font-semibold ${
                 activeTab === 'all'
                   ? 'bg-white/20 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                  : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
               }`}
             >
               {totalCount}
@@ -171,20 +170,20 @@ export default function MyNotificationsPage() {
             type="button"
             onClick={() => setActiveTab('unread')}
             className={`
-              relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200
+              relative flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-150
               ${activeTab === 'unread'
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800'
+                ? 'bg-blue-700 text-white'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
               }
             `}
           >
             <Bell className="h-4 w-4" />
             <span>Chưa đọc</span>
             <span
-              className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+              className={`text-xs px-1.5 py-0.5 rounded-md font-semibold ${
                 activeTab === 'unread'
                   ? 'bg-white/20 text-white'
-                  : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
+                  : 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
               }`}
             >
               {unreadCount}
@@ -194,19 +193,19 @@ export default function MyNotificationsPage() {
 
         {/* Ô tìm kiếm theo tiêu đề/nội dung */}
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm theo tiêu đề, nội dung..."
             className="
-              w-full pl-10 pr-4 py-2 text-sm rounded-xl
-              bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
-              border border-gray-300 dark:border-gray-700
-              placeholder-gray-400 dark:placeholder-gray-500
-              focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
-              shadow-sm transition-colors
+              w-full pl-10 pr-4 py-2 text-sm rounded-lg
+              bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100
+              border border-slate-300 dark:border-slate-700
+              placeholder-slate-400 dark:placeholder-slate-500
+              focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700
+              transition-colors
             "
           />
         </div>
@@ -249,10 +248,10 @@ export default function MyNotificationsPage() {
                   key={item.id}
                   onClick={() => handleRowClick(item)}
                   className={`
-                    group relative flex flex-col p-4 sm:p-5 transition-all duration-200 cursor-pointer
+                    group relative flex flex-col p-4 sm:p-5 transition-colors duration-150 cursor-pointer
                     ${isUnread
-                      ? 'bg-indigo-50/50 dark:bg-indigo-950/25 hover:bg-indigo-50/80 dark:hover:bg-indigo-950/40'
-                      : 'bg-white dark:bg-gray-800 hover:bg-gray-50/90 dark:hover:bg-gray-750'
+                      ? 'bg-blue-50/40 dark:bg-blue-950/20 hover:bg-blue-50/70 dark:hover:bg-blue-950/35'
+                      : 'bg-white dark:bg-[#111827] hover:bg-slate-50 dark:hover:bg-slate-800/40'
                     }
                   `}
                 >
@@ -260,9 +259,9 @@ export default function MyNotificationsPage() {
                     {/* Chấm xanh bên trái nếu chưa đọc */}
                     <div className="pt-1.5 shrink-0">
                       <span
-                        className={`inline-block w-2.5 h-2.5 rounded-full transition-all ${
+                        className={`inline-block w-2 h-2 rounded-full transition-colors ${
                           isUnread
-                            ? 'bg-indigo-600 ring-4 ring-indigo-100 dark:ring-indigo-900/50'
+                            ? 'bg-blue-700 dark:bg-blue-500'
                             : 'bg-transparent'
                         }`}
                       />
@@ -297,12 +296,12 @@ export default function MyNotificationsPage() {
                                 );
                               }}
                               title={item.read ? 'Đánh dấu chưa đọc' : 'Đánh dấu đã đọc'}
-                              className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-sm transition-colors"
+                              className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 transition-colors"
                             >
                               {item.read ? (
                                 <Mail className="h-4 w-4" />
                               ) : (
-                                <CheckCircle2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                                <CheckCircle2 className="h-4 w-4 text-blue-700 dark:text-blue-400" />
                               )}
                             </button>
 
@@ -315,7 +314,7 @@ export default function MyNotificationsPage() {
                                 setConfirmOpen(true);
                               }}
                               title="Xóa thông báo"
-                              className="p-1.5 rounded-lg text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-white dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 shadow-sm transition-colors"
+                              className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 transition-colors"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -361,14 +360,14 @@ export default function MyNotificationsPage() {
                                   <div className="flex items-center gap-1.5">
                                     <span>Độ ưu tiên:</span>
                                     <Badge
-                                      variant={
+                                      color={
                                         item.priority === 'Cao'
-                                          ? 'danger'
+                                          ? 'red'
                                           : item.priority === 'Trung bình'
-                                          ? 'warning'
-                                          : 'default'
+                                          ? 'yellow'
+                                          : 'gray'
                                       }
-                                      size="sm"
+                                      size="xs"
                                     >
                                       {item.priority}
                                     </Badge>
@@ -376,7 +375,7 @@ export default function MyNotificationsPage() {
                                 </>
                               )}
                               <span>•</span>
-                              <span className="text-indigo-600 dark:text-indigo-400 font-medium">
+                              <span className="text-blue-700 dark:text-blue-400 font-medium">
                                 {isUnread ? 'Vừa đánh dấu đã đọc' : 'Đã đọc'}
                               </span>
                             </div>
@@ -434,8 +433,8 @@ export default function MyNotificationsPage() {
                   className={`
                     w-8 h-8 rounded-lg text-sm font-medium transition-colors
                     ${p === currentPage
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300'
+                      ? 'bg-blue-700 text-white'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }
                   `}
                 >

@@ -46,20 +46,20 @@ const statusOptions = [
   { value: 'deleted', label: 'Đã xóa' },
 ];
 
-// Component render avatar với gradient màu sắc theo tên
+// Component render avatar với nền sắc độ trung tính theo tên
 function UserAvatar({ name, size = 'md', className = '' }) {
   const initials = name
     ? name.split(' ').slice(-2).map((w) => w[0]).join('').toUpperCase()
     : 'U';
   const colors = [
-    'from-indigo-500 to-purple-600',
-    'from-blue-500 to-cyan-600',
-    'from-teal-500 to-emerald-600',
-    'from-rose-500 to-pink-600',
-    'from-amber-500 to-orange-600',
+    'bg-blue-700',
+    'bg-slate-700',
+    'bg-emerald-700',
+    'bg-slate-600',
+    'bg-blue-800',
   ];
   const charCode = name ? name.charCodeAt(0) + name.length : 0;
-  const gradient = colors[charCode % colors.length];
+  const bgColor = colors[charCode % colors.length];
 
   const sizeClass = {
     sm: 'w-7 h-7 text-xs',
@@ -69,7 +69,7 @@ function UserAvatar({ name, size = 'md', className = '' }) {
 
   return (
     <div
-      className={`${sizeClass} rounded-full bg-gradient-to-br ${gradient} flex items-center justify-center text-white font-bold shrink-0 shadow-sm ${className}`}
+      className={`${sizeClass} rounded-full ${bgColor} flex items-center justify-center text-white font-semibold shrink-0 ${className}`}
     >
       {initials}
     </div>
@@ -352,10 +352,10 @@ export default function UsersPage() {
         >
           <UserAvatar name={row.name} size="md" />
           <div className="min-w-0">
-            <p className="font-semibold text-gray-900 dark:text-gray-100 text-sm group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">
+            <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors truncate">
               {row.name}
             </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 truncate flex items-center gap-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate flex items-center gap-1">
               <Mail className="h-3 w-3 inline shrink-0" />
               {row.email}
             </p>
@@ -413,14 +413,14 @@ export default function UsersPage() {
             <button
               title="Xem chi tiết"
               onClick={() => setDetailUser(row)}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
             >
               <Eye className="h-4 w-4" />
             </button>
             <button
               title="Chỉnh sửa thông tin"
               onClick={() => handleOpenEditModal(row)}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
             >
               <Pencil className="h-4 w-4" />
             </button>
@@ -428,7 +428,7 @@ export default function UsersPage() {
               <button
                 title="Đổi mật khẩu giảng viên"
                 onClick={() => handleOpenPasswordDialog(row)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
               >
                 <KeyRound className="h-4 w-4" />
               </button>
@@ -494,11 +494,11 @@ export default function UsersPage() {
       />
 
       {/* ─── BANNER CẢNH BÁO TĨNH ─────────────────────────────────────────── */}
-      <div className="flex items-start sm:items-center gap-3.5 px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 rounded-xl text-amber-900 dark:text-amber-200 text-sm shadow-sm">
+      <div className="flex items-start sm:items-center gap-3 px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-xl text-amber-900 dark:text-amber-200 text-sm">
         <div className="p-1.5 bg-amber-100 dark:bg-amber-900/60 rounded-lg shrink-0 text-amber-700 dark:text-amber-400">
-          <AlertTriangle className="h-5 w-5" />
+          <AlertTriangle className="h-4.5 w-4.5" style={{ width: '1.125rem', height: '1.125rem' }} />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 text-xs sm:text-sm">
           <span className="font-semibold text-amber-950 dark:text-amber-100">
             Quy định bảo vệ tài khoản quản trị:
           </span>{' '}
@@ -549,10 +549,10 @@ export default function UsersPage() {
 
       {/* ─── THANH THAO TÁC HÀNG LOẠT (BULK ACTIONS) ───────────────────────── */}
       {selectedIds.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 px-4 py-2.5 rounded-xl animate-fade-in shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 px-4 py-2.5 rounded-xl">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
-            <span className="text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+            <span className="w-2 h-2 rounded-full bg-blue-700 dark:bg-blue-400" />
+            <span className="text-sm font-semibold text-blue-900 dark:text-blue-200">
               Đã chọn {selectedIds.length} người dùng
             </span>
           </div>
@@ -644,7 +644,7 @@ export default function UsersPage() {
             <button
               type="button"
               onClick={handleSimulateErrors}
-              className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-medium"
+              className="text-xs text-blue-700 dark:text-blue-400 hover:underline flex items-center gap-1 font-medium"
             >
               <Sparkles className="h-3.5 w-3.5" /> Mô phỏng hiển thị lỗi form
             </button>
@@ -885,20 +885,20 @@ export default function UsersPage() {
         {detailUser && (
           <div className="space-y-6">
             {/* Header thông tin nhanh */}
-            <div className="flex items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700">
+            <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
               <UserAvatar name={detailUser.name} size="lg" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-bold text-base text-gray-900 dark:text-gray-100">
+                  <h3 className="font-semibold text-base text-slate-900 dark:text-slate-100">
                     {detailUser.name}
                   </h3>
                   <RoleBadge role={detailUser.role} size="xs" />
                   <StatusBadge status={detailUser.status} size="xs" />
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">
                   Mã ID: {detailUser.id}
                 </p>
-                <p className="text-xs text-gray-600 dark:text-gray-300 mt-0.5 truncate">
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate">
                   {detailUser.email}
                 </p>
               </div>
@@ -914,62 +914,62 @@ export default function UsersPage() {
                   content: (
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 gap-3 text-xs">
-                        <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
-                          <span className="text-gray-400 block mb-0.5">Số điện thoại</span>
-                          <span className="font-semibold text-gray-800 dark:text-gray-200">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
+                          <span className="text-slate-400 block mb-0.5">Số điện thoại</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
                             {detailUser.phone}
                           </span>
                         </div>
-                        <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
-                          <span className="text-gray-400 block mb-0.5">Giới tính</span>
-                          <span className="font-semibold text-gray-800 dark:text-gray-200">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
+                          <span className="text-slate-400 block mb-0.5">Giới tính</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
                             {detailUser.gender || 'Chưa rõ'}
                           </span>
                         </div>
-                        <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
-                          <span className="text-gray-400 block mb-0.5">Ngày sinh</span>
-                          <span className="font-semibold text-gray-800 dark:text-gray-200">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
+                          <span className="text-slate-400 block mb-0.5">Ngày sinh</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
                             {detailUser.dob || '—'}
                           </span>
                         </div>
-                        <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
-                          <span className="text-gray-400 block mb-0.5">Phương thức đăng nhập</span>
-                          <span className="font-semibold text-gray-800 dark:text-gray-200">
+                        <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60">
+                          <span className="text-slate-400 block mb-0.5">Phương thức đăng nhập</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
                             {detailUser.authProvider || 'Email/Password'}
                           </span>
                         </div>
                       </div>
 
-                      <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50 text-xs">
-                        <span className="text-gray-400 block mb-0.5 flex items-center gap-1">
+                      <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 text-xs">
+                        <span className="text-slate-400 block mb-0.5 flex items-center gap-1">
                           <MapPin className="h-3 w-3" /> Địa chỉ cư trú
                         </span>
-                        <span className="font-medium text-gray-800 dark:text-gray-200">
+                        <span className="font-medium text-slate-800 dark:text-slate-200">
                           {detailUser.address || 'Chưa cập nhật'}
                         </span>
                       </div>
 
-                      <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50 text-xs space-y-1.5">
+                      <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/60 text-xs space-y-1.5">
                         <div className="flex justify-between">
-                          <span className="text-gray-400">Ngày tạo tài khoản:</span>
-                          <span className="font-medium text-gray-700 dark:text-gray-300">{detailUser.createdAt}</span>
+                          <span className="text-slate-400">Ngày tạo tài khoản:</span>
+                          <span className="font-medium text-slate-700 dark:text-slate-300">{detailUser.createdAt}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-gray-400">Đăng nhập gần nhất:</span>
-                          <span className="font-medium text-gray-700 dark:text-gray-300">{detailUser.lastLogin}</span>
+                          <span className="text-slate-400">Đăng nhập gần nhất:</span>
+                          <span className="font-medium text-slate-700 dark:text-slate-300">{detailUser.lastLogin}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-gray-400">Địa chỉ IP gần nhất:</span>
-                          <span className="font-mono text-gray-700 dark:text-gray-300">{detailUser.lastLoginIp || '127.0.0.1'}</span>
+                          <span className="text-slate-400">Địa chỉ IP gần nhất:</span>
+                          <span className="font-mono text-slate-700 dark:text-slate-300">{detailUser.lastLoginIp || '127.0.0.1'}</span>
                         </div>
                       </div>
 
                       {detailUser.note && (
-                        <div className="p-3 rounded-lg bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-xs">
-                          <span className="font-semibold text-indigo-900 dark:text-indigo-200 block mb-1">
+                        <div className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 text-xs">
+                          <span className="font-semibold text-blue-900 dark:text-blue-200 block mb-1">
                             Ghi chú quản trị:
                           </span>
-                          <p className="text-indigo-800 dark:text-indigo-300 leading-relaxed">
+                          <p className="text-blue-800 dark:text-blue-300 leading-relaxed">
                             {detailUser.note}
                           </p>
                         </div>
@@ -985,31 +985,31 @@ export default function UsersPage() {
                   content: (
                     <div className="space-y-3">
                       {!detailUser.classes || detailUser.classes.length === 0 ? (
-                        <div className="py-8 text-center text-gray-400 text-xs">
+                        <div className="py-8 text-center text-slate-400 text-xs">
                           Chưa có thông tin lớp học nào.
                         </div>
                       ) : detailUser.role === 'teacher' ? (
                         detailUser.classes.map((cls) => (
                           <div
                             key={cls.id}
-                            className="p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-2 text-xs"
+                            className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 space-y-2 text-xs"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-sm">
+                                <h4 className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
                                   {cls.courseName}
                                 </h4>
-                                <span className="font-mono text-indigo-600 dark:text-indigo-400 font-medium">
+                                <span className="font-mono text-blue-700 dark:text-blue-400 font-medium">
                                   Mã lớp: {cls.classCode}
                                 </span>
                               </div>
                               <StatusBadge status={cls.status} size="xs" />
                             </div>
-                            <div className="grid grid-cols-2 gap-2 text-gray-500 dark:text-gray-400 pt-1 border-t border-gray-100 dark:border-gray-700">
+                            <div className="grid grid-cols-2 gap-2 text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-700">
                               <span>Sĩ số: <strong>{cls.studentsCount} học viên</strong></span>
                               <span>Khai giảng: <strong>{cls.startDate}</strong></span>
                             </div>
-                            <p className="text-gray-400 text-[11px]">
+                            <p className="text-slate-400 text-[11px]">
                               Lịch học: {cls.schedule}
                             </p>
                           </div>
@@ -1018,14 +1018,14 @@ export default function UsersPage() {
                         detailUser.classes.map((cls) => (
                           <div
                             key={cls.id}
-                            className="p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-2.5 text-xs"
+                            className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 space-y-2.5 text-xs"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-sm">
+                                <h4 className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
                                   {cls.courseName}
                                 </h4>
-                                <span className="text-gray-500">Giảng viên: {cls.teacher}</span>
+                                <span className="text-slate-500">Giảng viên: {cls.teacher}</span>
                               </div>
                               <StatusBadge status={cls.status} size="xs" />
                             </div>
@@ -1033,21 +1033,21 @@ export default function UsersPage() {
                             {/* Tiến độ học tập */}
                             <div>
                               <div className="flex justify-between text-[11px] mb-1">
-                                <span className="text-gray-500">Tiến độ bài học</span>
-                                <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                                <span className="text-slate-500">Tiến độ bài học</span>
+                                <span className="font-semibold text-blue-700 dark:text-blue-400">
                                   {cls.progress}%
                                 </span>
                               </div>
-                              <div className="w-full bg-gray-100 dark:bg-gray-700 h-1.5 rounded-full overflow-hidden">
+                              <div className="w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
                                 <div
-                                  className="bg-indigo-600 h-full rounded-full transition-all duration-300"
+                                  className="bg-blue-700 h-full rounded-full transition-all duration-300"
                                   style={{ width: `${cls.progress}%` }}
                                 />
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-gray-100 dark:border-gray-700">
-                              <span>Thi thử gần nhất: <strong className="text-emerald-600 font-bold">{cls.mockScore}</strong></span>
+                            <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100 dark:border-slate-700">
+                              <span>Thi thử gần nhất: <strong className="text-emerald-600 font-semibold">{cls.mockScore}</strong></span>
                               <span>Ngày ghi danh: {cls.enrolledAt}</span>
                             </div>
                           </div>
@@ -1064,31 +1064,31 @@ export default function UsersPage() {
                   content: (
                     <div className="space-y-3">
                       {!detailUser.orders || detailUser.orders.length === 0 ? (
-                        <div className="py-8 text-center text-gray-400 text-xs">
+                        <div className="py-8 text-center text-slate-400 text-xs">
                           Người dùng chưa phát sinh đơn hàng nào.
                         </div>
                       ) : (
                         detailUser.orders.map((ord) => (
                           <div
                             key={ord.id}
-                            className="p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 space-y-1.5 text-xs"
+                            className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50 space-y-1.5 text-xs"
                           >
                             <div className="flex items-center justify-between">
-                              <span className="font-mono font-semibold text-gray-800 dark:text-gray-200">
+                              <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                                 {ord.id}
                               </span>
                               <StatusBadge status={ord.status} size="xs" />
                             </div>
-                            <p className="font-medium text-gray-900 dark:text-gray-100 text-sm">
+                            <p className="font-medium text-slate-900 dark:text-slate-100 text-sm">
                               {ord.courseName}
                             </p>
-                            <div className="flex items-center justify-between text-gray-500 pt-1 border-t border-gray-100 dark:border-gray-700 text-[11px]">
+                            <div className="flex items-center justify-between text-slate-500 pt-1 border-t border-slate-100 dark:border-slate-700 text-[11px]">
                               <span>Phương thức: <strong>{ord.paymentMethod}</strong></span>
-                              <span className="font-bold text-indigo-600 dark:text-indigo-400 text-xs">
+                              <span className="font-semibold text-blue-700 dark:text-blue-400 text-xs">
                                 {ord.amount.toLocaleString('vi-VN')} ₫
                               </span>
                             </div>
-                            <p className="text-gray-400 text-[10px]">Thời gian: {ord.createdAt}</p>
+                            <p className="text-slate-400 text-[10px]">Thời gian: {ord.createdAt}</p>
                           </div>
                         ))
                       )}

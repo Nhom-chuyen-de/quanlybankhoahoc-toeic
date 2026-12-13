@@ -766,7 +766,7 @@ test('14. [QR Payment & Webhook] Tạo mã QR MBBank, chặn mở khóa trái ph
         id: 1001,
         transferType: 'in',
         accountNumber: ENV.PAYMENT.accountNumber,
-        transferAmount: 10000,
+        transferAmount: 500,
         content: `CK ${order.transferContent}`,
         referenceCode: 'FT_UNDERPAY',
       }),
@@ -788,7 +788,7 @@ test('14. [QR Payment & Webhook] Tạo mã QR MBBank, chặn mở khóa trái ph
         gateway: 'MBBank',
         transferType: 'in',
         accountNumber: ENV.PAYMENT.accountNumber,
-        transferAmount: order.finalAmount,
+        transferAmount: order.paymentInfo.amount,
         content: `MBVCB.9988.${order.transferContent}.CT`,
         referenceCode: 'FT261208MB001',
       }),
@@ -1144,5 +1144,212 @@ test('16. [Payment Edge Cases] Coupon theo khóa học, hủy đơn chờ thanh 
     assert.equal(dupRefundRes.status, 400);
   } finally {
     ENV.PAYMENT.webhookSecret = prevSecret;
+  }
+});
+
+test('17. Học viên mới đăng ký chưa mua khóa học không lộ lớp/lịch/giao dịch mẫu và chỉ mở khóa sau thanh toán + ETS test hoạt động', async () => {
+  const newEmail = `fresh_student_${Date.now()}@test.vn`;
+  const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      hoTen: 'Học Viên Mới Tinh',
+      email: newEmail,
+      soDienThoai: '0908887776',
+      matKhau: 'Password123!',
+      dongYDieuKhoan: true,
+    }),
+  });
+  assert.equal(regRes.status, 201);
+  const { token, user } = (await regRes.json()).data;
+  const authHeaders = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+
+  // 17.1. Chưa mua gì -> portal-overview hoàn toàn trống (không rò rỉ lớp K26, lịch học, hay giao dịch)
+  const beforeRes = await fetch(`${baseUrl}/api/v1/learning/portal-overview`, {
+    headers: authHeaders,
+  });
+  assert.equal(beforeRes.status, 200);
+  const beforeData = (await beforeRes.json()).data;
+  assert.equal(beforeData.enrolledCourses.length, 0);
+  assert.equal(beforeData.curriculumChapters.length, 0);
+  assert.equal(beforeData.enrolledClasses.length, 0);
+  assert.equal(beforeData.schedules.length, 0);
+  assert.equal(beforeData.transactions.length, 0);
+  assert.equal(beforeData.certificates.length, 0);
+  assert.equal(beforeData.user.target, null);
+
+  // Không thể truy cập bài giảng của khóa học chưa mua
+  const course1Id = 'bbbb1111-1111-4111-8111-111111111111';
+  const lesson1Id = 'dddd1111-1111-4111-8111-111111111111';
+  const lockedLessonRes = await fetch(
+    `${baseUrl}/api/v1/learning/courses/${course1Id}/lessons/${lesson1Id}`,
+    { headers: authHeaders }
+  );
+  assert.equal(lockedLessonRes.ok, false);
+  assert.ok([400, 403].includes(lockedLessonRes.status));
+
+  // 17.2. Tạo đơn hàng chờ thanh toán -> vẫn chưa mở khóa khóa học/lớp học, lịch sử hiện đơn chờ
+  const qrInitRes = await fetch(`${baseUrl}/api/v1/orders/qr-init`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ courseId: course1Id, paymentMethod: 'BANK' }),
+  });
+  assert.equal(qrInitRes.status, 201);
+  const pendingOrder = (await qrInitRes.json()).data.order;
+  assert.equal(pendingOrder.finalAmount, 2490000);
+  if (ENV.PAYMENT.testTransferAmount > 0) {
+    assert.equal(pendingOrder.paymentInfo.amount, ENV.PAYMENT.testTransferAmount);
+    assert.equal(pendingOrder.paymentInfo.orderAmount, 2490000);
+    assert.equal(pendingOrder.paymentInfo.isTestAmount, true);
+    assert.ok(pendingOrder.paymentInfo.qrImageUrl.includes(`amount=${ENV.PAYMENT.testTransferAmount}`));
+  }
+
+  const pendingOverviewRes = await fetch(`${baseUrl}/api/v1/learning/portal-overview`, {
+    headers: authHeaders,
+  });
+  const pendingData = (await pendingOverviewRes.json()).data;
+  assert.equal(pendingData.enrolledCourses.length, 0);
+  assert.equal(pendingData.enrolledClasses.length, 0);
+  assert.equal(pendingData.schedules.length, 0);
+  assert.equal(pendingData.transactions.length, 1);
+  assert.equal(pendingData.transactions[0].status, 'Chờ thanh toán');
+
+  // 17.3. Thanh toán thành công qua webhook -> tự động mở khóa khóa học, bài giảng, lớp và lịch học
+  const prevSecret = ENV.PAYMENT.webhookSecret;
+  try {
+    ENV.PAYMENT.webhookSecret = 'fresh_student_webhook_secret';
+    const hookRes = await fetch(`${baseUrl}/api/v1/orders/webhook/sepay`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Apikey ${ENV.PAYMENT.webhookSecret}`,
+      },
+      body: JSON.stringify({
+        id: 3001,
+        transferType: 'in',
+        accountNumber: ENV.PAYMENT.accountNumber,
+        transferAmount: pendingOrder.paymentInfo.amount,
+        content: pendingOrder.transferContent,
+        referenceCode: 'FT_FRESH_001',
+      }),
+    });
+    assert.equal(hookRes.status, 200);
+  } finally {
+    ENV.PAYMENT.webhookSecret = prevSecret;
+  }
+
+  const unlockedRes = await fetch(`${baseUrl}/api/v1/learning/portal-overview`, {
+    headers: authHeaders,
+  });
+  const unlockedData = (await unlockedRes.json()).data;
+  assert.equal(unlockedData.enrolledCourses.length, 1);
+  assert.equal(unlockedData.curriculumChapters.length > 0, true);
+  assert.equal(unlockedData.enrolledClasses.length, 1);
+  assert.ok(unlockedData.enrolledClasses[0].schedule);
+  assert.ok(unlockedData.enrolledClasses[0].room);
+  assert.equal(unlockedData.enrolledClasses[0].attendanceRate, null);
+  assert.equal(unlockedData.schedules.length > 0, true);
+  assert.equal(unlockedData.transactions[0].status, 'Thành công');
+  assert.equal(unlockedData.transactions[0].amount, 2490000);
+
+  const unlockedLessonRes = await fetch(
+    `${baseUrl}/api/v1/learning/courses/${course1Id}/lessons/${lesson1Id}`,
+    { headers: authHeaders }
+  );
+  assert.equal(unlockedLessonRes.status, 200);
+
+  // 17.4. Phòng thi thử ETS tải được câu hỏi và chấm điểm chuẩn trong In-Memory Store
+  const etsRes = await fetch(`${baseUrl}/api/v1/exams/ets-test`, { headers: authHeaders });
+  assert.equal(etsRes.status, 200);
+  const etsTest = (await etsRes.json()).data;
+  assert.ok(etsTest.id);
+  assert.equal(etsTest.questions.length, 6);
+
+  const answers = {};
+  for (const q of etsTest.questions) {
+    answers[q.id] = q.choices[0].id;
+  }
+  const submitEtsRes = await fetch(`${baseUrl}/api/v1/exams/ets-test/submit`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ examId: etsTest.id, answers }),
+  });
+  assert.equal(submitEtsRes.status, 200);
+  const submitEts = (await submitEtsRes.json()).data;
+  assert.equal(submitEts.totalQuestions, 6);
+  assert.equal(submitEts.attempt, 1);
+  assert.ok(submitEts.totalScore >= 10);
+  assert.ok(user.id);
+});
+
+test('18. Tự động mở khóa khóa học qua GET /orders/:id/status?sync=1 (SePay UserAPI) mà không cần bấm tay', async () => {
+  const email = `autosync_${Date.now()}@test.vn`;
+  const regRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      hoTen: 'Học Viên Tự Mở Khóa',
+      email,
+      soDienThoai: '0907654321',
+      matKhau: 'AutoSync123!',
+      dongYDieuKhoan: true,
+    }),
+  });
+  assert.equal(regRes.status, 201);
+  const { token } = (await regRes.json()).data;
+  const authHeaders = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+
+  const course2Id = 'bbbb2222-2222-4222-8222-222222222222';
+  const qrRes = await fetch(`${baseUrl}/api/v1/orders/qr-init`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({ courseId: course2Id, paymentMethod: 'BANK' }),
+  });
+  assert.equal(qrRes.status, 201);
+  const { order } = (await qrRes.json()).data;
+
+  const prevApiToken = ENV.PAYMENT.sepayApiToken;
+  const originalFetch = globalThis.fetch;
+  try {
+    ENV.PAYMENT.sepayApiToken = 'mock_sepay_userapi_token_2026';
+    globalThis.fetch = async (input, init) => {
+      const urlStr = typeof input === 'string' ? input : input?.url || '';
+      if (urlStr.startsWith('https://my.sepay.vn/userapi/transactions/list')) {
+        return new Response(
+          JSON.stringify({
+            status: 200,
+            transactions: [
+              {
+                id: '9001',
+                account_number: ENV.PAYMENT.accountNumber,
+                amount_in: String(order.paymentInfo.amount),
+                transaction_content: `TPB.${order.transferContent}.AUTO`,
+                reference_number: 'FT_AUTOSYNC_001',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return originalFetch(input, init);
+    };
+
+    const statusRes = await originalFetch(`${baseUrl}/api/v1/orders/${order.orderId}/status?sync=1`, {
+      headers: authHeaders,
+    });
+    assert.equal(statusRes.status, 200);
+    const statusData = (await statusRes.json()).data;
+    assert.equal(statusData.paid, true);
+    assert.equal(statusData.unlocked, true);
+    assert.equal(statusData.transactionCode, 'FT_AUTOSYNC_001');
+  } finally {
+    globalThis.fetch = originalFetch;
+    ENV.PAYMENT.sepayApiToken = prevApiToken;
   }
 });

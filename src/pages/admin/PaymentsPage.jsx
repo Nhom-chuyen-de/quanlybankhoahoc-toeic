@@ -152,7 +152,7 @@ export default function PaymentsPage() {
       title: 'Mã đơn',
       key: 'orderId',
       render: (val) => (
-        <span className="font-mono font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded text-xs">
+        <span className="font-mono font-medium text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded text-xs">
           {val}
         </span>
       ),
@@ -244,9 +244,9 @@ export default function PaymentsPage() {
           {row.status === 'pending' ? (
             <Button
               size="sm"
-              variant="outline"
+              variant="secondary"
               onClick={() => setConfirmPayment(row)}
-              className="text-emerald-600 border-emerald-300 hover:bg-emerald-50 dark:border-emerald-700 dark:hover:bg-emerald-950/40 text-xs py-1 px-2.5 flex items-center gap-1 font-medium"
+              className="text-emerald-700 dark:text-emerald-400 border-emerald-300 hover:bg-emerald-50 dark:border-emerald-700 dark:hover:bg-emerald-950/40 text-xs py-1 px-2.5 flex items-center gap-1 font-medium"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               Xác nhận thủ công
@@ -272,7 +272,7 @@ export default function PaymentsPage() {
         actions={
           <Button
             onClick={handleOpenAddGateway}
-            className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
+            className="flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white"
           >
             <Plus className="w-4 h-4" />
             Thêm cổng thanh toán
@@ -281,18 +281,17 @@ export default function PaymentsPage() {
       />
 
       {/* ─── KHU VỰC QUẢN LÝ CỔNG THANH TOÁN DẠNG THẺ ────────────────────────── */}
-      {/* Yêu cầu: Thẻ cổng chỉ giữ tên cổng, phí giao dịch và công tắc kích hoạt (xóa mã cổng, mô tả, badge Đang bật/Tạm dừng) */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Cổng thanh toán liên kết
             </h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Cấu hình tỷ lệ phí và kích hoạt phương thức thanh toán cho học viên
             </p>
           </div>
-          <span className="text-xs font-medium text-gray-500 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-full">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md">
             {gateways.filter((g) => g.isActive).length}/{gateways.length} cổng đang hoạt động
           </span>
         </div>
@@ -301,22 +300,22 @@ export default function PaymentsPage() {
           {gateways.map((gw) => (
             <div
               key={gw.id}
-              className={`p-4 rounded-xl border transition-all duration-200 bg-white dark:bg-gray-900 flex flex-col justify-between ${
+              className={`p-4 rounded-xl border transition-colors duration-150 bg-white dark:bg-[#111827] flex flex-col justify-between ${
                 gw.isActive
-                  ? 'border-indigo-200 dark:border-indigo-900/50 shadow-sm hover:shadow-md'
-                  : 'border-gray-200 dark:border-gray-800 opacity-70 bg-gray-50/50 dark:bg-gray-900/40'
+                  ? 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                  : 'border-slate-200 dark:border-slate-800 opacity-70 bg-slate-50/60 dark:bg-slate-900/40'
               }`}
             >
               <div>
                 {/* Header card: Tên cổng + Công tắc kích hoạt */}
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/40 flex items-center justify-center shrink-0">
-                      <Wallet className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/50 border border-blue-100 dark:border-blue-900/40 flex items-center justify-center shrink-0">
+                      <Wallet className="w-4 h-4 text-blue-700 dark:text-blue-400" />
                     </div>
                     <div className="min-w-0">
                       <h3
-                        className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate"
+                        className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate"
                         title={gw.name}
                       >
                         {gw.name}
@@ -332,14 +331,14 @@ export default function PaymentsPage() {
                       checked={gw.isActive}
                       onChange={() => handleToggleGateway(gw.id, gw.isActive)}
                     />
-                    <div className="w-9 h-5 bg-gray-300 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-gray-600 peer-checked:bg-indigo-600"></div>
+                    <div className="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-slate-600 peer-checked:bg-blue-700"></div>
                   </label>
                 </div>
 
                 {/* Phí giao dịch */}
-                <div className="p-2.5 rounded-lg bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between text-xs">
-                  <span className="text-gray-500 dark:text-gray-400">Phí giao dịch:</span>
-                  <span className="font-bold text-gray-900 dark:text-gray-100">
+                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between text-xs">
+                  <span className="text-slate-500 dark:text-slate-400">Phí giao dịch:</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
                     {gw.feePercent === 0 ? (
                       <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
                         0% (Miễn phí)
@@ -356,8 +355,8 @@ export default function PaymentsPage() {
       </div>
 
       {/* ─── BẢNG GIAO DỊCH THANH TOÁN ─────────────────────────────────────── */}
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="space-y-4">
+        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex-1 max-w-md">
             <SearchBar
               value={search}
@@ -395,7 +394,7 @@ export default function PaymentsPage() {
                   setGatewayFilter('');
                   setStatusFilter('');
                 }}
-                className="text-gray-500 hover:text-gray-700 text-xs"
+                className="text-slate-500 hover:text-slate-700 text-xs"
               >
                 Đặt lại
               </Button>
@@ -426,7 +425,7 @@ export default function PaymentsPage() {
             </Button>
             <Button
               onClick={handleSaveGateway}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              className="bg-blue-700 hover:bg-blue-800 text-white"
             >
               {editingGateway ? 'Lưu thay đổi' : 'Thêm cổng'}
             </Button>
@@ -475,7 +474,7 @@ export default function PaymentsPage() {
             <input
               type="checkbox"
               id="isActiveGateway"
-              className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-gray-300"
+              className="w-4 h-4 rounded text-blue-700 focus:ring-blue-700 border-slate-300"
               checked={gatewayFormData.isActive}
               onChange={(e) =>
                 setGatewayFormData({

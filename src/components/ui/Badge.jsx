@@ -1,24 +1,36 @@
 // components/ui/Badge.jsx
 
 const colorMap = {
-  green: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400',
-  red: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400',
-  yellow: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400',
-  blue: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400',
-  indigo: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-400',
-  purple: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400',
-  teal: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-400',
-  gray: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400',
-  slate: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400',
-  pink: 'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-400',
-  orange: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-400',
+  green: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
+  success: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
+  red: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
+  danger: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
+  pink: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
+  yellow: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+  warning: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+  orange: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+  blue: 'bg-blue-50 text-[#1D4ED8] border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+  primary: 'bg-blue-50 text-[#1D4ED8] border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+  indigo: 'bg-blue-50 text-[#1D4ED8] border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+  teal: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/60',
+  purple: 'bg-slate-100 text-slate-700 border-slate-300/80 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+  gray: 'bg-slate-100 text-[#475569] border-[#E2E8F0] dark:bg-slate-800/80 dark:text-slate-300 dark:border-[#1F2937]',
+  slate: 'bg-slate-100 text-[#475569] border-[#E2E8F0] dark:bg-slate-800/80 dark:text-slate-300 dark:border-[#1F2937]',
 };
 
-export default function Badge({ children, color = 'gray', size = 'sm', className = '' }) {
-  const sizeClass = size === 'xs' ? 'text-xs px-1.5 py-0.5' : 'text-xs px-2.5 py-1';
+const sizeMap = {
+  xs: 'text-[11px] px-1.5 py-0.5',
+  sm: 'text-xs px-2 py-0.5',
+  md: 'text-xs px-2.5 py-1',
+};
+
+export default function Badge({ children, color, variant, size = 'sm', className = '' }) {
+  const resolvedColor = color ?? variant ?? 'gray';
+  const sizeClass = sizeMap[size] ?? sizeMap.sm;
+
   return (
     <span
-      className={`inline-flex items-center font-medium rounded-full ${sizeClass} ${colorMap[color] ?? colorMap.gray} ${className}`}
+      className={`inline-flex items-center font-medium rounded-md border ${sizeClass} ${colorMap[resolvedColor] ?? colorMap.gray} ${className}`}
     >
       {children}
     </span>

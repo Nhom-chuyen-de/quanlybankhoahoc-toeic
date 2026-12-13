@@ -98,7 +98,7 @@ export const learningService = {
       LEFT JOIN dbo.ghi_danh gd ON gd.lop_hoc_id = lh.id AND gd.hoc_vien_id = @userId
       WHERE lh.trang_thai <> N'da huy'
         AND (
-          gd.hoc_vien_id IS NOT NULL
+          (gd.hoc_vien_id IS NOT NULL AND gd.trang_thai IN (N'dang hoc', N'hoan thanh'))
           OR EXISTS (
             SELECT 1
             FROM dbo.don_hang dh
@@ -106,6 +106,13 @@ export const learningService = {
             WHERE dh.ma_hoc_vien = @userId
               AND dh.trang_thai = N'da thanh toan'
               AND ct.ma_khoa_hoc = lh.khoa_hoc_id
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM dbo.dang_ky_khoa_hoc dk
+            WHERE dk.ma_hoc_vien = @userId
+              AND dk.ma_khoa_hoc = lh.khoa_hoc_id
+              AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
           )
         )
       `,
@@ -127,12 +134,30 @@ export const learningService = {
       FROM dbo.lich_hoc lich
       JOIN dbo.lop_hoc lh ON lh.id = lich.lop_hoc_id
       LEFT JOIN dbo.diem_danh dd ON dd.lich_hoc_id = lich.id AND dd.hoc_vien_id = @userId
-      WHERE EXISTS (
-        SELECT 1 FROM dbo.ghi_danh gd
-        WHERE gd.lop_hoc_id = lich.lop_hoc_id
-          AND gd.hoc_vien_id = @userId
-          AND gd.trang_thai IN (N'dang hoc', N'hoan thanh')
-      )
+      WHERE lh.trang_thai <> N'da huy'
+        AND (
+          EXISTS (
+            SELECT 1 FROM dbo.ghi_danh gd
+            WHERE gd.lop_hoc_id = lich.lop_hoc_id
+              AND gd.hoc_vien_id = @userId
+              AND gd.trang_thai IN (N'dang hoc', N'hoan thanh')
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM dbo.don_hang dh
+            INNER JOIN dbo.chi_tiet_don_hang ct ON ct.ma_don_hang = dh.ma_don_hang
+            WHERE dh.ma_hoc_vien = @userId
+              AND dh.trang_thai = N'da thanh toan'
+              AND ct.ma_khoa_hoc = lh.khoa_hoc_id
+          )
+          OR EXISTS (
+            SELECT 1
+            FROM dbo.dang_ky_khoa_hoc dk
+            WHERE dk.ma_hoc_vien = @userId
+              AND dk.ma_khoa_hoc = lh.khoa_hoc_id
+              AND dk.trang_thai IN (N'dang hoc', N'hoan thanh')
+          )
+        )
       ORDER BY lich.ngay_hoc ASC, lich.gio_bat_dau ASC
       `,
       { userId }
@@ -233,12 +258,31 @@ export const learningService = {
     const curriculumChapters = Array.from(chapterMap.values());
 
     // Xây dựng danh sách lớp học & lịch học
-    const enrolledClasses = classesRes.rows.map((cls) => ({
-      id: cls.lop_hoc_id,
-      name: `Lớp ${cls.ten_lop}`,
-      teacher: cls.ten_giao_vien || null,
-      targetScore: cls.diem_muc_tieu ? `TOEIC ${Number(cls.diem_muc_tieu)}+` : null,
-    }));
+    const enrolledClasses = classesRes.rows.map((cls) => {
+      const clsSchedules = schedulesRes.rows.filter((s) => sameId(s.lop_hoc_id, cls.lop_hoc_id));
+      const markedAttendance = clsSchedules.filter((s) => Boolean(s.trang_thai_diem_danh));
+      const presentCount = markedAttendance.filter((s) =>
+        ['co mat', 'di tre'].includes(String(s.trang_thai_diem_danh).toLowerCase())
+      ).length;
+      const attendanceRate =
+        markedAttendance.length > 0 ? Math.round((presentCount / markedAttendance.length) * 100) : null;
+      const firstSchedule = clsSchedules[0];
+      const scheduleSummary = firstSchedule
+        ? `${firstSchedule.gio_bat_dau || '18:00'} - ${firstSchedule.gio_ket_thuc || '20:00'}`
+        : cls.ngay_bat_dau
+          ? `Khai giảng ${new Date(cls.ngay_bat_dau).toLocaleDateString('vi-VN')}`
+          : null;
+
+      return {
+        id: cls.lop_hoc_id,
+        name: `Lớp ${cls.ten_lop}`,
+        teacher: cls.ten_giao_vien || null,
+        targetScore: cls.diem_muc_tieu ? `TOEIC ${Number(cls.diem_muc_tieu)}+` : null,
+        schedule: scheduleSummary,
+        room: firstSchedule?.phong_hoc || firstSchedule?.duong_link_online || null,
+        attendanceRate,
+      };
+    });
 
     const schedules = schedulesRes.rows.map((s, idx) => {
       const dateObj = s.ngay_hoc ? new Date(s.ngay_hoc) : new Date();
@@ -254,6 +298,7 @@ export const learningService = {
 
       return {
         id: s.id,
+        classId: s.lop_hoc_id,
         sessionNumber: idx + 1,
         title: `Buổi ${idx + 1}: Lịch học lớp ${s.ten_lop} (${s.gio_bat_dau || '18:00'} - ${s.gio_ket_thuc || '20:00'})`,
         date: dateStr,

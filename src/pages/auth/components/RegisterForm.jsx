@@ -101,12 +101,22 @@ export default function RegisterForm({ onSuccess }) {
     }
   };
 
+  const inputBaseClass = (hasError) =>
+    `w-full h-11 pl-10 pr-3.5 rounded-lg border text-sm transition-colors outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
+      hasError
+        ? 'border-rose-500 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20'
+        : 'border-slate-300 dark:border-slate-700 focus:border-blue-700 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-700/20'
+    }`;
+
   return (
     <div className="space-y-4">
       {/* Thông báo thành công */}
       {successMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2.5 shadow-sm">
-          <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+        <div
+          role="status"
+          className="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2.5"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           <span className="font-medium">{successMessage}</span>
         </div>
       )}
@@ -116,9 +126,9 @@ export default function RegisterForm({ onSuccess }) {
         <div>
           <label
             htmlFor="reg-name"
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
           >
-            Họ và tên <span className="text-red-500">*</span>
+            Họ và tên <span className="text-rose-600">*</span>
           </label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -128,27 +138,29 @@ export default function RegisterForm({ onSuccess }) {
               id="reg-name"
               name="hoTen"
               type="text"
+              autoComplete="name"
+              aria-invalid={Boolean(errors.hoTen)}
               value={formData.hoTen}
               onChange={handleChange}
               placeholder="Nguyễn Văn A"
-              className={`w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
-                errors.hoTen
-                  ? 'border-red-500 focus:ring-2 focus:ring-red-400/30'
-                  : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20'
-              }`}
+              className={inputBaseClass(errors.hoTen)}
             />
           </div>
-          {errors.hoTen && <p className="mt-1 text-xs text-red-500 font-medium">{errors.hoTen}</p>}
+          {errors.hoTen && (
+            <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-medium">
+              {errors.hoTen}
+            </p>
+          )}
         </div>
 
-        {/* Email & Số điện thoại (2 cột trên sm) */}
+        {/* Email & Số điện thoại */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label
               htmlFor="reg-email"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
             >
-              Email <span className="text-red-500">*</span>
+              Email <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -158,25 +170,27 @@ export default function RegisterForm({ onSuccess }) {
                 id="reg-email"
                 name="email"
                 type="email"
+                autoComplete="email"
+                aria-invalid={Boolean(errors.email)}
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="ten@domain.com"
-                className={`w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
-                  errors.email
-                    ? 'border-red-500 focus:ring-2 focus:ring-red-400/30'
-                    : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20'
-                }`}
+                className={inputBaseClass(errors.email)}
               />
             </div>
-            {errors.email && <p className="mt-1 text-xs text-red-500 font-medium">{errors.email}</p>}
+            {errors.email && (
+              <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-medium">
+                {errors.email}
+              </p>
+            )}
           </div>
 
           <div>
             <label
               htmlFor="reg-phone"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
             >
-              Số điện thoại <span className="text-red-500">*</span>
+              Số điện thoại <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -186,18 +200,18 @@ export default function RegisterForm({ onSuccess }) {
                 id="reg-phone"
                 name="soDienThoai"
                 type="tel"
+                autoComplete="tel"
+                aria-invalid={Boolean(errors.soDienThoai)}
                 value={formData.soDienThoai}
                 onChange={handleChange}
                 placeholder="0912 345 678"
-                className={`w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
-                  errors.soDienThoai
-                    ? 'border-red-500 focus:ring-2 focus:ring-red-400/30'
-                    : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20'
-                }`}
+                className={inputBaseClass(errors.soDienThoai)}
               />
             </div>
             {errors.soDienThoai && (
-              <p className="mt-1 text-xs text-red-500 font-medium">{errors.soDienThoai}</p>
+              <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-medium">
+                {errors.soDienThoai}
+              </p>
             )}
           </div>
         </div>
@@ -206,9 +220,9 @@ export default function RegisterForm({ onSuccess }) {
         <div>
           <label
             htmlFor="reg-pass"
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
           >
-            Mật khẩu <span className="text-red-500">*</span>
+            Mật khẩu <span className="text-rose-600">*</span>
           </label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -218,14 +232,12 @@ export default function RegisterForm({ onSuccess }) {
               id="reg-pass"
               name="matKhau"
               type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              aria-invalid={Boolean(errors.matKhau)}
               value={formData.matKhau}
               onChange={handleChange}
               placeholder="••••••••"
-              className={`w-full h-11 pl-10 pr-10 rounded-xl border text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
-                errors.matKhau
-                  ? 'border-red-500 focus:ring-2 focus:ring-red-400/30'
-                  : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20'
-              }`}
+              className={`${inputBaseClass(errors.matKhau)} pr-10`}
             />
             <button
               type="button"
@@ -236,17 +248,23 @@ export default function RegisterForm({ onSuccess }) {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">Tối thiểu 8 ký tự, bao gồm số</p>
-          {errors.matKhau && <p className="mt-0.5 text-xs text-red-500 font-medium">{errors.matKhau}</p>}
+          <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            Tối thiểu 8 ký tự, bao gồm ít nhất 1 chữ số
+          </p>
+          {errors.matKhau && (
+            <p role="alert" className="mt-0.5 text-xs text-rose-600 dark:text-rose-400 font-medium">
+              {errors.matKhau}
+            </p>
+          )}
         </div>
 
         {/* Nhập lại mật khẩu */}
         <div>
           <label
             htmlFor="reg-confirm-pass"
-            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"
           >
-            Nhập lại mật khẩu <span className="text-red-500">*</span>
+            Nhập lại mật khẩu <span className="text-rose-600">*</span>
           </label>
           <div className="relative">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -256,14 +274,12 @@ export default function RegisterForm({ onSuccess }) {
               id="reg-confirm-pass"
               name="xacNhanMatKhau"
               type={showConfirmPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              aria-invalid={Boolean(errors.xacNhanMatKhau)}
               value={formData.xacNhanMatKhau}
               onChange={handleChange}
               placeholder="••••••••"
-              className={`w-full h-11 pl-10 pr-10 rounded-xl border text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
-                errors.xacNhanMatKhau
-                  ? 'border-red-500 focus:ring-2 focus:ring-red-400/30'
-                  : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20'
-              }`}
+              className={`${inputBaseClass(errors.xacNhanMatKhau)} pr-10`}
             />
             <button
               type="button"
@@ -275,7 +291,9 @@ export default function RegisterForm({ onSuccess }) {
             </button>
           </div>
           {errors.xacNhanMatKhau && (
-            <p className="mt-1 text-xs text-red-500 font-medium">{errors.xacNhanMatKhau}</p>
+            <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-medium">
+              {errors.xacNhanMatKhau}
+            </p>
           )}
         </div>
 
@@ -287,22 +305,24 @@ export default function RegisterForm({ onSuccess }) {
               name="dongYDieuKhoan"
               checked={formData.dongYDieuKhoan}
               onChange={handleChange}
-              className="w-4 h-4 mt-0.5 rounded border-slate-300 text-orange-500 focus:ring-orange-400 accent-orange-500 shrink-0"
+              className="w-4 h-4 mt-0.5 rounded border-slate-300 dark:border-slate-700 accent-blue-700 shrink-0"
             />
             <span>
               Tôi đồng ý với{' '}
-              <a href="#" className="text-indigo-600 dark:text-indigo-400 hover:underline">
+              <a href="#terms" onClick={(e) => e.preventDefault()} className="text-blue-700 dark:text-blue-400 hover:underline">
                 Điều khoản dịch vụ
               </a>{' '}
               và{' '}
-              <a href="#" className="text-indigo-600 dark:text-indigo-400 hover:underline">
+              <a href="#privacy" onClick={(e) => e.preventDefault()} className="text-blue-700 dark:text-blue-400 hover:underline">
                 Chính sách bảo mật
               </a>{' '}
               của TOEIC Master.
             </span>
           </label>
           {errors.dongYDieuKhoan && (
-            <p className="mt-1 text-xs text-red-500 font-medium">{errors.dongYDieuKhoan}</p>
+            <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400 font-medium">
+              {errors.dongYDieuKhoan}
+            </p>
           )}
         </div>
 
@@ -310,7 +330,7 @@ export default function RegisterForm({ onSuccess }) {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-xl font-medium text-sm text-white bg-orange-500 hover:bg-orange-600 active:bg-orange-700 disabled:opacity-70 disabled:cursor-not-allowed shadow-md hover:shadow-lg shadow-orange-500/20 transition-all focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+          className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-lg font-medium text-sm text-white bg-blue-700 hover:bg-blue-800 active:bg-blue-900 disabled:opacity-70 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-blue-700/30"
         >
           {isLoading ? (
             <>
@@ -323,7 +343,7 @@ export default function RegisterForm({ onSuccess }) {
         </button>
 
         {/* Ghi chú vai trò hệ thống */}
-        <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800">
+        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/70 px-3 py-2.5 rounded-lg border border-slate-200 dark:border-slate-800">
           <Info className="w-3.5 h-3.5 shrink-0 text-slate-400" />
           <span>Tài khoản giảng viên và quản trị viên do hệ thống cấp.</span>
         </div>

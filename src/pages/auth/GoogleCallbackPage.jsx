@@ -91,20 +91,20 @@ export default function GoogleCallbackPage() {
   }, [login, navigate]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex items-center justify-center p-4 font-sans">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-8 max-w-md w-full text-center space-y-4 border border-slate-200 dark:border-slate-800 shadow-xl">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 flex items-center justify-center p-4 font-sans">
+      <div className="bg-white dark:bg-[#111827] rounded-xl p-8 max-w-md w-full text-center space-y-3 border border-slate-200 dark:border-slate-800 shadow-xs">
         {error ? (
-          <>
-            <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
-            <p className="text-sm font-medium text-red-600 dark:text-red-400">{error}</p>
-          </>
+          <div role="alert" className="space-y-3">
+            <AlertCircle className="w-8 h-8 text-rose-600 dark:text-rose-400 mx-auto" />
+            <p className="text-sm font-medium text-rose-700 dark:text-rose-300">{error}</p>
+          </div>
         ) : (
-          <>
-            <Loader2 className="w-8 h-8 text-indigo-600 animate-spin mx-auto" />
-            <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <div role="status" className="space-y-3">
+            <Loader2 className="w-7 h-7 text-blue-700 dark:text-blue-400 animate-spin mx-auto" />
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
               Đang đồng bộ tài khoản Google của bạn...
             </p>
-          </>
+          </div>
         )}
       </div>
     </div>

@@ -10,7 +10,7 @@ export default function SearchBar({
 }) {
   return (
     <div className={`relative ${className}`}>
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
       <input
         type="text"
         value={value}
@@ -18,17 +18,21 @@ export default function SearchBar({
         placeholder={placeholder}
         className="
           w-full pl-10 pr-9 py-2.5 text-sm rounded-lg
-          bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
-          border border-gray-300 dark:border-gray-600
-          placeholder-gray-400 dark:placeholder-gray-500
-          focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
-          transition-colors duration-200
+          bg-white dark:bg-[#111827] text-[#0F172A] dark:text-slate-100
+          border border-[#E2E8F0] dark:border-[#1F2937]
+          hover:border-slate-300 dark:hover:border-slate-700
+          placeholder-slate-400 dark:placeholder-slate-500
+          focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/25 focus:border-[#1D4ED8]
+          dark:focus:ring-blue-500/30 dark:focus:border-blue-500
+          transition-colors duration-150
         "
       />
       {value && (
         <button
+          type="button"
           onClick={() => { onChange(''); onClear?.(); }}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+          aria-label="Xóa tìm kiếm"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-200 transition-colors"
         >
           <X className="h-4 w-4" />
         </button>

@@ -157,10 +157,10 @@ export default function CertificatesPage() {
       accessor: 'certificateNumber',
       render: (_, row) => (
         <div className="flex items-center gap-2">
-          <div className="p-1.5 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 rounded-lg shrink-0">
+          <div className="p-1.5 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 rounded-lg shrink-0">
             <Award className="w-4 h-4" />
           </div>
-          <span className="font-mono text-xs font-bold text-gray-900 dark:text-gray-100">
+          <span className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
             {row.certificateNumber}
           </span>
         </div>
@@ -213,7 +213,7 @@ export default function CertificatesPage() {
       accessor: 'status',
       render: (status) => {
         const s = statusConfig[status] || statusConfig.valid;
-        return <Badge variant={s.variant} size="sm">{s.label}</Badge>;
+        return <Badge color={s.variant} size="sm">{s.label}</Badge>;
       },
     },
     {
@@ -226,7 +226,7 @@ export default function CertificatesPage() {
             size="sm"
             onClick={() => setSelectedCert(row)}
             title="Xem mẫu chứng chỉ điện tử"
-            className="text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 p-1.5"
+            className="text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 p-1.5"
           >
             <Eye className="w-4 h-4" />
           </Button>
@@ -324,7 +324,7 @@ export default function CertificatesPage() {
           variant="ghost"
           size="sm"
           onClick={() => showToast('Chức năng phản hồi/ẩn đánh giá sẽ cập nhật sau!')}
-          className="text-xs text-indigo-600 hover:bg-indigo-50"
+          className="text-xs text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30"
         >
           Phản hồi
         </Button>
@@ -341,7 +341,7 @@ export default function CertificatesPage() {
       content: (
         <div className="space-y-4">
           {/* Controls Bar */}
-          <div className="bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="bg-white dark:bg-[#111827] p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="flex flex-1 flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
               <div className="w-full sm:w-72">
                 <SearchBar
@@ -370,7 +370,7 @@ export default function CertificatesPage() {
                     setCertSearch('');
                     setCertStatusFilter('');
                   }}
-                  className="text-xs text-gray-500"
+                  className="text-xs text-slate-500"
                 >
                   Xóa lọc
                 </Button>
@@ -380,7 +380,7 @@ export default function CertificatesPage() {
             <Button
               size="sm"
               onClick={() => setIssueModalOpen(true)}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5 self-end sm:self-auto"
+              className="bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-1.5 self-end sm:self-auto"
             >
               <Plus className="w-4 h-4" />
               Cấp chứng chỉ thủ công
@@ -388,14 +388,12 @@ export default function CertificatesPage() {
           </div>
 
           {/* Table */}
-          <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-            <Table
-              columns={certColumns}
-              data={filteredCerts}
-              pageSize={8}
-              emptyText="Không tìm thấy chứng chỉ nào phù hợp"
-            />
-          </div>
+          <Table
+            columns={certColumns}
+            data={filteredCerts}
+            pageSize={8}
+            emptyText="Không tìm thấy chứng chỉ nào phù hợp"
+          />
         </div>
       ),
     },
@@ -405,24 +403,24 @@ export default function CertificatesPage() {
       icon: Star,
       count: filteredReviews.length,
       content: (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Thống kê điểm trung bình & phân bố số sao */}
-          <div className="bg-white dark:bg-gray-900 p-6 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="bg-white dark:bg-[#111827] p-6 rounded-xl border border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             {/* Điểm số tổng quát */}
-            <div className="md:col-span-4 text-center md:border-r border-gray-200 dark:border-gray-800 md:pr-6 space-y-2">
-              <h4 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+            <div className="md:col-span-4 text-center md:border-r border-slate-200 dark:border-slate-800 md:pr-6 space-y-2">
+              <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Điểm đánh giá trung bình
               </h4>
-              <div className="text-5xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+              <div className="text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
                 {ratingStats.average}
-                <span className="text-xl font-normal text-gray-400">/5.0</span>
+                <span className="text-xl font-normal text-slate-400">/5.0</span>
               </div>
               <div className="flex items-center justify-center gap-1 pt-1">
                 {[1, 2, 3, 4, 5].map((s) => (
                   <Star key={s} className="w-5 h-5 fill-amber-400 text-amber-400" />
                 ))}
               </div>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Dựa trên <strong>{ratingStats.total}</strong> lượt đánh giá của học viên
               </p>
             </div>
@@ -434,16 +432,16 @@ export default function CertificatesPage() {
                 const percent = ratingStats.total ? Math.round((count / ratingStats.total) * 100) : 0;
                 return (
                   <div key={rating} className="flex items-center gap-3 text-xs">
-                    <span className="w-12 flex items-center gap-1 font-semibold text-gray-700 dark:text-gray-300">
+                    <span className="w-12 flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
                       {rating} <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 inline" />
                     </span>
-                    <div className="flex-1 h-3 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                    <div className="flex-1 h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-full transition-all duration-500"
+                        className="h-full bg-amber-500 rounded-full transition-all duration-300"
                         style={{ width: `${percent}%` }}
                       />
                     </div>
-                    <span className="w-16 text-right font-medium text-gray-500 dark:text-gray-400">
+                    <span className="w-16 text-right font-medium text-slate-500 dark:text-slate-400">
                       {count} ({percent}%)
                     </span>
                   </div>
@@ -453,7 +451,7 @@ export default function CertificatesPage() {
           </div>
 
           {/* Controls Filter */}
-          <div className="bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="bg-white dark:bg-[#111827] p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
             <div className="flex flex-1 flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
               <div className="w-full sm:w-72">
                 <SearchBar
@@ -484,27 +482,25 @@ export default function CertificatesPage() {
                     setReviewSearch('');
                     setStarFilter('');
                   }}
-                  className="text-xs text-gray-500"
+                  className="text-xs text-slate-500"
                 >
                   Xóa lọc
                 </Button>
               )}
             </div>
 
-            <span className="text-xs text-gray-500 self-center">
+            <span className="text-xs text-slate-500 dark:text-slate-400 self-center">
               Hiển thị <strong>{filteredReviews.length}</strong> đánh giá
             </span>
           </div>
 
           {/* Table */}
-          <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-            <Table
-              columns={reviewColumns}
-              data={filteredReviews}
-              pageSize={6}
-              emptyText="Chưa có đánh giá nào phù hợp"
-            />
-          </div>
+          <Table
+            columns={reviewColumns}
+            data={filteredReviews}
+            pageSize={6}
+            emptyText="Chưa có đánh giá nào phù hợp"
+          />
         </div>
       ),
     },
@@ -529,47 +525,47 @@ export default function CertificatesPage() {
         {selectedCert && (
           <div className="space-y-5 py-2">
             {/* Phôi chứng chỉ trang trọng */}
-            <div className="relative p-8 bg-gradient-to-br from-amber-50 via-white to-amber-50/50 dark:from-gray-900 dark:via-gray-850 dark:to-gray-900 rounded-2xl border-4 border-amber-300/80 dark:border-amber-600/60 shadow-xl text-center space-y-4">
+            <div className="relative p-8 bg-amber-50/40 dark:bg-slate-900 rounded-xl border-2 border-amber-300 dark:border-amber-700 text-center space-y-4">
               <div className="flex justify-center mb-1">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center shadow-lg ring-4 ring-amber-200/50">
-                  <Award className="w-9 h-9" />
+                <div className="w-14 h-14 rounded-xl bg-amber-600 text-white flex items-center justify-center">
+                  <Award className="w-7 h-7" />
                 </div>
               </div>
 
               <div>
-                <p className="text-xs uppercase tracking-widest text-amber-700 dark:text-amber-400 font-bold">
+                <p className="text-xs uppercase tracking-widest text-amber-700 dark:text-amber-400 font-semibold">
                   HỆ THỐNG ĐÀO TẠO TOEIC & IELTS TRỰC TUYẾN
                 </p>
-                <h2 className="text-2xl font-black text-gray-900 dark:text-white mt-1 tracking-tight">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white mt-1 tracking-tight">
                   CHỨNG CHỈ HOÀN THÀNH KHÓA HỌC
                 </h2>
-                <p className="text-xs text-gray-500 font-mono mt-0.5">
+                <p className="text-xs text-slate-500 font-mono mt-0.5">
                   Mã xác thực: {selectedCert.certificateNumber}
                 </p>
               </div>
 
               <div className="py-2">
-                <p className="text-xs text-gray-500 italic">Chứng nhận học viên</p>
-                <h3 className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 mt-1">
+                <p className="text-xs text-slate-500 italic">Chứng nhận học viên</p>
+                <h3 className="text-2xl font-bold text-blue-700 dark:text-blue-400 mt-1">
                   {selectedCert.student.name}
                 </h3>
-                <p className="text-xs text-gray-500 mt-0.5">Email: {selectedCert.student.email}</p>
+                <p className="text-xs text-slate-500 mt-0.5">Email: {selectedCert.student.email}</p>
               </div>
 
-              <div className="max-w-md mx-auto text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
+              <div className="max-w-md mx-auto text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                 Đã hoàn thành xuất sắc chương trình đào tạo chuyên sâu:
-                <div className="font-bold text-gray-900 dark:text-white text-base mt-1">
+                <div className="font-semibold text-slate-900 dark:text-white text-base mt-1">
                   {selectedCert.courseName}
                 </div>
               </div>
 
-              <div className="pt-4 flex items-center justify-between border-t border-amber-200 dark:border-gray-700 text-xs text-gray-500 px-4">
+              <div className="pt-4 flex items-center justify-between border-t border-amber-200 dark:border-slate-700 text-xs text-slate-500 px-4">
                 <div className="text-left">
                   <p>Ngày cấp: <strong>{selectedCert.issueDate}</strong></p>
                   <p>Hạn hiệu lực: <strong>{selectedCert.expiryDate || 'Vô thời hạn'}</strong></p>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold text-gray-800 dark:text-gray-200">HỘI ĐỒNG ĐÀO TẠO</p>
+                  <p className="font-semibold text-slate-800 dark:text-slate-200">HỘI ĐỒNG ĐÀO TẠO</p>
                   <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 justify-end mt-1">
                     <ShieldCheck className="w-3.5 h-3.5" /> Chữ ký số hợp lệ
                   </p>
@@ -578,7 +574,7 @@ export default function CertificatesPage() {
             </div>
 
             <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-slate-500">
                 Trạng thái: <strong className={selectedCert.status === 'valid' ? 'text-emerald-600' : 'text-rose-600'}>
                   {statusConfig[selectedCert.status]?.label}
                 </strong>
@@ -586,7 +582,7 @@ export default function CertificatesPage() {
 
               <div className="flex gap-2">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => showToast('Đang tải file PDF chứng chỉ...')}
                   className="flex items-center gap-1.5"
@@ -597,7 +593,7 @@ export default function CertificatesPage() {
                 <Button
                   size="sm"
                   onClick={() => setSelectedCert(null)}
-                  className="bg-indigo-600 text-white"
+                  className="bg-blue-700 hover:bg-blue-800 text-white"
                 >
                   Đóng
                 </Button>
@@ -613,13 +609,13 @@ export default function CertificatesPage() {
         onClose={() => setCertToRevoke(null)}
         onConfirm={handleConfirmRevoke}
         title="Xác nhận thu hồi chứng chỉ"
-        message={
+        description={
           certToRevoke
             ? `Bạn có chắc chắn muốn thu hồi chứng chỉ ${certToRevoke.certificateNumber} của học viên "${certToRevoke.student.name}"? Chứng chỉ sau khi thu hồi sẽ bị hủy hiệu lực trên cổng tra cứu.`
             : ''
         }
-        confirmText="Thu hồi chứng chỉ"
-        cancelText="Hủy bỏ"
+        confirmLabel="Thu hồi chứng chỉ"
+        cancelLabel="Hủy bỏ"
         variant="danger"
       />
 
@@ -664,16 +660,16 @@ export default function CertificatesPage() {
           </div>
 
           {/* 3. Ghi chú "Số chứng chỉ được tạo tự động" */}
-          <div className="p-3 bg-indigo-50/70 dark:bg-indigo-950/30 rounded-xl border border-indigo-100 dark:border-indigo-900/40 text-xs text-indigo-700 dark:text-indigo-300 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <div className="p-3 bg-blue-50/70 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-900/50 text-xs text-blue-700 dark:text-blue-300 flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0" />
             <span>Số chứng chỉ được tạo tự động</span>
           </div>
 
-          <div className="pt-3 flex justify-end gap-2 border-t border-gray-100 dark:border-gray-800">
-            <Button variant="outline" type="button" onClick={() => setIssueModalOpen(false)}>
+          <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+            <Button variant="secondary" type="button" onClick={() => setIssueModalOpen(false)}>
               Hủy
             </Button>
-            <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Button type="submit" className="bg-blue-700 hover:bg-blue-800 text-white">
               Cấp chứng chỉ
             </Button>
           </div>

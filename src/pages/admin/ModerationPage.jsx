@@ -148,9 +148,9 @@ export default function ModerationPage() {
     }
 
     return (
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
         <table className="w-full text-xs text-left">
-          <thead className="bg-gray-50 dark:bg-gray-750 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100 dark:border-gray-700">
+          <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase text-[10px] font-semibold border-b border-slate-200 dark:border-slate-700">
             <tr>
               <th className="py-3 px-3">Tiêu đề nội dung</th>
               <th className="py-3 px-3">Loại</th>
@@ -169,13 +169,13 @@ export default function ModerationPage() {
                   {/* Yêu cầu: Xóa tag MOD0x */}
                   <span
                     onClick={() => setPreviewItem(row)}
-                    className="font-bold text-gray-900 dark:text-gray-100 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer line-clamp-1 block"
+                    className="font-semibold text-slate-900 dark:text-slate-100 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer line-clamp-1 block"
                   >
                     {row.title}
                   </span>
                 </td>
                 <td className="py-3 px-3">
-                  <Badge color={typeBadgeMap[row.typeKey]?.color || 'indigo'} size="xs">
+                  <Badge color={typeBadgeMap[row.typeKey]?.color || 'blue'} size="xs">
                     {row.type}
                   </Badge>
                 </td>
@@ -330,9 +330,9 @@ export default function ModerationPage() {
         {previewItem && (
           <div className="space-y-5">
             {/* Metadata tóm tắt */}
-            <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700 space-y-2 text-xs">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <Badge color={typeBadgeMap[previewItem.typeKey]?.color || 'indigo'} size="xs">
+                <Badge color={typeBadgeMap[previewItem.typeKey]?.color || 'blue'} size="xs">
                   {previewItem.type}
                 </Badge>
                 <span className="font-mono text-gray-400">{previewItem.submittedAt}</span>
@@ -377,7 +377,7 @@ export default function ModerationPage() {
                   />
                 )}
                 {previewItem.previewContent && (
-                  <div className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-750 p-4 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed shadow-xs max-h-72 overflow-y-auto">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto">
                     {previewItem.previewContent}
                   </div>
                 )}
@@ -388,7 +388,7 @@ export default function ModerationPage() {
                         href={previewMediaUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-indigo-600 hover:underline dark:text-indigo-400"
+                        className="text-blue-700 hover:underline dark:text-blue-400"
                       >
                         Mở liên kết nội dung
                       </a>
@@ -398,7 +398,7 @@ export default function ModerationPage() {
                         href={previewAttachmentUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-indigo-600 hover:underline dark:text-indigo-400"
+                        className="text-blue-700 hover:underline dark:text-blue-400"
                       >
                         Mở tài liệu đính kèm
                       </a>

@@ -79,6 +79,10 @@ export const studentPortalService = {
     return apiRequest('/courses', { method: 'GET' });
   },
 
+  async getProfile() {
+    return apiRequest('/users/profile', { method: 'GET' });
+  },
+
   async updateProfile(profileData) {
     return apiRequest('/users/profile', {
       method: 'PUT',

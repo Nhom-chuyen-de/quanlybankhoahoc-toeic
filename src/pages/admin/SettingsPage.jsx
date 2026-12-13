@@ -103,15 +103,15 @@ export default function SettingsPage() {
       label: 'Hồ sơ cá nhân',
       icon: User,
       content: (
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm max-w-4xl">
+        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-6 max-w-4xl">
           <form onSubmit={handleProfileSubmit} className="space-y-6">
             {/* Avatar block */}
-            <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-gray-100 dark:border-gray-800">
+            <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-100 dark:border-slate-800">
               <div className="relative group">
                 <img
                   src={avatarUrl}
                   alt={name}
-                  className="w-24 h-24 rounded-full object-cover ring-4 ring-indigo-50 dark:ring-indigo-950/60 shadow-md"
+                  className="w-24 h-24 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
                 />
                 <button
                   type="button"
@@ -124,10 +124,10 @@ export default function SettingsPage() {
               </div>
 
               <div className="text-center sm:text-left space-y-1">
-                <h3 className="font-bold text-lg text-gray-900 dark:text-gray-100">{name}</h3>
-                <p className="text-xs text-gray-500">{email}</p>
+                <h3 className="font-semibold text-lg text-slate-900 dark:text-slate-100">{name}</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{email}</p>
                 <div className="pt-1">
-                  <Badge variant="blue" size="sm">Quản trị viên</Badge>
+                  <Badge color="blue" size="sm">Quản trị viên</Badge>
                 </div>
               </div>
             </div>
@@ -172,13 +172,13 @@ export default function SettingsPage() {
                   Vai trò quản trị
                 </label>
                 <div className="h-10 flex items-center">
-                  <Badge variant="blue" size="md">Quản trị viên</Badge>
+                  <Badge color="blue" size="sm">Quản trị viên</Badge>
                 </div>
               </div>
             </div>
 
             <div className="flex justify-end pt-2">
-              <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5">
+              <Button type="submit" className="bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-1.5">
                 <Save className="w-4 h-4" />
                 Lưu thay đổi hồ sơ
               </Button>
@@ -192,12 +192,12 @@ export default function SettingsPage() {
       label: 'Đổi mật khẩu',
       icon: KeyRound,
       content: (
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm max-w-xl">
-          <div className="pb-4 border-b border-gray-100 dark:border-gray-800 mb-4">
-            <h3 className="font-bold text-base text-gray-900 dark:text-gray-100">
+        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-6 max-w-xl">
+          <div className="pb-4 border-b border-slate-100 dark:border-slate-800 mb-4">
+            <h3 className="font-semibold text-base text-slate-900 dark:text-slate-100">
               Đổi mật khẩu bảo vệ tài khoản
             </h3>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Khuyến nghị sử dụng mật khẩu mạnh có chữ hoa, số và ký tự đặc biệt
             </p>
           </div>
@@ -264,7 +264,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="pt-2 flex justify-end">
-              <Button type="submit" className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1.5">
+              <Button type="submit" className="bg-blue-700 hover:bg-blue-800 text-white flex items-center gap-1.5">
                 <Lock className="w-4 h-4" />
                 Cập nhật mật khẩu
               </Button>
@@ -278,13 +278,13 @@ export default function SettingsPage() {
       label: 'Giao diện',
       icon: Palette,
       content: (
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm max-w-3xl space-y-6">
+        <div className="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-6 max-w-3xl space-y-6">
           {/* Lựa chọn chế độ sáng / tối */}
           <div>
-            <h3 className="font-bold text-base text-gray-900 dark:text-gray-100 mb-1">
+            <h3 className="font-semibold text-base text-slate-900 dark:text-slate-100 mb-1">
               Chế độ màu hiển thị (Theme)
             </h3>
-            <p className="text-xs text-gray-500 mb-4">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
               Tùy chỉnh giao diện theo sở thích của bạn hoặc tự động theo hệ điều hành (áp dụng ngay khi bấm)
             </p>
 
@@ -292,18 +292,18 @@ export default function SettingsPage() {
               {/* Sáng */}
               <div
                 onClick={() => handleThemeChange('light')}
-                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                className={`p-4 rounded-xl border cursor-pointer transition-colors ${
                   themeMode === 'light'
-                    ? 'border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/20'
-                    : 'border-gray-200 dark:border-gray-800 hover:border-gray-300'
+                    ? 'border-blue-700 ring-1 ring-blue-700/20 bg-blue-50/40 dark:bg-blue-950/20'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
-                <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center mb-3">
+                <div className="w-9 h-9 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-3">
                   <Sun className="w-5 h-5" />
                 </div>
-                <h4 className="font-semibold text-sm text-gray-900 dark:text-white">Giao diện Sáng (Light)</h4>
-                <p className="text-xs text-gray-500 mt-1">Nền sáng, độ tương phản cao ban ngày</p>
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-indigo-600 font-semibold">
+                <h4 className="font-semibold text-sm text-slate-900 dark:text-white">Giao diện Sáng (Light)</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Nền sáng, độ tương phản cao ban ngày</p>
+                <div className="mt-3 flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-400 font-semibold">
                   {themeMode === 'light' && <Check className="w-4 h-4" />}
                   <span>{themeMode === 'light' ? 'Đang kích hoạt' : 'Chọn chế độ'}</span>
                 </div>
@@ -312,18 +312,18 @@ export default function SettingsPage() {
               {/* Tối */}
               <div
                 onClick={() => handleThemeChange('dark')}
-                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                className={`p-4 rounded-xl border cursor-pointer transition-colors ${
                   themeMode === 'dark'
-                    ? 'border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/20'
-                    : 'border-gray-200 dark:border-gray-800 hover:border-gray-300'
+                    ? 'border-blue-700 ring-1 ring-blue-700/20 bg-blue-50/40 dark:bg-blue-950/20'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
-                <div className="w-10 h-10 rounded-lg bg-indigo-900 text-indigo-300 flex items-center justify-center mb-3">
+                <div className="w-9 h-9 rounded-lg bg-slate-800 text-slate-200 flex items-center justify-center mb-3">
                   <Moon className="w-5 h-5" />
                 </div>
-                <h4 className="font-semibold text-sm text-gray-900 dark:text-white">Giao diện Tối (Dark)</h4>
-                <p className="text-xs text-gray-500 mt-1">Dịu mắt, phong cách hiện đại và tiết kiệm pin</p>
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-indigo-600 font-semibold">
+                <h4 className="font-semibold text-sm text-slate-900 dark:text-white">Giao diện Tối (Dark)</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Dịu mắt, tương phản cân bằng trong môi trường thiếu sáng</p>
+                <div className="mt-3 flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-400 font-semibold">
                   {themeMode === 'dark' && <Check className="w-4 h-4" />}
                   <span>{themeMode === 'dark' ? 'Đang kích hoạt' : 'Chọn chế độ'}</span>
                 </div>
@@ -332,18 +332,18 @@ export default function SettingsPage() {
               {/* Hệ thống */}
               <div
                 onClick={() => handleThemeChange('system')}
-                className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                className={`p-4 rounded-xl border cursor-pointer transition-colors ${
                   themeMode === 'system'
-                    ? 'border-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/20'
-                    : 'border-gray-200 dark:border-gray-800 hover:border-gray-300'
+                    ? 'border-blue-700 ring-1 ring-blue-700/20 bg-blue-50/40 dark:bg-blue-950/20'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
-                <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center mb-3">
+                <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center mb-3">
                   <Monitor className="w-5 h-5" />
                 </div>
-                <h4 className="font-semibold text-sm text-gray-900 dark:text-white">Theo hệ thống (Auto)</h4>
-                <p className="text-xs text-gray-500 mt-1">Đồng bộ tự động theo cài đặt của máy tính</p>
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-indigo-600 font-semibold">
+                <h4 className="font-semibold text-sm text-slate-900 dark:text-white">Theo hệ thống (Auto)</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Đồng bộ tự động theo cài đặt của máy tính</p>
+                <div className="mt-3 flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-400 font-semibold">
                   {themeMode === 'system' && <Check className="w-4 h-4" />}
                   <span>{themeMode === 'system' ? 'Đang kích hoạt' : 'Chọn chế độ'}</span>
                 </div>

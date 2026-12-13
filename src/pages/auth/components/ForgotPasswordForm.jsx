@@ -113,20 +113,23 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-xl font-bold text-slate-800 dark:text-slate-100">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           Khôi phục mật khẩu
-        </h3>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        </h2>
+        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
           Nhập địa chỉ email liên kết với tài khoản của bạn để nhận hướng dẫn đặt lại mật khẩu.
         </p>
       </div>
 
       {isResetDone ? (
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs space-y-2">
-            <div className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Đổi mật khẩu thành công!</span>
+          <div
+            role="status"
+            className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs space-y-1.5"
+          >
+            <div className="flex items-center gap-2 font-semibold text-sm">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>Đổi mật khẩu thành công</span>
             </div>
             <p className="leading-relaxed">
               Mật khẩu mới của bạn đã được cập nhật. Bạn có thể đăng nhập ngay bây giờ.
@@ -136,7 +139,7 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
           <button
             type="button"
             onClick={onBackToLogin}
-            className="w-full h-11 flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 font-medium text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="w-full h-11 flex items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 font-medium text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Quay lại trang đăng nhập</span>
@@ -147,9 +150,9 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
           <div>
             <label
               htmlFor="reset-new-password"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Mật khẩu mới <span className="text-red-500">*</span>
+              Mật khẩu mới <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -158,18 +161,20 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
               <input
                 id="reset-new-password"
                 type={showNewPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => {
                   setNewPassword(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="••••••••"
-                className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400"
+                placeholder="Tối thiểu 6 ký tự"
+                className="w-full h-11 pl-10 pr-10 rounded-lg border border-slate-300 dark:border-slate-700 focus:border-blue-700 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-700/20 text-sm transition-colors outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400"
               />
               <button
                 type="button"
+                aria-label={showNewPassword ? 'Ẩn mật khẩu mới' : 'Hiển thị mật khẩu mới'}
                 onClick={() => setShowNewPassword(!showNewPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -179,9 +184,9 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
           <div>
             <label
               htmlFor="reset-confirm-password"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Xác nhận mật khẩu mới <span className="text-red-500">*</span>
+              Xác nhận mật khẩu mới <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -190,29 +195,35 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
               <input
                 id="reset-confirm-password"
                 type={showConfirmPassword ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => {
                   setConfirmPassword(e.target.value);
                   if (error) setError(null);
                 }}
-                placeholder="••••••••"
-                className="w-full h-11 pl-10 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400"
+                placeholder="Nhập lại mật khẩu mới"
+                className="w-full h-11 pl-10 pr-10 rounded-lg border border-slate-300 dark:border-slate-700 focus:border-blue-700 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-700/20 text-sm transition-colors outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400"
               />
               <button
                 type="button"
+                aria-label={showConfirmPassword ? 'Ẩn mật khẩu xác nhận' : 'Hiển thị mật khẩu xác nhận'}
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600"
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            {error && <p className="mt-1 text-xs text-red-500 font-medium">{error}</p>}
+            {error && (
+              <p role="alert" className="mt-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium">
+                {error}
+              </p>
+            )}
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-xl font-medium text-sm text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-70 disabled:cursor-not-allowed shadow-md hover:shadow-lg shadow-indigo-600/20 transition-all focus:outline-none focus:ring-2 focus:ring-indigo-600/40"
+            className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-lg font-medium text-sm text-white bg-blue-700 hover:bg-blue-800 active:bg-blue-900 disabled:opacity-70 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-blue-700/30"
           >
             {isLoading ? (
               <>
@@ -226,20 +237,24 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
         </form>
       ) : isSent ? (
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs space-y-2">
-            <div className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Đã gửi hướng dẫn khôi phục!</span>
+          <div
+            role="status"
+            className="p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs space-y-1.5"
+          >
+            <div className="flex items-center gap-2 font-semibold text-sm">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>Đã gửi hướng dẫn khôi phục</span>
             </div>
             <p className="leading-relaxed">
-              Chúng tôi đã gửi liên kết đặt lại mật khẩu đến <strong className="font-semibold text-emerald-900 dark:text-emerald-200">{email}</strong>. Vui lòng kiểm tra thông báo trong hộp thư đến của bạn.
+              Chúng tôi đã gửi liên kết đặt lại mật khẩu đến{' '}
+              <strong className="font-semibold text-emerald-900 dark:text-emerald-200">{email}</strong>. Vui lòng kiểm tra hộp thư đến của bạn.
             </p>
           </div>
 
           <button
             type="button"
             onClick={onBackToLogin}
-            className="w-full h-11 flex items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 font-medium text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            className="w-full h-11 flex items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 font-medium text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Quay lại trang đăng nhập</span>
@@ -250,9 +265,9 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
           <div>
             <label
               htmlFor="forgot-email"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Email của bạn <span className="text-red-500">*</span>
+              Email của bạn <span className="text-rose-600">*</span>
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -261,26 +276,32 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
               <input
                 id="forgot-email"
                 type="email"
+                autoComplete="email"
+                aria-invalid={Boolean(error)}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   if (error) setError(null);
                 }}
                 placeholder="email@example.com"
-                className={`w-full h-11 pl-10 pr-3.5 rounded-xl border text-sm transition-all outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
+                className={`w-full h-11 pl-10 pr-3.5 rounded-lg border text-sm transition-colors outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 ${
                   error
-                    ? 'border-red-500 focus:ring-2 focus:ring-red-400/30'
-                    : 'border-slate-200 dark:border-slate-700 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20'
+                    ? 'border-rose-500 focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20'
+                    : 'border-slate-300 dark:border-slate-700 focus:border-blue-700 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-700/20'
                 }`}
               />
             </div>
-            {error && <p className="mt-1 text-xs text-red-500 font-medium">{error}</p>}
+            {error && (
+              <p role="alert" className="mt-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium">
+                {error}
+              </p>
+            )}
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-xl font-medium text-sm text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-70 disabled:cursor-not-allowed shadow-md hover:shadow-lg shadow-indigo-600/20 transition-all focus:outline-none focus:ring-2 focus:ring-indigo-600/40"
+            className="w-full h-11 flex items-center justify-center gap-2 px-4 rounded-lg font-medium text-sm text-white bg-blue-700 hover:bg-blue-800 active:bg-blue-900 disabled:opacity-70 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-blue-700/30"
           >
             {isLoading ? (
               <>
@@ -295,11 +316,11 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
             )}
           </button>
 
-          <div className="text-center pt-2">
+          <div className="text-center pt-1">
             <button
               type="button"
               onClick={onBackToLogin}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Quay lại đăng nhập</span>

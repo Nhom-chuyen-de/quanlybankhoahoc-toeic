@@ -29,12 +29,12 @@ const formatVnd = (v) => {
 
 // Icon map theo loại bài học
 const lessonTypeConfig = {
-  video: { icon: Video, label: 'Video bài giảng', color: 'text-blue-500 bg-blue-50 dark:bg-blue-900/30' },
-  reading: { icon: BookOpen, label: 'Bài đọc hiểu', color: 'text-indigo-500 bg-indigo-50 dark:bg-indigo-900/30' },
-  document: { icon: FileText, label: 'Tài liệu PDF', color: 'text-amber-500 bg-amber-50 dark:bg-amber-900/30' },
-  audio: { icon: Headphones, label: 'File âm thanh', color: 'text-purple-500 bg-purple-50 dark:bg-purple-900/30' },
-  quiz: { icon: HelpCircle, label: 'Bài tập trắc nghiệm', color: 'text-emerald-500 bg-emerald-50 dark:bg-emerald-900/30' },
-  exercise: { icon: HelpCircle, label: 'Bài tập thực hành', color: 'text-emerald-500 bg-emerald-50 dark:bg-emerald-900/30' },
+  video: { icon: Video, label: 'Video bài giảng', color: 'text-blue-700 bg-blue-50 dark:bg-blue-950/40 dark:text-blue-400' },
+  reading: { icon: BookOpen, label: 'Bài đọc hiểu', color: 'text-blue-700 bg-blue-50 dark:bg-blue-950/40 dark:text-blue-400' },
+  document: { icon: FileText, label: 'Tài liệu PDF', color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-400' },
+  audio: { icon: Headphones, label: 'File âm thanh', color: 'text-slate-700 bg-slate-100 dark:bg-slate-800 dark:text-slate-300' },
+  quiz: { icon: HelpCircle, label: 'Bài tập trắc nghiệm', color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-400' },
+  exercise: { icon: HelpCircle, label: 'Bài tập thực hành', color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-400' },
 };
 
 // ─── Badge trạng thái duyệt ───────────────────────────────────────────────────
@@ -304,8 +304,9 @@ export default function CourseDetailPage() {
       {/* ─── Breadcrumb + Header ──────────────────────────────────────────────── */}
       <div>
         <button
+          type="button"
           onClick={() => navigate('/admin/khoa-hoc')}
-          className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 mb-2 transition-colors font-medium"
+          className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-blue-700 dark:hover:text-blue-400 mb-2 transition-colors font-medium"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Quay lại danh sách khóa học
         </button>
@@ -369,14 +370,14 @@ export default function CourseDetailPage() {
                         />
                       ) : null}
                       <div
-                        className={`w-full aspect-video rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-gray-200 dark:border-gray-700 items-center justify-center ${course.thumbnailUrl ? 'hidden' : 'flex'}`}
+                        className={`w-full aspect-video rounded-xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 items-center justify-center ${course.thumbnailUrl ? 'hidden' : 'flex'}`}
                       >
-                        <BookOpen className="h-12 w-12 text-indigo-200 dark:text-indigo-700" />
+                        <BookOpen className="h-12 w-12 text-slate-300 dark:text-slate-600" />
                       </div>
                       {/* Mô tả khóa học */}
                       <div className="mt-4">
-                        <h4 className="font-semibold text-gray-900 dark:text-gray-100 text-sm mb-2">Mô tả khóa học</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed p-3.5 rounded-xl bg-gray-50 dark:bg-gray-750 border border-gray-100 dark:border-gray-700">
+                        <h4 className="font-semibold text-slate-900 dark:text-slate-100 text-sm mb-2">Mô tả khóa học</h4>
+                        <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                           {course.description || 'Chưa có mô tả chi tiết cho khóa học này.'}
                         </p>
                       </div>
@@ -384,12 +385,12 @@ export default function CourseDetailPage() {
 
                     {/* Cột phải: Lưới thông tin */}
                     <div className="lg:col-span-3">
-                      <div className="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-                        <div className="px-4 py-3 bg-gray-50 dark:bg-gray-750 border-b border-gray-100 dark:border-gray-700">
-                          <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Thông tin chi tiết</h4>
+                      <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                        <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700">
+                          <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Thông tin chi tiết</h4>
                         </div>
-                        <div className="px-4 divide-y divide-gray-50 dark:divide-gray-700/40">
-                          <InfoRow label="Danh mục" icon={Tag} value={<Badge color="indigo" size="xs">{course.category}</Badge>} />
+                        <div className="px-4 divide-y divide-slate-100 dark:divide-slate-800">
+                          <InfoRow label="Danh mục" icon={Tag} value={<Badge color="blue" size="xs">{course.category}</Badge>} />
                           <InfoRow
                             label="Trình độ"
                             icon={Award}
@@ -402,7 +403,7 @@ export default function CourseDetailPage() {
                           <InfoRow
                             label="Kỳ thi áp dụng"
                             value={
-                              <Badge color={course.examType === 'TOEIC' ? 'blue' : course.examType === 'IELTS' ? 'purple' : 'gray'} size="xs">
+                              <Badge color={course.examType === 'TOEIC' ? 'blue' : course.examType === 'IELTS' ? 'slate' : 'gray'} size="xs">
                                 {course.examType === 'none' ? 'Không áp dụng' : course.examType}
                               </Badge>
                             }
@@ -411,24 +412,24 @@ export default function CourseDetailPage() {
                             label="Học phí"
                             icon={DollarSign}
                             value={
-                              <span className={`font-bold text-sm ${!course.price ? 'text-orange-500' : 'text-indigo-600 dark:text-indigo-400'}`}>
+                              <span className={`font-semibold text-sm ${!course.price ? 'text-amber-600' : 'text-blue-700 dark:text-blue-400'}`}>
                                 {formatVnd(course.price)}
                               </span>
                             }
                           />
                           <InfoRow
                             label="Trình độ đầu vào"
-                            value={course.entryLevel || <span className="text-gray-400 text-xs">Không yêu cầu</span>}
+                            value={course.entryLevel || <span className="text-slate-400 text-xs">Không yêu cầu</span>}
                           />
                           <InfoRow
                             label="Điểm mục tiêu"
                             icon={Target}
                             value={
                               course.targetScore != null
-                                ? <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                                ? <span className="font-semibold text-blue-700 dark:text-blue-400">
                                     {course.targetScore}{course.examType === 'TOEIC' ? '/990' : ''}
                                   </span>
-                                : <span className="text-gray-400 text-xs">Không áp dụng</span>
+                                : <span className="text-slate-400 text-xs">Không áp dụng</span>
                             }
                           />
                           <InfoRow
@@ -471,10 +472,10 @@ export default function CourseDetailPage() {
                               <div className="space-y-1">
                                 <ModerationBadge status={course.moderationStatus} />
                                 {course.moderationStatus === 'pending' && (
-                                  <p className="text-xs text-gray-400 flex items-center gap-1 mt-1">
-                                    <Info className="h-3 w-3 text-yellow-500" />
+                                  <p className="text-xs text-slate-400 flex items-center gap-1 mt-1">
+                                    <Info className="h-3 w-3 text-amber-500" />
                                     Duyệt tại{' '}
-                                    <Link to="/admin/kiem-duyet" className="text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-0.5">
+                                    <Link to="/admin/kiem-duyet" className="text-blue-700 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5">
                                       Duyệt nội dung <ExternalLink className="h-3 w-3" />
                                     </Link>
                                   </p>
@@ -524,11 +525,11 @@ export default function CourseDetailPage() {
                         return (
                           <div
                             key={chp.id}
-                            className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden shadow-sm"
+                            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 overflow-hidden"
                           >
                             <div
                               onClick={() => toggleChapter(chp.id)}
-                              className="flex items-center justify-between p-4 bg-gray-50/80 dark:bg-gray-750 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/60 transition-colors"
+                              className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/70 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                             >
                               <div className="flex items-center gap-3">
                                 {isCollapsed ? (
@@ -574,8 +575,9 @@ export default function CourseDetailPage() {
                                       <div className="flex items-center gap-3 text-gray-400">
                                         <span className="font-mono text-[11px]">{lesson.duration}</span>
                                         <button
+                                          type="button"
                                           onClick={() => toast.wip()}
-                                          className="text-indigo-600 dark:text-indigo-400 hover:underline text-xs"
+                                          className="text-blue-700 dark:text-blue-400 hover:underline text-xs font-medium"
                                         >
                                           Xem trước
                                         </button>
@@ -616,9 +618,9 @@ export default function CourseDetailPage() {
                       Chưa có lớp học nào được mở cho khóa này.
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                       <table className="w-full text-xs text-left">
-                        <thead className="bg-gray-50 dark:bg-gray-750 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100 dark:border-gray-700">
+                        <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase text-[10px] font-semibold border-b border-slate-200 dark:border-slate-700">
                           <tr>
                             <th className="py-3 px-3">Mã lớp / Tên lớp</th>
                             <th className="py-3 px-3">Giảng viên</th>
@@ -627,24 +629,24 @@ export default function CourseDetailPage() {
                             <th className="py-3 px-3 text-center">Trạng thái</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                           {course.classes.map((cls) => (
                             <tr
                               key={cls.id}
                               onClick={() => navigate(`/admin/lop-hoc/${cls.id}`)}
-                              className="hover:bg-gray-50 dark:hover:bg-gray-700/30 cursor-pointer transition-colors"
+                              className="hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
                             >
                               <td className="py-3 px-3">
-                                <span className="font-bold text-gray-900 dark:text-gray-100 block">{cls.name}</span>
-                                <span className="font-mono text-gray-400">{cls.classCode}</span>
+                                <span className="font-semibold text-slate-900 dark:text-slate-100 block">{cls.name}</span>
+                                <span className="font-mono text-slate-400">{cls.classCode}</span>
                               </td>
-                              <td className="py-3 px-3 font-medium text-gray-800 dark:text-gray-200">{cls.teacher}</td>
+                              <td className="py-3 px-3 font-medium text-slate-800 dark:text-slate-200">{cls.teacher}</td>
                               <td className="py-3 px-3">
-                                <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                                <span className="font-semibold text-blue-700 dark:text-blue-400">
                                   {cls.enrolled}/{cls.max} học viên
                                 </span>
                               </td>
-                              <td className="py-3 px-3 text-gray-500 dark:text-gray-400">{cls.schedule}</td>
+                              <td className="py-3 px-3 text-slate-500 dark:text-slate-400">{cls.schedule}</td>
                               <td className="py-3 px-3 text-center">
                                 <StatusBadge status={cls.status} size="xs" />
                               </td>
@@ -668,42 +670,42 @@ export default function CourseDetailPage() {
                 <div className="space-y-5 pt-2">
                   {/* 1. THỐNG KÊ NHANH: 4 ô nhỏ Đang học, Hoàn thành, Hết hạn, Đã hủy */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3.5 rounded-xl border border-green-200 dark:border-green-900/50 bg-green-50/50 dark:bg-green-950/20 flex items-center justify-between">
+                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between">
                       <div>
-                        <p className="text-xs font-medium text-green-700 dark:text-green-400">Đang học</p>
-                        <p className="text-xl font-bold text-green-900 dark:text-green-200 mt-0.5">{enrollmentStats.active}</p>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Đang học</p>
+                        <p className="text-xl font-semibold text-slate-900 dark:text-slate-100 mt-0.5">{enrollmentStats.active}</p>
                       </div>
-                      <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-900/40 text-green-600 dark:text-green-400 flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                         <BookOpen className="h-4 w-4" />
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/20 flex items-center justify-between">
+                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between">
                       <div>
-                        <p className="text-xs font-medium text-blue-700 dark:text-blue-400">Hoàn thành</p>
-                        <p className="text-xl font-bold text-blue-900 dark:text-blue-200 mt-0.5">{enrollmentStats.completed}</p>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Hoàn thành</p>
+                        <p className="text-xl font-semibold text-slate-900 dark:text-slate-100 mt-0.5">{enrollmentStats.completed}</p>
                       </div>
-                      <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 flex items-center justify-center">
                         <CheckCircle2 className="h-4 w-4" />
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-xl border border-yellow-200 dark:border-yellow-900/50 bg-yellow-50/50 dark:bg-yellow-950/20 flex items-center justify-between">
+                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between">
                       <div>
-                        <p className="text-xs font-medium text-yellow-700 dark:text-yellow-400">Hết hạn</p>
-                        <p className="text-xl font-bold text-yellow-900 dark:text-yellow-200 mt-0.5">{enrollmentStats.expired}</p>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Hết hạn</p>
+                        <p className="text-xl font-semibold text-slate-900 dark:text-slate-100 mt-0.5">{enrollmentStats.expired}</p>
                       </div>
-                      <div className="w-8 h-8 rounded-lg bg-yellow-100 dark:bg-yellow-900/40 text-yellow-600 dark:text-yellow-400 flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                         <Clock className="h-4 w-4" />
                       </div>
                     </div>
 
-                    <div className="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/40 flex items-center justify-between">
+                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between">
                       <div>
-                        <p className="text-xs font-medium text-gray-600 dark:text-gray-400">Đã hủy</p>
-                        <p className="text-xl font-bold text-gray-900 dark:text-gray-200 mt-0.5">{enrollmentStats.cancelled}</p>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Đã hủy</p>
+                        <p className="text-xl font-semibold text-slate-900 dark:text-slate-100 mt-0.5">{enrollmentStats.cancelled}</p>
                       </div>
-                      <div className="w-8 h-8 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 flex items-center justify-center">
+                      <div className="w-8 h-8 rounded-lg bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-400 flex items-center justify-center">
                         <XCircle className="h-4 w-4" />
                       </div>
                     </div>
@@ -712,13 +714,13 @@ export default function CourseDetailPage() {
                   {/* 2. BỘ LỌC: tìm kiếm tên/email & select Trạng thái */}
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                     <div className="relative w-full sm:w-72">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                       <input
                         type="text"
                         value={studentSearch}
                         onChange={(e) => setStudentSearch(e.target.value)}
                         placeholder="Tìm học viên (tên, email)..."
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-colors"
+                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 transition-colors"
                       />
                     </div>
 
@@ -738,9 +740,9 @@ export default function CourseDetailPage() {
                   </div>
 
                   {/* 3. BẢNG DANH SÁCH HỌC VIÊN ĐĂNG KÝ */}
-                  <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-gray-50 dark:bg-gray-750 text-gray-500 uppercase text-[10px] font-semibold border-b border-gray-100 dark:border-gray-700">
+                      <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 uppercase text-[10px] font-semibold border-b border-slate-200 dark:border-slate-700">
                         <tr>
                           <th className="py-3 px-3">Học viên</th>
                           <th className="py-3 px-3">Ngày bắt đầu</th>
@@ -808,15 +810,15 @@ export default function CourseDetailPage() {
                                       <div
                                         className={`h-full rounded-full ${
                                           stu.progress === 100
-                                            ? 'bg-blue-600 dark:bg-blue-500'
+                                            ? 'bg-emerald-600 dark:bg-emerald-500'
                                             : stu.status === 'cancelled'
-                                            ? 'bg-gray-400'
-                                            : 'bg-indigo-600'
+                                            ? 'bg-slate-400'
+                                            : 'bg-blue-700'
                                         }`}
                                         style={{ width: `${stu.progress}%` }}
                                       />
                                     </div>
-                                    <span className="font-semibold text-xs text-gray-700 dark:text-gray-300 font-mono shrink-0">
+                                    <span className="font-semibold text-xs text-slate-700 dark:text-slate-300 font-mono shrink-0">
                                       {stu.progress}%
                                     </span>
                                   </div>
@@ -827,12 +829,12 @@ export default function CourseDetailPage() {
                                   {stu.orderId ? (
                                     <Link
                                       to="/admin/don-hang"
-                                      className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                                      className="font-mono text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline"
                                     >
                                       Đơn {stu.orderId}
                                     </Link>
                                   ) : (
-                                    <span className="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700/60 px-2 py-0.5 rounded font-medium">
+                                    <span className="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/60 px-2 py-0.5 rounded font-medium">
                                       Thêm thủ công
                                     </span>
                                   )}
@@ -848,15 +850,17 @@ export default function CourseDetailPage() {
                                   {stu.status === 'active' && (
                                     <div className="inline-flex items-center gap-2">
                                       <button
+                                        type="button"
                                         onClick={() => openExtendModal(stu)}
-                                        className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:underline"
+                                        className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline"
                                       >
                                         Gia hạn
                                       </button>
-                                      <span className="text-gray-300 dark:text-gray-600">•</span>
+                                      <span className="text-slate-300 dark:text-slate-600">•</span>
                                       <button
+                                        type="button"
                                         onClick={() => openCancelDialog(stu)}
-                                        className="text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 hover:underline"
+                                        className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:underline"
                                       >
                                         Hủy đăng ký
                                       </button>
@@ -864,8 +868,9 @@ export default function CourseDetailPage() {
                                   )}
                                   {stu.status === 'expired' && (
                                     <button
+                                      type="button"
                                       onClick={() => openExtendModal(stu)}
-                                      className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 hover:underline"
+                                      className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline"
                                     >
                                       Gia hạn
                                     </button>
@@ -917,24 +922,24 @@ export default function CourseDetailPage() {
         {extendStudent && (
           <div className="space-y-4 py-1">
             {/* Thông tin học viên */}
-            <div className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-750 rounded-xl border border-gray-100 dark:border-gray-700">
+            <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700">
               <img
                 src={extendStudent.avatar}
                 alt={extendStudent.name}
-                className="w-10 h-10 rounded-full object-cover shrink-0 border border-gray-200 dark:border-gray-600"
+                className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-600"
               />
               <div className="min-w-0">
-                <p className="font-semibold text-gray-900 dark:text-gray-100 text-sm truncate">
+                <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm truncate">
                   {extendStudent.name}
                 </p>
-                <p className="text-xs text-gray-400 truncate">{extendStudent.email}</p>
+                <p className="text-xs text-slate-400 truncate">{extendStudent.email}</p>
               </div>
             </div>
 
             {/* Ngày hết hạn hiện tại */}
-            <div className="flex items-center justify-between py-2 text-xs border-b border-gray-100 dark:border-gray-700/60">
-              <span className="text-gray-500 dark:text-gray-400 font-medium">Ngày hết hạn hiện tại:</span>
-              <span className="font-semibold text-gray-800 dark:text-gray-200 font-mono">
+            <div className="flex items-center justify-between py-2 text-xs border-b border-slate-100 dark:border-slate-800">
+              <span className="text-slate-500 dark:text-slate-400 font-medium">Ngày hết hạn hiện tại:</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200 font-mono">
                 {extendStudent.expireDate || 'Không giới hạn'}
               </span>
             </div>
@@ -942,11 +947,11 @@ export default function CourseDetailPage() {
             {/* Ô chọn Ngày hết hạn mới */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                  Ngày hết hạn mới <span className="text-red-500">*</span>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Ngày hết hạn mới <span className="text-rose-500">*</span>
                 </label>
                 {newExpireDateRaw && (
-                  <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400 font-mono">
+                  <span className="text-xs font-medium text-blue-700 dark:text-blue-400 font-mono">
                     Hiển thị: {yyyyMmDdToDisplay(newExpireDateRaw)}
                   </span>
                 )}
@@ -961,27 +966,27 @@ export default function CourseDetailPage() {
                   setDateError('');
                 }}
                 className={`
-                  w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100
-                  focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-colors
-                  ${dateError ? 'border-red-400' : 'border-gray-300 dark:border-gray-600'}
+                  w-full px-3 py-2 text-sm rounded-lg border bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100
+                  focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700 transition-colors
+                  ${dateError ? 'border-rose-400' : 'border-slate-300 dark:border-slate-600'}
                 `}
               />
-              {dateError && <p className="text-xs text-red-500 font-medium">{dateError}</p>}
+              {dateError && <p className="text-xs text-rose-500 font-medium">{dateError}</p>}
 
               {/* Nút phụ chọn nhanh +30 ngày, +90 ngày */}
               <div className="flex items-center gap-2 pt-1.5">
-                <span className="text-xs text-gray-500 dark:text-gray-400">Chọn nhanh:</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Chọn nhanh:</span>
                 <button
                   type="button"
                   onClick={() => handleQuickAddDays(30)}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800 transition-colors"
+                  className="px-2.5 py-1 text-xs font-medium rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800 transition-colors"
                 >
                   Gia hạn thêm 30 ngày
                 </button>
                 <button
                   type="button"
                   onClick={() => handleQuickAddDays(90)}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800 transition-colors"
+                  className="px-2.5 py-1 text-xs font-medium rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800 transition-colors"
                 >
                   Gia hạn thêm 90 ngày
                 </button>
