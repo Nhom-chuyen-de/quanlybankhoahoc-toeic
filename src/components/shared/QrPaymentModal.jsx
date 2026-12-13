@@ -1,5 +1,6 @@
 // src/components/shared/QrPaymentModal.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
@@ -320,9 +321,9 @@ function QrPaymentModalContent({
                           <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                           <span>Đang chờ hệ thống ghi nhận chuyển khoản…</span>
                         </span>
-                        <a href="/ho-tro" className="text-xs font-medium underline shrink-0">
+                        <Link to="/ho-tro" className="text-xs font-medium underline shrink-0">
                           Hỗ trợ
-                        </a>
+                        </Link>
                       </div>
                       <p className="text-xs text-[#475569] dark:text-slate-400">
                         Sau khi chuyển khoản đúng số tiền và nội dung bên trên, khóa học sẽ tự động mở khóa sau vài giây.

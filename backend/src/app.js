@@ -33,7 +33,15 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 // Cấu hình danh sách Origin hợp lệ cho CORS (Tuyệt đối không dùng origin: '*' kết hợp credentials: true)
 const configuredOrigins = String(ENV.FRONTEND_URL || '')
   .split(',')
-  .map((o) => o.trim().replace(/\/+$/, ''))
+  .map((o) => {
+    const value = o.trim();
+    if (!value) return '';
+    try {
+      return new URL(value).origin;
+    } catch {
+      return value.replace(/\/+$/, '');
+    }
+  })
   .filter(Boolean);
 
 const devLocalOrigins = ENV.NODE_ENV === 'production'

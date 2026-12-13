@@ -62,7 +62,7 @@ export default function App() {
   return (
     <AuthProvider>
       <ToastProvider>
-        <BrowserRouter>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
           <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Trang xác thực dùng chung tại /login (NGOÀI mọi layout) */}

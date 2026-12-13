@@ -3,7 +3,7 @@
 // Chuẩn phong cách TOEIC Master - Hỗ trợ đầy đủ tất cả nghiệp vụ Giảng viên & Học viên
 
 import React, { useState, useEffect, useMemo, createContext, useContext, useCallback, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   BookOpen, Award, GraduationCap, Calendar, CheckSquare, Clock, FileText,
   Upload, Video, Headphones, Mic, Star, ShoppingCart, CreditCard, ChevronRight,
@@ -5103,13 +5103,13 @@ function StudentCoursePlayerView() {
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
           Hãy chọn và thanh toán khóa học tại Cửa hàng để mở khóa bài giảng và tài liệu.
         </p>
-        <a
-          href="/store"
+        <Link
+          to="/store"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold transition-colors"
         >
           Khám phá khóa học tại Cửa hàng
           <ArrowRight className="w-4 h-4" />
-        </a>
+        </Link>
       </div>
     );
   }

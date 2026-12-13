@@ -12,6 +12,8 @@ REST API cho giao diện React trong repository này. Dùng Express và SQL Serv
 
 API chạy ở `http://localhost:5000` theo `PORT` mặc định trong `.env.example`. Endpoint nghiệp vụ cần `Authorization: Bearer <token>`. Đăng nhập tại `POST /api/admin/auth/login` với `{ "email", "password" }`.
 
+Khi deploy frontend lên GitHub Pages, tạo repository variable `VITE_API_URL` với URL backend kết thúc bằng `/api/v1` (ví dụ `https://api.example.com/api/v1`). Trên backend, đặt `FRONTEND_URL` thành URL đầy đủ của ứng dụng Pages, gồm path `/quanlybankhoahoc-toeic`, để link reset mật khẩu quay lại đúng trang; middleware CORS tự lấy origin từ URL này. Cấu hình SMTP credentials trực tiếp trên môi trường chạy backend.
+
 ## API
 
 | Nhóm | Endpoint chính |

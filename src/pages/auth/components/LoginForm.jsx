@@ -92,11 +92,13 @@ export default function LoginForm({ onForgotPassword }) {
       import.meta.env.VITE_GOOGLE_CLIENT_ID ||
       '1090097218269-pbtsgcrjfi2j7occtqonga8lk5btio20.apps.googleusercontent.com';
     const envRedirectUri = import.meta.env.VITE_GOOGLE_REDIRECT_URI;
+    const appBaseUrl = import.meta.env.BASE_URL || '/';
+    const callbackPath = `${appBaseUrl.replace(/\/$/, '')}/auth/google/callback`;
     const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
     const redirectUri =
       envRedirectUri && (!/localhost|127\.0\.0\.1/i.test(envRedirectUri) || isLocalHost)
         ? envRedirectUri
-        : `${window.location.origin}/auth/google/callback`;
+        : `${window.location.origin}${callbackPath}`;
     const scope = 'openid email profile';
     const oauthState =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'

@@ -4,7 +4,7 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  // base: '/demo-repository/', // ← Bật dòng này nếu deploy lên GitHub Pages với tên repo
+  base: process.env.GITHUB_PAGES === 'true' ? '/quanlybankhoahoc-toeic/' : '/',
   plugins: [
     react(),
     tailwindcss(),

@@ -34,6 +34,8 @@ jobs:
         run: npm run build
         env:
           CI: false
+          GITHUB_PAGES: "true"
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       # Fix SPA routing trên GitHub Pages: copy index.html thành 404.html
       # Khi người dùng truy cập /hoc-vien hay /giang-vien, GitHub Pages sẽ

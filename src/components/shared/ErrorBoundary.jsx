@@ -24,7 +24,7 @@ export class ErrorBoundary extends React.Component {
 
   handleGoDashboard = () => {
     this.setState({ hasError: false, error: null });
-    window.location.href = '/admin';
+    window.location.href = `${import.meta.env.BASE_URL}admin`;
   };
 
   render() {
