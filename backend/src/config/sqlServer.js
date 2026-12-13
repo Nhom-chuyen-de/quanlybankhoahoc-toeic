@@ -80,8 +80,15 @@ export async function connectSqlServer() {
       return true;
     } catch (error) {
       pool = null;
-      useInMemoryFallback = true;
       lastConnectFailureAt = Date.now();
+      if (ENV.NODE_ENV === 'production') {
+        useInMemoryFallback = false;
+        console.error(
+          `[SQL Server] Kết nối bắt buộc thất bại trong production: ${error.message}`
+        );
+        throw error;
+      }
+      useInMemoryFallback = true;
       console.warn(
         `[SQL Server] Không thể kết nối TCP tới SQL Server (${error.message}). Kích hoạt In-Memory Store QuanLyDaoTao_HopNhat.`
       );
