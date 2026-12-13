@@ -6,7 +6,7 @@ REST API cho giao diện React trong repository này. Dùng Express và SQL Serv
 
 1. Với database mới, chạy file `db/QuanLyDaoTao_HopNhat.sql` từ đầu đến cuối trong SQL Server Management Studio. Nếu database gốc đã tồn tại, không chạy lại toàn bộ file này.
 2. Với database đã có schema, chạy các file trong `migrations/` theo thứ tự tên. Migration `003` sửa constraint trạng thái hoàn tiền cho database đã chạy bản migration cũ.
-3. Tạo `backend/.env` từ `.env.example`, điền thông tin SQL Server và một `JWT_SECRET` ngẫu nhiên tối thiểu 32 ký tự.
+3. Tạo `backend/.env` từ `.env.example`, điền thông tin SQL Server, một `JWT_SECRET` ngẫu nhiên tối thiểu 32 ký tự và SMTP account/app password. Đặt `FRONTEND_URL` (hoặc `WEB_ORIGIN`) thành URL website để liên kết reset trỏ về đúng nơi. Trên máy chủ, cấu hình các giá trị này bằng secret/environment settings của host; không commit `backend/.env`.
 4. Tạo tài khoản quản trị trong `dbo.nguoi_dung` với `vai_tro=N'quan tri vien'`, `trang_thai=N'dang hoat dong'` và `mat_khau_hash` là bcrypt hash. Có thể lấy hash bằng `node -e "import('bcryptjs').then(async b=>console.log(await b.hash('mat-khau-manh',12)))"` sau khi cài dependencies.
 5. Chạy `npm install` trong thư mục `backend`, sau đó `npm run dev`.
 

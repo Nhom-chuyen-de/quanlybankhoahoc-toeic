@@ -30,7 +30,7 @@ export const ENV = {
       enableArithAbort: true,
     },
   },
-  FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:5173',
+  FRONTEND_URL: process.env.FRONTEND_URL || process.env.WEB_ORIGIN || 'http://localhost:5173',
   SMTP: {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
     port: parseInt(process.env.SMTP_PORT || '587', 10),
