@@ -377,13 +377,18 @@ export const authService = {
       .replace(/\/+$/, '');
     const resetUrl = `${primaryFrontendUrl}/reset-password?token=${encodeURIComponent(resetToken)}&email=${encodeURIComponent(normalizedEmail)}`;
 
-    await sendPasswordResetEmail({
-      to: normalizedEmail,
-      fullName,
-      resetUrl,
-      otpCode,
-      expiresInMinutes,
-    });
+    try {
+      await sendPasswordResetEmail({
+        to: normalizedEmail,
+        fullName,
+        resetUrl,
+        otpCode,
+        expiresInMinutes,
+      });
+    } catch (error) {
+      passwordResetStore.delete(normalizedEmail);
+      throw error;
+    }
 
     return {
       sentTo: normalizedEmail,

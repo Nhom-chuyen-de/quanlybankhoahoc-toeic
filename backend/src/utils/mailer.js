@@ -23,6 +23,10 @@ async function getTransporter() {
     };
   }
 
+  if (ENV.NODE_ENV === 'production') {
+    throw new Error('SMTP credentials are required in production.');
+  }
+
   if (!cachedEtherealAccount) {
     cachedEtherealAccount = await nodemailer.createTestAccount();
   }
@@ -149,6 +153,10 @@ export async function sendPasswordResetEmail({ to, fullName, resetUrl, otpCode, 
       previewUrl: previewUrl || null,
     };
   } catch (err) {
+    if (ENV.NODE_ENV === 'production') {
+      console.error('[Mailer] Email delivery failed in production:', err.message);
+      throw new Error('Không thể gửi email khôi phục. Vui lòng thử lại sau.');
+    }
     console.warn('[Mailer] Fallback:', err.message);
     return {
       delivered: false,
