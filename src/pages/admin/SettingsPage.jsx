@@ -5,6 +5,7 @@ import {
   Check, Sun, Moon, Monitor
 } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
+import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import Input from '../../components/ui/Input';

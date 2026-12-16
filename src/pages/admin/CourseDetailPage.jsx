@@ -5,7 +5,7 @@ import {
   Headphones, HelpCircle, Clock, Award,
   Calendar, DollarSign, Tag, ChevronDown, ChevronRight,
   Pencil, ExternalLink, Info, Eye, EyeOff, Target, Monitor,
-  Search, CheckCircle2, XCircle
+  Search, CheckCircle2, XCircle, Plus
 } from 'lucide-react';
 import PageHeader from '../../components/shared/PageHeader';
 import Card from '../../components/ui/Card';

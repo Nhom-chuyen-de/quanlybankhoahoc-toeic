@@ -812,7 +812,7 @@ export default function SupportPage() {
 
           <div className="text-xs text-slate-500 space-y-1 bg-slate-50 dark:bg-slate-800 p-3 rounded-lg">
             <p>• Đối tượng nhận: <strong>{targetAudience === 'all' ? 'Tất cả người dùng' : targetAudience}</strong></p>
-            <p>• Kênh phát: <strong>{[channelInApp && 'In-app', channelEmail && 'Email'].filter(Boolean).join(', ')}</strong></p>
+            <p>• Kênh phát: <strong>{channelInApp ? 'In-app' : 'Chưa chọn'}</strong></p>
           </div>
 
           <div className="flex justify-end pt-2">
